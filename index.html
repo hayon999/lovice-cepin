@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lovice po Čepinu</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1630;--acc:#ff4f2e;--deep:#1e2a4a;--card:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#cfe3b4}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 20% 15%,#3a4f86,transparent 45%),radial-gradient(circle at 85% 90%,#ff4f2e55,transparent 40%),var(--deep)}
+.card{background:var(--card);border-radius:22px;padding:24px;width:min(560px,100%);box-shadow:0 10px 0 #0c1228}
+h1{font:700 46px/1.05 Fredoka,sans-serif;color:#fff;margin:0 0 6px;text-align:center}
+.tag{color:#cfd8ff;text-align:center;margin:0 0 18px;font-weight:800}
+h2{font:600 24px/1.2 Fredoka,sans-serif;margin:0 0 10px}
+label{display:block;font-weight:800;margin:12px 0 6px}
+input{width:100%;font:inherit;font-size:17px;padding:11px 13px;border:3px solid var(--deep);border-radius:12px;background:#fff;color:var(--ink)}
+button{font:600 18px Fredoka,sans-serif;border:0;border-radius:14px;padding:12px 16px;min-height:48px;cursor:pointer;background:var(--acc);color:#fff;width:100%;margin-top:12px;box-shadow:0 4px 0 #a32a12}
+button.ghost{background:#fff;color:var(--deep);border:3px solid var(--deep);box-shadow:none}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:4px solid #ffc23b;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+.code{font:700 44px/1 Fredoka,sans-serif;letter-spacing:.12em;color:var(--acc);text-align:center;margin:4px 0}
+.muted{color:#5c5873;font-size:15px}
+.err{color:#c0262d;font-weight:800}
+.plist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.pl{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #ece3d2;border-radius:14px;padding:8px 10px;font-weight:800}
+.pl .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Fredoka,sans-serif;flex:none}
+.pl .role{margin-left:auto;font-size:14px;padding:4px 10px;border-radius:99px;background:#eef1ff;color:var(--deep);border:0;box-shadow:none;width:auto;min-height:0;margin-top:0;font-family:Nunito,sans-serif}
+.pl .role.run{background:#ffd23b;color:#3b2a00}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+kbd{background:#fff;border:2px solid #ccc;border-bottom-width:4px;border-radius:8px;padding:2px 8px;font:700 14px Nunito,sans-serif}
+.hidden{display:none!important}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ch{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:3px solid #ece3d2;box-shadow:none;margin:0;font:800 15px Nunito,sans-serif;text-align:left;padding:8px}
+.ch.sel{border-color:var(--acc);background:#fff0ea}
+.ch .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Fredoka,sans-serif;flex:none}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:center;pointer-events:none;padding:12px}
+#hud .box{background:#1e2a4aee;color:#fff;border-radius:16px;padding:8px 18px;font:600 20px Fredoka,sans-serif;text-align:center}
+#hud small{display:block;font:800 14px Nunito,sans-serif;color:#cfd8ff}
+#osm{position:fixed;right:8px;bottom:6px;font-size:12px;color:#1e2a4a;background:#ffffffcc;padding:2px 6px;border-radius:6px}
+#osm a{color:inherit}
+#prog{height:12px;background:#ece3d2;border-radius:99px;overflow:hidden;margin-top:10px}
+#prog div{height:100%;width:0;background:var(--acc);transition:width .3s}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden"><div class="box"><span id="hudMain"></span><small id="hudSub"></small></div></div>
+<div id="osm" class="hidden">Karta: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> suradnici</div>
+<div id="ui" class="panel"><div><h1>Lovice po Čepinu</h1><p class="tag">Četiri lovca, jedan bjegunac, prave ulice Čepina.</p><div id="app" class="card">Učitavam…</div></div></div>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+{
+// ---------------- konstante ----------------
+const BBOX={s:45.508,w:18.538,n:45.541,e:18.592}; // Čepin
+const LAT0=(BBOX.s+BBOX.n)/2, KX=111320*Math.cos(LAT0*Math.PI/180), KY=110540;
+const MW=Math.round((BBOX.e-BBOX.w)*KX), MH=Math.round((BBOX.n-BBOX.s)*KY); // metri
+const ROADW={motorway:16,trunk:16,primary:14,secondary:12,tertiary:11,unclassified:9,residential:9,living_street:8,pedestrian:8,service:6,track:5,footway:4,path:4,cycleway:4,steps:3};
+// LIKOVI: novi lik se dodaje jednim retkom {ime, boja}
+const CHARACTERS=[
+ {name:"Kruso",color:"#e0384d"},{name:"Anto",color:"#2f6fe0"},{name:"Kreda",color:"#8a8a8a"},{name:"Golub",color:"#5b6fa8"},
+ {name:"Hanzo",color:"#16a06b"},{name:"Pale",color:"#ff8a00"},{name:"Andrija Keskić",color:"#9b3ffc"},{name:"Hanaftaler",color:"#0e9aa7"},
+ {name:"Šumar",color:"#3d7a00"},{name:"Vrcan",color:"#c2185b"},{name:"Šumaher",color:"#d4a000"}
+];
+const RUNNER_HP=3, AMMO=6, RELOAD=2, FIRE_GAP=.45, RANGE=120, HITBOX=4;
+const PREFIX="lovicecepin-v2-";
+const ZOOM=3;              // px na metar
+const SPEED={runner:8.2,hunter:8};   // m/s
+const SPRINT=1.6, STAMINA_MAX=3;     // sekunde sprinta
+const SEE_RUNNER=90, HEAD_START=15, PING_EVERY=30, PING_SHOW=4;
+const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+
+const $=s=>document.querySelector(s);
+const app=$("#app"), cv=$("#game"), ctx=cv.getContext("2d");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ini=n=>esc((String(n).trim()[0]||"?").toUpperCase());
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+// ---------------- stanje ----------------
+let denied=false,FX=[],gun={ammo:AMMO,reload:0,last:0},mouse={x:0,y:0,down:false};
+let peer=null,isHost=false,myId=null,hostConn=null,conns={},err="";
+let S=null;            // zajedničko stanje od domaćina
+let POS={};            // id -> [x,y]
+let me={x:0,y:0,stamina:STAMINA_MAX};
+let MAP=null;          // {canvas,mask,mw,mh,kind}
+let mapLoading=null;
+const keys={};
+
+// ---------------- karta ----------------
+const proj=(lat,lon)=>[(lon-BBOX.w)*KX,(BBOX.n-lat)*KY];
+
+async function fetchOSM(onProg){
+  const b=`${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}`;
+  const q=`[out:json][timeout:90];(way["highway"](${b});way["building"](${b});way["landuse"](${b});way["natural"~"water|wood"](${b});way["waterway"](${b});way["leisure"~"park|pitch"](${b}););out geom;`;
+  let last;
+  for(const url of OVERPASS){
+    try{
+      onProg&&onProg(0.15,"Preuzimam ulice Čepina s OpenStreetMapa…");
+      const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      const j=await r.json();
+      if(!j.elements||!j.elements.length)throw new Error("prazni podaci");
+      return j.elements;
+    }catch(e){last=e}
+  }
+  throw last;
+}
+
+function testElements(){ // izmišljena mreža ulica za test bez interneta
+  const els=[],lat=i=>BBOX.s+(BBOX.n-BBOX.s)*i,lon=i=>BBOX.w+(BBOX.e-BBOX.w)*i;
+  for(let i=1;i<10;i++){els.push({tags:{highway:i%3?"residential":"secondary"},geometry:[{lat:lat(i/10),lon:lon(.05)},{lat:lat(i/10+.02*Math.sin(i)),lon:lon(.95)}]});
+    els.push({tags:{highway:i%4?"residential":"tertiary"},geometry:[{lat:lat(.05),lon:lon(i/10)},{lat:lat(.95),lon:lon(i/10)}]})}
+  for(let i=0;i<300;i++){const a=Math.random(),c=Math.random(),d=.004;els.push({tags:{building:"yes"},geometry:[{lat:lat(a),lon:lon(c)},{lat:lat(a),lon:lon(c+d)},{lat:lat(a+d),lon:lon(c+d)},{lat:lat(a+d),lon:lon(c)}]})}
+  return els;
+}
+
+function buildMap(els,kind){
+  const c=document.createElement("canvas");c.width=MW;c.height=MH;
+  const g=c.getContext("2d");
+  g.fillStyle="#e7e2c4";g.fillRect(0,0,MW,MH);
+  const path=(el,close)=>{g.beginPath();el.geometry.forEach((p,i)=>{const [x,y]=proj(p.lat,p.lon);i?g.lineTo(x,y):g.moveTo(x,y)});if(close)g.closePath()};
+  const area=(test,fill)=>{g.fillStyle=fill;els.forEach(el=>{if(el.geometry&&test(el.tags||{})){path(el,true);g.fill()}})};
+  area(t=>/farmland|meadow|grass|orchard|allotments/.test(t.landuse||""),"#d6e4ab");
+  area(t=>t.landuse==="residential","#ece6da");
+  area(t=>/forest/.test(t.landuse||"")||t.natural==="wood","#a9cf8f");
+  area(t=>t.leisure==="park"||t.leisure==="pitch","#bfe0a0");
+  area(t=>t.natural==="water","#8ec5ea");
+  g.strokeStyle="#8ec5ea";g.lineCap="round";g.lineWidth=4;
+  els.forEach(el=>{if(el.geometry&&el.tags&&el.tags.waterway){path(el);g.stroke()}});
+  area(t=>!!t.building,"#d3b9a3");
+  g.strokeStyle="#b89a82";g.lineWidth=.6;els.forEach(el=>{if(el.geometry&&el.tags&&el.tags.building){path(el,true);g.stroke()}});
+  // ceste
+  const roads=els.filter(el=>el.geometry&&el.tags&&ROADW[el.tags.highway]).sort((a,b)=>ROADW[a.tags.highway]-ROADW[b.tags.highway]);
+  g.lineCap="round";g.lineJoin="round";
+  roads.forEach(el=>{g.strokeStyle="#9a95a8";g.lineWidth=ROADW[el.tags.highway]+2;path(el);g.stroke()});
+  roads.forEach(el=>{const w=ROADW[el.tags.highway];g.strokeStyle=w>=11?"#ffe7a3":w<=5?"#f3efe6":"#ffffff";g.lineWidth=w;path(el);g.stroke()});
+  // imena glavnih ulica
+  g.fillStyle="#3c3650";g.font="bold 9px Nunito,sans-serif";g.textAlign="center";
+  const seen=new Set();
+  roads.forEach(el=>{const n=el.tags.name;if(!n||seen.has(n)||ROADW[el.tags.highway]<9||el.geometry.length<2)return;seen.add(n);
+    const m=Math.floor(el.geometry.length/2),a=proj(el.geometry[m-1>=0?m-1:0].lat,el.geometry[m-1>=0?m-1:0].lon),b=proj(el.geometry[m].lat,el.geometry[m].lon);
+    let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
+    g.save();g.translate((a[0]+b[0])/2,(a[1]+b[1])/2);g.rotate(ang);g.fillText(n,0,3);g.restore()});
+  // maska prohodnosti: 1 px = 1 m
+  const mc=document.createElement("canvas");mc.width=MW;mc.height=MH;
+  const m=mc.getContext("2d");m.fillStyle="#000";m.fillRect(0,0,MW,MH);
+  m.strokeStyle="#fff";m.lineCap="round";m.lineJoin="round";
+  roads.forEach(el=>{m.lineWidth=ROADW[el.tags.highway];m.beginPath();el.geometry.forEach((p,i)=>{const [x,y]=proj(p.lat,p.lon);i?m.lineTo(x,y):m.moveTo(x,y)});m.stroke()});
+  const d=m.getImageData(0,0,MW,MH).data, mask=new Uint8Array(MW*MH);
+  for(let i=0;i<mask.length;i++)mask[i]=d[i*4]>100?1:0;
+  // mini karta
+  const mini=document.createElement("canvas");const ms=220/Math.max(MW,MH);mini.width=Math.round(MW*ms);mini.height=Math.round(MH*ms);
+  mini.getContext("2d").drawImage(c,0,0,mini.width,mini.height);
+  return {canvas:c,mask,mini,ms,kind};
+}
+const walk=(x,y)=>{if(!MAP)return true;x|=0;y|=0;return x>=0&&y>=0&&x<MW&&y<MH&&MAP.mask[y*MW+x]===1};
+
+function loadMap(kind,onProg){
+  if(MAP&&MAP.kind===kind)return Promise.resolve(MAP);
+  if(mapLoading&&mapLoading.kind===kind)return mapLoading.p;
+  const p=(async()=>{
+    const els=kind==="test"?testElements():await fetchOSM(onProg);
+    onProg&&onProg(.7,"Crtam kartu…");
+    await new Promise(r=>setTimeout(r,30));
+    MAP=buildMap(els,kind);onProg&&onProg(1,"Karta je spremna.");return MAP;
+  })();
+  mapLoading={kind,p};p.catch(()=>{mapLoading=null});
+  return p;
+}
+function randomWalkable(cx,cy,minR,maxR){
+  for(let i=0;i<20000;i++){const a=Math.random()*Math.PI*2,r=minR+Math.random()*(maxR-minR),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    if(walk(x,y)&&walk(x+3,y)&&walk(x-3,y)&&walk(x,y+3)&&walk(x,y-3))return [x,y]}
+  return [cx,cy];
+}
+
+// ---------------- sučelje (lobby) ----------------
+function showUI(on){$("#ui").classList.toggle("hidden",!on);$("#hud").classList.toggle("hidden",on);$("#osm").classList.toggle("hidden",on)}
+function dot(p){return `<span class="dot" style="background:${p.color}">${ini(p.name)}</span>`}
+
+let myChar=store.get("lc-char")||"",lastCode="";
+function renderStart(){
+  showUI(true);
+  const hc=lastCode||(location.hash||"").replace("#","").toUpperCase();
+  app.innerHTML=`<h2>Odaberi lika</h2>
+    <div class="chars">${CHARACTERS.map(c=>`<button class="ch ${c.name===myChar?"sel":""}" data-n="${esc(c.name)}"><span class="dot" style="background:${c.color}">${ini(c.name)}</span>${esc(c.name)}</button>`).join("")}</div>
+    <label for="cd">Kôd sobe (ako se pridružuješ)</label><input id="cd" maxlength="5" placeholder="npr. KX7PQ" style="text-transform:uppercase" value="${esc(hc)}">
+    <div class="row"><button id="join">Pridruži se</button><button id="host" class="ghost">Napravi sobu</button></div>
+    <p class="err">${esc(err)}</p>
+    <p class="muted">Jedan igrač napravi sobu i pošalje kôd ostalima. Igra se na računalu: lovci pucaju, bjegunac bježi.</p>
+    <div class="keys"><kbd>W A S D</kbd> kretanje, <kbd>Shift</kbd> sprint, <kbd>miš</kbd> ciljanje, <kbd>klik</kbd> pucanje, <kbd>R</kbd> punjenje</div>`;
+  app.querySelectorAll(".ch").forEach(b=>b.onclick=()=>{myChar=b.dataset.n;store.set("lc-char",myChar);renderStart()});
+  const ok=()=>{if(!CHARACTERS.some(c=>c.name===myChar)){err="Prvo odaberi lika.";renderStart();return false}err="";return true};
+  $("#host").onclick=()=>{if(ok())startHost(myChar)};
+  $("#join").onclick=()=>{const c=$("#cd").value.trim().toUpperCase();if(!c){err="Upiši kôd sobe.";return renderStart()}if(ok())startJoin(myChar,c)};
+}
+
+function renderLobby(){
+  showUI(true);
+  const link=location.href.split("#")[0]+"#"+S.code;
+  const runner=S.players.find(p=>p.id===S.runnerId);
+  const res=S.lastResult?`<div class="pl" style="background:#fff3c4"><b>${esc(S.lastResult)}</b></div>`:"";
+  app.innerHTML=`${res}<h2>Soba</h2><div class="code">${esc(S.code)}</div>
+    <button id="copy" class="ghost">Kopiraj kôd</button>
+    <h2 style="margin-top:18px">Igrači (${S.players.length}/8)</h2>
+    <ul class="plist">${S.players.map(p=>`<li class="pl">${dot(p)}${esc(p.name)}${p.id===myId?" (ti)":""}
+      ${isHost?`<button class="role ${p.id===S.runnerId?"run":""}" data-id="${esc(p.id)}">${p.id===S.runnerId?"Bjegunac":"Lovac"}</button>`:`<span class="role ${p.id===S.runnerId?"run":""}">${p.id===S.runnerId?"Bjegunac":"Lovac"}</span>`}</li>`).join("")}</ul>
+    ${isHost?`<p class="muted">Klikni na ulogu igrača da ga postaviš za bjegunca.</p>
+      <label for="dur">Trajanje runde (minute)</label><input id="dur" type="number" min="1" max="15" value="${S.duration/60}">
+      <div class="row"><button id="go" ${S.players.length<2||!runner?"disabled":""}>Kreni</button><button id="test" class="ghost">${S.map==="test"?"Karta: testna":"Karta: Čepin"}</button></div>`
+      :`<p class="muted">Čekamo da domaćin pokrene igru…</p>`}
+    <div id="prog"><div></div></div><p class="muted" id="mapst">${MAP?"Karta je spremna.":"Pripremam kartu…"}</p>`;
+  $("#copy").onclick=()=>navigator.clipboard?.writeText(S.code).then(()=>$("#copy").textContent="Kopirano: "+S.code).catch(()=>{});
+  prepareMap();
+  if(isHost){
+    app.querySelectorAll("button.role").forEach(b=>b.onclick=()=>{S.runnerId=b.dataset.id;broadcastState()});
+    $("#test").onclick=()=>{S.map=S.map==="test"?"osm":"test";broadcastState()};
+    $("#go").onclick=async()=>{S.duration=Math.max(1,Math.min(15,parseFloat($("#dur").value)||4))*60;
+      $("#go").disabled=true;try{await loadMap(S.map,prog)}catch(e){$("#mapst").textContent="Karta se nije učitala: "+e.message;return}
+      startRound()};
+  }
+}
+function prog(f,t){const b=$("#prog div");if(b)b.style.width=f*100+"%";const s=$("#mapst");if(s)s.textContent=t}
+function prepareMap(){
+  if(MAP&&MAP.kind===S.map){prog(1,"Karta je spremna.");return}
+  loadMap(S.map,prog).then(()=>{if(S&&S.phase==="lobby")prog(1,"Karta je spremna.");if(S&&S.phase==="play")enterPlay()})
+    .catch(e=>{prog(0,"Karta Čepina se nije učitala ("+e.message+"). Domaćin može prebaciti na testnu kartu.")});
+}
+
+// ---------------- mreža ----------------
+function makeCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+let inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
+function noPeer(){
+  if(inFrame){err="Igra je otvorena unutar pregleda pa ne može otvoriti sobu. Preuzmi datoteku i otvori je dvostrukim klikom u Chromeu ili Edgeu.";renderStart();return true}
+  if(typeof Peer==="undefined"){err="Ne mogu učitati mrežnu biblioteku. Provjeri internet ili otvori igru u Chromeu.";renderStart();return true}
+  clearTimeout(noPeer.t);noPeer.t=setTimeout(()=>{if(!S){err="Spajanje traje predugo. Provjeri internet, ugasi VPN ili blokator reklama i pokušaj ponovno.";try{peer&&peer.destroy()}catch(e){}renderStart()}},12000);
+}
+
+function startHost(name){
+  if(noPeer())return;
+  app.innerHTML="Otvaram sobu…";
+  const code=makeCode();peer=new Peer(PREFIX+code);
+  peer.on("open",id=>{isHost=true;myId=id;
+    S={code,phase:"lobby",players:[],runnerId:null,duration:240,map:"osm",start:0,lastResult:"",spawns:{},caught:false};
+    hostMsg(myId,{t:"join",name});location.hash=code});
+  peer.on("connection",c=>{
+    c.on("open",()=>{conns[c.peer]=c;c.send({t:"state",S})});
+    c.on("data",d=>hostMsg(c.peer,d));
+    c.on("close",()=>{delete conns[c.peer];S.players=S.players.filter(p=>p.id!==c.peer);delete POS[c.peer];if(S.runnerId===c.peer){S.runnerId=null;if(S.phase==="play")endRound("Bjegunac je napustio igru.")}broadcastState()});
+  });
+  peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();startHost(name)}else{err="Greška veze: "+e.type;S=null;renderStart()}});
+}
+function startJoin(name,code){
+  if(noPeer())return;denied=false;lastCode=code;
+  app.innerHTML="Spajam se u sobu "+esc(code)+"…";
+  peer=new Peer();
+  peer.on("open",id=>{myId=id;
+    hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn.on("open",()=>hostConn.send({t:"join",name}));
+    hostConn.on("data",clientMsg);
+    hostConn.on("close",()=>{if(denied)return;err="Veza s domaćinom je prekinuta.";S=null;renderStart()});
+  });
+  peer.on("error",e=>{err=e.type==="peer-unavailable"?"Soba "+code+" ne postoji ili je domaćin otišao.":"Greška veze: "+e.type;S=null;renderStart()});
+}
+function clientMsg(d){
+  if(!d||typeof d!=="object")return;
+  if(d.t==="state"){const prev=S&&S.phase, prevStart=S&&S.start;S=d.S;
+    if(S.phase==="play"&&(prev!=="play"||prevStart!==S.start)){gun={ammo:AMMO,reload:0,last:0};FX=[];const sp=S.spawns[myId];if(sp){me.x=sp[0];me.y=sp[1];me.stamina=STAMINA_MAX}POS={...S.spawns};}
+    if(S.phase==="play")enterPlay();else renderLobby()}
+  if(d.t==="deny"){err=String(d.why||"Ne možeš ući.");denied=true;S=null;renderStart();return}
+  if(d.t==="fx"){addFx(d);return}
+  if(d.t==="pos"){for(const id in d.P)if(id!==myId)POS[id]=d.P[id];S&&(S.clock=d.clock)}
+}
+function hostMsg(id,d){
+  if(!d||typeof d!=="object")return;
+  if(d.t==="join"){
+    if(S.players.find(p=>p.id===id))return;
+    const ch=CHARACTERS.find(c=>c.name===d.name);
+    const deny=why=>{conns[id]&&conns[id].send({t:"deny",why});setTimeout(()=>conns[id]&&conns[id].close(),300)};
+    if(!ch)return deny("Nepoznat lik.");
+    if(S.players.length>=8)return deny("Soba je puna.");
+    if(S.players.some(p=>p.name===ch.name))return deny(ch.name+" je već u igri. Odaberi drugog lika.");
+    S.players.push({id,name:ch.name,color:ch.color});
+    if(!S.runnerId)S.runnerId=id===myId?null:id; // prvi gost je bjegunac, domaćin može promijeniti
+    broadcastState();
+  }
+  if(d.t==="shot"&&S.phase==="play"&&id!==S.runnerId&&typeof d.a==="number")hostShot(id,d.a);
+  if(d.t==="p"&&S.phase==="play"&&Array.isArray(d.xy))POS[id]=[+d.xy[0]||0,+d.xy[1]||0];
+}
+function broadcastState(){
+  Object.values(conns).forEach(c=>{try{c.open&&c.send({t:"state",S})}catch(e){}});
+  if(S.phase==="play")enterPlay();else renderLobby();
+}
+
+// ---------------- runda (domaćin) ----------------
+function startRound(){
+  const cx=MW/2,cy=MH/2;
+  const r=randomWalkable(cx,cy,0,500);
+  let h,tries=0;do{h=randomWalkable(cx,cy,300,1400);tries++}while(Math.hypot(h[0]-r[0],h[1]-r[1])<700&&tries<50);
+  S.spawns={};
+  S.players.forEach((p,i)=>{S.spawns[p.id]=p.id===S.runnerId?r:[h[0]+(i%2)*2,h[1]+(i>>1)*2]});
+  S.phase="play";S.start=Date.now();S.caught=false;S.hp=RUNNER_HP;gun={ammo:AMMO,reload:0,last:0};FX=[];S.lastResult="";S.clock=0;
+  POS={...S.spawns};const sp=S.spawns[myId];me.x=sp[0];me.y=sp[1];me.stamina=STAMINA_MAX;
+  broadcastState();
+}
+function hostShot(id,a){
+  const o=POS[id];if(!o)return;
+  const t=(Date.now()-S.start)/1000;if(t<HEAD_START)return;
+  const sh=S.players.find(p=>p.id===id);sh.lastShot=sh.lastShot||0;if(t-sh.lastShot<FIRE_GAP*.8)return;sh.lastShot=t;
+  const r=POS[S.runnerId],cx=Math.cos(a),cy=Math.sin(a);let x=o[0],y=o[1],hit=false,d=0;
+  for(d=0;d<RANGE;d+=1){x=o[0]+cx*d;y=o[1]+cy*d;if(d>3&&!walk(x,y))break;if(r&&Math.hypot(x-r[0],y-r[1])<HITBOX){hit=true;break}}
+  const fx={t:"fx",x1:o[0],y1:o[1],x2:x,y2:y,hit,c:sh.color};
+  Object.values(conns).forEach(c=>{try{c.open&&c.send(fx)}catch(e){}});addFx(fx);
+  if(hit){S.hp--;const rn=S.players.find(p=>p.id===S.runnerId);
+    if(S.hp<=0)endRound(`${sh.name} je ulovio/la ${rn?rn.name:"bjegunca"} nakon ${fmt(t-HEAD_START)}! Lovci pobjeđuju.`);else broadcastState()}
+}
+let audio=null;
+function bang(hit){try{audio=audio||new AudioContext();const n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*.15,audio.sampleRate),ch=b.getChannelData(0);
+  for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);n.buffer=b;const g=audio.createGain();g.gain.value=hit?.5:.25;n.connect(g);g.connect(audio.destination);n.start()}catch(e){}}
+function addFx(f){FX.push({...f,at:performance.now()});if(Math.hypot(f.x1-me.x,f.y1-me.y)<250)bang(f.hit)}
+function endRound(text){
+  if(S.phase!=="play")return;
+  S.phase="lobby";S.lastResult=text;broadcastState();
+}
+let lastNet=0;
+function hostTick(now){
+  if(!isHost||!S||S.phase!=="play")return;
+  POS[myId]=[me.x,me.y];
+  const t=(now-S.start)/1000;S.clock=t;
+  if(now-lastNet>66){lastNet=now;const msg={t:"pos",P:POS,clock:t};Object.values(conns).forEach(c=>{try{c.open&&c.send(msg)}catch(e){}})}
+  if(t<HEAD_START)return;
+  if(t>=HEAD_START+S.duration){const rn=S.players.find(x=>x.id===S.runnerId);endRound(`${rn?rn.name:"Bjegunac"} je preživio/la ${fmt(S.duration)}! Bjegunac pobjeđuje.`)}
+}
+setInterval(()=>{if(isHost&&S&&S.phase==="play"&&document.hidden)hostTick(Date.now())},50); // domaćin radi i kad je kartica u pozadini
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+
+// ---------------- igra ----------------
+let playing=false;
+function enterPlay(){
+  if(!MAP||MAP.kind!==S.map){showUI(true);app.innerHTML=`<h2>Igra počinje</h2><div id="prog"><div></div></div><p class="muted" id="mapst">Učitavam kartu…</p>`;prepareMap();return}
+  showUI(false);if(!playing){playing=true;requestAnimationFrame(loop)}
+}
+addEventListener("keydown",e=>{keys[e.code]=true;if(playing&&/Arrow|Space/.test(e.code))e.preventDefault()});
+addEventListener("keyup",e=>{keys[e.code]=false});
+cv.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+cv.addEventListener("mousedown",e=>{mouse.down=true;mouse.x=e.clientX;mouse.y=e.clientY;tryShoot()});
+addEventListener("mouseup",()=>{mouse.down=false});
+function tryShoot(){
+  if(!S||S.phase!=="play"||myId===S.runnerId)return;
+  const clock=isHost?(Date.now()-S.start)/1000:(S.clock||0);if(clock<HEAD_START)return;
+  const now=performance.now()/1000;if(gun.reload>0||now-gun.last<FIRE_GAP)return;
+  if(gun.ammo<=0){gun.reload=RELOAD;return}
+  gun.ammo--;gun.last=now;if(gun.ammo===0)gun.reload=RELOAD;
+  const a=Math.atan2(mouse.y-cv.clientHeight/2,mouse.x-cv.clientWidth/2);
+  if(isHost)hostShot(myId,a);else if(hostConn&&hostConn.open)hostConn.send({t:"shot",a});
+}
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+
+let lastT=performance.now(),lastSend=0;
+function loop(now){
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(!S||S.phase!=="play"){playing=false;return}
+  const clock=isHost?(Date.now()-S.start)/1000:(S.clock||0);
+  const amRunner=myId===S.runnerId;
+  const frozen=!amRunner&&clock<HEAD_START;
+  // kretanje
+  let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&me.stamina>0&&(dx||dy);
+  if(sprint)me.stamina=Math.max(0,me.stamina-dt);else me.stamina=Math.min(STAMINA_MAX,me.stamina+dt*.5);
+  if((dx||dy)&&!frozen){const l=Math.hypot(dx,dy),v=(amRunner?SPEED.runner:SPEED.hunter)*(sprint?SPRINT:1)*dt;
+    const nx=me.x+dx/l*v,ny=me.y+dy/l*v;
+    if(walk(nx,ny)){me.x=nx;me.y=ny}else if(walk(nx,me.y)){me.x=nx}else if(walk(me.x,ny)){me.y=ny}}
+  POS[myId]=[me.x,me.y];
+  if(gun.reload>0){gun.reload-=dt;if(gun.reload<=0){gun.reload=0;gun.ammo=AMMO}}
+  if(keys.KeyR&&gun.reload===0&&gun.ammo<AMMO)gun.reload=RELOAD;
+  if(mouse.down)tryShoot();
+  cv.style.cursor=amRunner?"default":"crosshair";
+  if(!isHost&&hostConn&&hostConn.open&&now-lastSend>66){lastSend=now;hostConn.send({t:"p",xy:[me.x,me.y]})}
+  hostTick(Date.now());
+  if(!S||S.phase!=="play"){playing=false;return}
+  draw(clock,amRunner,frozen);
+  requestAnimationFrame(loop);
+}
+
+function draw(clock,amRunner,frozen){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle="#d6e4ab";ctx.fillRect(0,0,W,H);
+  const camX=me.x-W/2/ZOOM,camY=me.y-H/2/ZOOM;
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(MAP.canvas,camX,camY,W/ZOOM,H/ZOOM,0,0,W,H);
+  const toS=(x,y)=>[(x-camX)*ZOOM,(y-camY)*ZOOM];
+  const runnerPos=POS[S.runnerId];
+  const hunters=S.players.filter(p=>p.id!==S.runnerId);
+  const runnerSeen=amRunner||!runnerPos||hunters.some(h=>{const q=POS[h.id];return q&&Math.hypot(q[0]-runnerPos[0],q[1]-runnerPos[1])<SEE_RUNNER});
+  const sinceStart=clock-HEAD_START, ping=sinceStart>0&&(sinceStart%PING_EVERY)<PING_SHOW&&sinceStart>=PING_EVERY;
+  // krug vidljivosti za lovce
+  if(!amRunner){ctx.strokeStyle="#1e2a4a33";ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(W/2,H/2,SEE_RUNNER*ZOOM,0,7);ctx.stroke();ctx.setLineDash([])}
+  // igrači
+  S.players.forEach(p=>{
+    const q=p.id===myId?[me.x,me.y]:POS[p.id];if(!q)return;
+    const isR=p.id===S.runnerId;if(isR&&!runnerSeen)return;
+    const [x,y]=toS(q[0],q[1]);if(x<-40||y<-40||x>W+40||y>H+40)return;
+    ctx.beginPath();ctx.arc(x,y+3,15,0,7);ctx.fillStyle="#0003";ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fillStyle=p.color;ctx.fill();
+    ctx.lineWidth=isR?4:3;ctx.strokeStyle=isR?"#ffd23b":"#1e2a4a";ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="700 14px Fredoka,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText((String(p.name).trim()[0]||"?").toUpperCase(),x,y+1);
+    ctx.font="800 12px Nunito,sans-serif";ctx.fillStyle="#1e2a4a";ctx.fillText(p.name+(isR?" (bjegunac)":""),x,y-24);
+  });
+  // pucnji
+  const tn=performance.now();FX=FX.filter(f=>tn-f.at<350);
+  FX.forEach(f=>{const k=1-(tn-f.at)/350,[a1,b1]=toS(f.x1,f.y1),[a2,b2]=toS(f.x2,f.y2);ctx.strokeStyle=`rgba(255,220,80,${k})`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a1,b1);ctx.lineTo(a2,b2);ctx.stroke();
+    if(f.hit){ctx.fillStyle=`rgba(230,30,40,${k})`;ctx.beginPath();ctx.arc(a2,b2,18*(1.4-k),0,7);ctx.fill()}});
+  // puška
+  if(!amRunner){const a=Math.atan2(mouse.y-H/2,mouse.x-W/2);ctx.save();ctx.translate(W/2,H/2);ctx.rotate(a);ctx.fillStyle="#2a2016";ctx.fillRect(8,-3,26,6);ctx.fillStyle="#6b4f2a";ctx.fillRect(4,-4,10,8);ctx.restore()}
+  // strelice prema suigračima/bjeguncu izvan ekrana
+  S.players.forEach(p=>{if(p.id===myId)return;const isR=p.id===S.runnerId;
+    const show=amRunner?true:(isR?runnerSeen:true);if(!show)return;
+    const q=POS[p.id];if(!q)return;const [x,y]=toS(q[0],q[1]);if(x>0&&y>0&&x<W&&y<H)return;
+    const a=Math.atan2(y-H/2,x-W/2),r=Math.min(W,H)/2-30;const ax=W/2+Math.cos(a)*r,ay=H/2+Math.sin(a)*r;
+    ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-9);ctx.lineTo(-8,9);ctx.closePath();ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.restore()});
+  // mini karta
+  const mm=MAP.mini,ms=MAP.ms,mx=W-mm.width-12,my=H-mm.height-30;
+  ctx.fillStyle="#fff";ctx.fillRect(mx-4,my-4,mm.width+8,mm.height+8);ctx.drawImage(mm,mx,my);
+  ctx.strokeStyle="#1e2a4a";ctx.lineWidth=1.5;ctx.strokeRect(mx+camX*ms,my+camY*ms,W/ZOOM*ms,H/ZOOM*ms);
+  S.players.forEach(p=>{const isR=p.id===S.runnerId;const q=p.id===myId?[me.x,me.y]:POS[p.id];if(!q)return;
+    if(isR&&!amRunner&&!runnerSeen&&!ping)return;
+    ctx.beginPath();ctx.arc(mx+q[0]*ms,my+q[1]*ms,isR&&ping&&!amRunner?6:4,0,7);ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle=isR?"#ffd23b":"#fff";ctx.lineWidth=2;ctx.stroke()});
+  // sprint
+  ctx.fillStyle="#1e2a4acc";ctx.fillRect(16,H-34,160,16);ctx.fillStyle="#ffc23b";ctx.fillRect(18,H-32,156*me.stamina/STAMINA_MAX,12);
+  ctx.fillStyle="#fff";ctx.font="800 11px Nunito,sans-serif";ctx.textAlign="left";ctx.fillText("SPRINT (Shift)",20,H-25);
+  // meci ili životi
+  ctx.textAlign="left";ctx.font="700 18px Fredoka,sans-serif";
+  if(amRunner){ctx.fillStyle="#1e2a4acc";ctx.fillRect(16,H-74,160,32);ctx.fillStyle="#fff";ctx.fillText("Životi",24,H-52);for(let i=0;i<RUNNER_HP;i++){ctx.fillStyle=i<(S.hp||0)?"#ff4f6d":"#ffffff44";ctx.beginPath();ctx.arc(92+i*24,H-58,8,0,7);ctx.fill()}}
+  else{ctx.fillStyle="#1e2a4acc";ctx.fillRect(16,H-74,160,32);ctx.fillStyle="#fff";if(gun.reload>0)ctx.fillText("Punim…",24,H-52);else{ctx.fillText("Meci",24,H-52);for(let i=0;i<AMMO;i++){ctx.fillStyle=i<gun.ammo?"#ffc23b":"#ffffff44";ctx.fillRect(70+i*14,H-66,9,16)}}}
+  // HUD
+  let main,sub;
+  if(clock<HEAD_START){main=amRunner?`Bježi! Lovci kreću za ${Math.ceil(HEAD_START-clock)}`:`Lovci kreću za ${Math.ceil(HEAD_START-clock)}`;sub=amRunner?"Ti si bjegunac. Sakrij se u ulicama Čepina.":"Ti si lovac. Bjegunac ima prednost."}
+  else{main=`Preostalo ${fmt(S.duration-sinceStart)}`;sub=amRunner?`Preživi do kraja. Lovci te vide kad su blizu. Životi: ${S.hp}/${RUNNER_HP}`:(runnerSeen?"Bjegunac je na vidiku!":ping?"Bjegunac je označen na mini karti!":`Lokacija bjegunca za ${Math.ceil(PING_EVERY-(sinceStart%PING_EVERY))} s`)}
+  $("#hudMain").textContent=main;$("#hudSub").textContent=sub;
+}
+
+renderStart();
+}
+</script>
+</body>
+</html>
