@@ -165,10 +165,34 @@ function buildMap(els,kind){
   });
   const d=m.getImageData(0,0,MW,MH).data, mask=new Uint8Array(MW*MH);
   for(let i=0;i<mask.length;i++){const r=d[i*4],gg=d[i*4+1],bb=d[i*4+2];mask[i]=r>100&&gg>100?1:r>100?2:bb>100?3:0}
+  genHouses(roads,mask,g,blds);
   const mini=document.createElement("canvas");const ms=220/Math.max(MW,MH);mini.width=Math.round(MW*ms);mini.height=Math.round(MH*ms);
   const mg=mini.getContext("2d");mg.drawImage(c,0,0,mini.width,mini.height);
   mg.fillStyle="#9b6b55";blds.forEach(b=>{mg.beginPath();b.pts.forEach(([x,y],i)=>i?mg.lineTo(x*ms,y*ms):mg.moveTo(x*ms,y*ms));mg.fill()});
   return {canvas:c,mask,mini,ms,kind,blds,scene:null};
+}
+// Kuće kojih nema na OpenStreetMapu: igra ih postavlja uz ulice (isto kod svih igrača)
+function genHouses(roads,mask,g,blds){
+  const RES=new Set(["residential","unclassified","tertiary","secondary","primary","living_street"]);
+  let seed=1234567;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const at=(x,y)=>{x|=0;y|=0;return x>=0&&y>=0&&x<MW&&y<MH?mask[y*MW+x]:9};
+  let n=0;
+  for(const el of roads){if(!RES.has(el.tags.highway))continue;const rw=ROADW[el.tags.highway];
+    const pts=el.geometry.map(p=>proj(p.lat,p.lon));
+    for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1],L=Math.hypot(x1-x0,y1-y0);if(L<14)continue;
+      const ux=(x1-x0)/L,uy=(y1-y0)/L,nx=-uy,ny=ux;
+      for(let t=7;t<L-7;t+=15+rand()*9)for(const sd of [1,-1]){
+        const r1=rand(),hw=8+rand()*4,hd=9+rand()*5,sb=rw/2+4+rand()*4,hh=3.3+rand()*1.6;if(r1<.15)continue;
+        const cx=x0+ux*t+nx*sd*(sb+hd/2),cy=y0+uy*t+ny*sd*(sb+hd/2);
+        let ok=true;for(let a=-1;a<=1&&ok;a+=.25)for(let b=-1;b<=1&&ok;b+=.25){const v=at(cx+ux*a*(hw/2+1.5)+nx*b*(hd/2+1.5),cy+uy*a*(hw/2+1.5)+ny*b*(hd/2+1.5));if(v!==0)ok=false}
+        if(!ok)continue;
+        const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[cx+ux*a*hw/2+nx*b*hd/2,cy+uy*a*hw/2+ny*b*hd/2]);
+        const xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);
+        for(let y=Math.floor(Math.min(...ys));y<=Math.ceil(Math.max(...ys));y++)for(let x=Math.floor(Math.min(...xs));x<=Math.ceil(Math.max(...xs));x++){
+          const dx=x+.5-cx,dy=y+.5-cy;if(Math.abs(dx*ux+dy*uy)<=hw/2&&Math.abs(dx*nx+dy*ny)<=hd/2&&x>=0&&y>=0&&x<MW&&y<MH)mask[y*MW+x]=2}
+        g.fillStyle="#9b8f80";g.beginPath();c.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
+        blds.push({pts:c,h:hh,id:900000+n++,small:false});
+      }}}
 }
 const cell=(x,y)=>{x|=0;y|=0;return x>=0&&y>=0&&x<MW&&y<MH?MAP.mask[y*MW+x]:2};
 const walk=(x,y)=>{if(!MAP)return true;const v=cell(x,y);return v===0||v===1};
@@ -242,20 +266,25 @@ function build3D(){
     geo.setAttribute("color",new THREE.BufferAttribute(colors,3));geo.clearGroups();
     // krov na dvije vode za manje kuće
     geos.push(geo.index?geo.toNonIndexed():geo);
-    if(!b.small&&pts.length<=6){
-      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
-      const wdt=x1-x0,dep=y1-y0;if(wdt>3&&dep>3&&wdt<30&&dep<30){
-        const along=wdt>dep,len=along?wdt:dep,span=along?dep:wdt,rh=Math.min(3,span*.45);
-        const rg=new THREE.CylinderGeometry(span/2*.98,span/2*.98,len*.98,3,1);
-        rg.rotateZ(Math.PI/2);if(!along)rg.rotateY(Math.PI/2);
-        rg.scale(1,rh/(span/2*.98*.5)*.5,1);
-        rg.translate((x0+x1)/2,b.h+rh*.5-rh*.02,(y0+y1)/2);
-        const r2=rg.toNonIndexed();const c3=new Float32Array(r2.attributes.position.count*3);for(let i=0;i<c3.length;i+=3){c3[i]=rf.r;c3[i+1]=rf.g;c3[i+2]=rf.b}
-        r2.setAttribute("color",new THREE.BufferAttribute(c3,3));r2.deleteAttribute("uv");geos.push(r2);
+    if(!b.small&&pts.length>=4&&pts.length<=6){
+      // krov na dvije vode po najduljem zidu kuće
+      let bi=0,bl=0;for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>bl){bl=l;bi=i}}
+      const a0=pts[bi],a1=pts[(bi+1)%pts.length],ux=(a1[0]-a0[0])/bl,uy=(a1[1]-a0[1])/bl,vx=-uy,vy=ux;
+      let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;pts.forEach(([x,y])=>{const u=x*ux+y*uy,v=x*vx+y*vy;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)});
+      const len=u1-u0,span=v1-v0;
+      if(len>3&&span>3&&len<40&&span<22){
+        const rh=Math.min(3.6,span*.42),H=b.h,o=.35;
+        const P=(u,v,y)=>[u*ux+v*vx,y,u*uy+v*vy];
+        const A=P(u0-o,v0-o,H),B=P(u1+o,v0-o,H),C=P(u1+o,v1+o,H),D=P(u0-o,v1+o,H),E=P(u0-o,(v0+v1)/2,H+rh),F=P(u1+o,(v0+v1)/2,H+rh);
+        const tri=[A,B,F, A,F,E, C,D,E, C,E,F, D,A,E, B,C,F, A,C,B, A,D,C];
+        const rgp=new Float32Array(tri.length*3),rc=new Float32Array(tri.length*3);
+        tri.forEach((q,i)=>{rgp.set(q,i*3);const cc=i>=12&&i<18?w:rf;rc.set([cc.r,cc.g,cc.b],i*3)});
+        const r2=new THREE.BufferGeometry();r2.setAttribute("position",new THREE.BufferAttribute(rgp,3));r2.setAttribute("color",new THREE.BufferAttribute(rc,3));
+        geos.push(r2);
       }
     }
   }
-  geos.forEach(g=>{if(g.attributes.uv)g.deleteAttribute("uv")});
+  geos.forEach(g=>{if(g.attributes.uv)g.deleteAttribute("uv");if(g.attributes.normal)g.deleteAttribute("normal")});
   for(let i=0;i<geos.length;i+=1500){
     const merged=mergeGeometries(geos.slice(i,i+1500),false);if(!merged)continue;merged.computeVertexNormals();
     const mesh=new THREE.Mesh(merged,new THREE.MeshLambertMaterial({vertexColors:true}));mesh.castShadow=true;mesh.receiveShadow=true;world.add(mesh);
