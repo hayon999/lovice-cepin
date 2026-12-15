@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lovice po Čepinu</title>
+<title>Lovice po Čepinu 3D</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1b1630;--acc:#ff4f2e;--deep:#1e2a4a;--card:#fffaf0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#cfe3b4}
-.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 20% 15%,#3a4f86,transparent 45%),radial-gradient(circle at 85% 90%,#ff4f2e55,transparent 40%),var(--deep)}
-.card{background:var(--card);border-radius:22px;padding:24px;width:min(560px,100%);box-shadow:0 10px 0 #0c1228}
+#game,#hud2d{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud2d{pointer-events:none}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:radial-gradient(circle at 20% 15%,#3a4f86,transparent 45%),radial-gradient(circle at 85% 90%,#ff4f2e55,transparent 40%),var(--deep);z-index:5}
+.card{background:var(--card);border-radius:22px;padding:24px;width:min(620px,100%);box-shadow:0 10px 0 #0c1228}
 h1{font:700 46px/1.05 Fredoka,sans-serif;color:#fff;margin:0 0 6px;text-align:center}
 .tag{color:#cfd8ff;text-align:center;margin:0 0 18px;font-weight:800}
 h2{font:600 24px/1.2 Fredoka,sans-serif;margin:0 0 10px}
@@ -27,33 +28,38 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffc23b;outline-offse
 .err{color:#c0262d;font-weight:800}
 .plist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
 .pl{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #ece3d2;border-radius:14px;padding:8px 10px;font-weight:800}
-.pl .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Fredoka,sans-serif;flex:none}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Fredoka,sans-serif;flex:none}
 .pl .role{margin-left:auto;font-size:14px;padding:4px 10px;border-radius:99px;background:#eef1ff;color:var(--deep);border:0;box-shadow:none;width:auto;min-height:0;margin-top:0;font-family:Nunito,sans-serif}
 .pl .role.run{background:#ffd23b;color:#3b2a00}
-.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-kbd{background:#fff;border:2px solid #ccc;border-bottom-width:4px;border-radius:8px;padding:2px 8px;font:700 14px Nunito,sans-serif}
-.hidden{display:none!important}
 .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .ch{display:flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:3px solid #ece3d2;box-shadow:none;margin:0;font:800 15px Nunito,sans-serif;text-align:left;padding:8px}
 .ch.sel{border-color:var(--acc);background:#fff0ea}
-.ch .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 14px Fredoka,sans-serif;flex:none}
-#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:center;pointer-events:none;padding:12px}
+.keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+kbd{background:#fff;border:2px solid #ccc;border-bottom-width:4px;border-radius:8px;padding:2px 8px;font:700 14px Nunito,sans-serif}
+.hidden{display:none!important}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:center;pointer-events:none;padding:12px;z-index:2}
 #hud .box{background:#1e2a4aee;color:#fff;border-radius:16px;padding:8px 18px;font:600 20px Fredoka,sans-serif;text-align:center}
 #hud small{display:block;font:800 14px Nunito,sans-serif;color:#cfd8ff}
-#osm{position:fixed;right:8px;bottom:6px;font-size:12px;color:#1e2a4a;background:#ffffffcc;padding:2px 6px;border-radius:6px}
+#lock{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1e2a4aee;color:#fff;border-radius:14px;padding:10px 18px;font:800 15px Nunito,sans-serif;pointer-events:none;z-index:2;text-align:center}
+#osm{position:fixed;right:8px;bottom:6px;font-size:12px;color:#1e2a4a;background:#ffffffcc;padding:2px 6px;border-radius:6px;z-index:2}
 #osm a{color:inherit}
 #prog{height:12px;background:#ece3d2;border-radius:99px;overflow:hidden;margin-top:10px}
 #prog div{height:100%;width:0;background:var(--acc);transition:width .3s}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="game"></canvas>
+<canvas id="hud2d"></canvas>
 <div id="hud" class="hidden"><div class="box"><span id="hudMain"></span><small id="hudSub"></small></div></div>
+<div id="lock" class="hidden">Klikni na igru za upravljanje mišem (Esc za izlaz)</div>
 <div id="osm" class="hidden">Karta: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> suradnici</div>
-<div id="ui" class="panel"><div><h1>Lovice po Čepinu</h1><p class="tag">Četiri lovca, jedan bjegunac, prave ulice Čepina.</p><div id="app" class="card">Učitavam…</div></div></div>
+<div id="ui" class="panel"><div><h1>Lovice po Čepinu</h1><p class="tag">Lovci s puškama, jedan bjegunac, prave ulice Čepina u 3D.</p><div id="app" class="card">Učitavam…</div></div></div>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<script>
-{
+<script type="module">
+import * as THREE from "three";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+
 // ---------------- konstante ----------------
 const BBOX={s:45.508,w:18.538,n:45.541,e:18.592}; // Čepin
 const LAT0=(BBOX.s+BBOX.n)/2, KX=111320*Math.cos(LAT0*Math.PI/180), KY=110540;
@@ -66,121 +72,276 @@ const CHARACTERS=[
  {name:"Šumar",color:"#3d7a00"},{name:"Vrcan",color:"#c2185b"},{name:"Šumaher",color:"#d4a000"}
 ];
 const MAX_HUNTERS=10, MIN_HUNTERS=1;
-const RUNNER_HP=3, AMMO=6, RELOAD=2, FIRE_GAP=.45, RANGE=120, HITBOX=4;
-const PREFIX="lovicecepin-v2-";
-const ZOOM=3;              // px na metar
-const SPEED={runner:8.2,hunter:8};   // m/s
-const SPRINT=1.6, STAMINA_MAX=3;     // sekunde sprinta
+const RUNNER_HP=3, AMMO=6, RELOAD=2, FIRE_GAP=.45, RANGE=150, HITBOX=1.6;
+const PREFIX="lovicecepin-v3-";
+const SPEED={runner:7.2,hunter:7};   // m/s
+const SPRINT=1.55, STAMINA_MAX=3;
 const SEE_RUNNER=90, HEAD_START=15, PING_EVERY=30, PING_SHOW=4;
-const OVERPASS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 
 const $=s=>document.querySelector(s);
-const app=$("#app"), cv=$("#game"), ctx=cv.getContext("2d");
+const app=$("#app"), cv=$("#game"), hud=$("#hud2d"), hx=hud.getContext("2d");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ini=n=>esc((String(n).trim()[0]||"?").toUpperCase());
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 // ---------------- stanje ----------------
-let denied=false,FX=[],gun={ammo:AMMO,reload:0,last:0},mouse={x:0,y:0,down:false};
+let denied=false,FX=[],gun={ammo:AMMO,reload:0,last:0,kick:0};
 let peer=null,isHost=false,myId=null,hostConn=null,conns={},err="";
-let S=null;            // zajedničko stanje od domaćina
-let POS={};            // id -> [x,y]
-let me={x:0,y:0,stamina:STAMINA_MAX};
-let MAP=null;          // {canvas,mask,mw,mh,kind}
-let mapLoading=null;
+let S=null, POS={};
+let me={x:0,y:0,vx:0,vy:0,yaw:0,pitch:.12,stamina:STAMINA_MAX,face:0};
+let MAP=null, mapLoading=null;
 const keys={};
 
 // ---------------- karta ----------------
 const proj=(lat,lon)=>[(lon-BBOX.w)*KX,(BBOX.n-lat)*KY];
-
+const OSM_MIRRORS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
 async function fetchOSM(onProg){
+  // 1) karta spremljena uz igru (brzo i pouzdano)
+  try{onProg&&onProg(.1,"Učitavam kartu Čepina…");
+    const r=await fetch("cepin.json",{cache:"force-cache"});
+    if(r.ok){const j=await r.json();if(j.elements&&j.elements.length)return j.elements}}catch(e){}
+  // 2) rezerva: OpenStreetMap poslužitelji, svaki s vremenskim ograničenjem
   const b=`${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}`;
-  const q=`[out:json][timeout:90];(way["highway"](${b});way["building"](${b});way["landuse"](${b});way["natural"~"water|wood"](${b});way["waterway"](${b});way["leisure"~"park|pitch"](${b}););out geom;`;
+  const q=`[out:json][timeout:60];(way["highway"](${b});way["building"](${b});way["landuse"](${b});way["natural"~"water|wood"](${b});way["waterway"](${b});way["leisure"~"park|pitch"](${b}););out geom;`;
   let last;
-  for(const url of OVERPASS){
+  for(let i=0;i<OSM_MIRRORS.length;i++){
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
     try{
-      onProg&&onProg(0.15,"Preuzimam ulice Čepina s OpenStreetMapa…");
-      const r=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      onProg&&onProg(.15+i*.1,`Preuzimam ulice Čepina s OpenStreetMapa (poslužitelj ${i+1}/${OSM_MIRRORS.length})…`);
+      const r=await fetch(OSM_MIRRORS[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});
       if(!r.ok)throw new Error("HTTP "+r.status);
       const j=await r.json();
       if(!j.elements||!j.elements.length)throw new Error("prazni podaci");
       return j.elements;
-    }catch(e){last=e}
+    }catch(e){last=e.name==="AbortError"?new Error("poslužitelj ne odgovara"):e}finally{clearTimeout(tm)}
   }
   throw last;
 }
-
-function testElements(){ // izmišljena mreža ulica za test bez interneta
-  const els=[],lat=i=>BBOX.s+(BBOX.n-BBOX.s)*i,lon=i=>BBOX.w+(BBOX.e-BBOX.w)*i;
-  for(let i=1;i<10;i++){els.push({tags:{highway:i%3?"residential":"secondary"},geometry:[{lat:lat(i/10),lon:lon(.05)},{lat:lat(i/10+.02*Math.sin(i)),lon:lon(.95)}]});
-    els.push({tags:{highway:i%4?"residential":"tertiary"},geometry:[{lat:lat(.05),lon:lon(i/10)},{lat:lat(.95),lon:lon(i/10)}]})}
-  for(let i=0;i<300;i++){const a=Math.random(),c=Math.random(),d=.004;els.push({tags:{building:"yes"},geometry:[{lat:lat(a),lon:lon(c)},{lat:lat(a),lon:lon(c+d)},{lat:lat(a+d),lon:lon(c+d)},{lat:lat(a+d),lon:lon(c)}]})}
+function testElements(){ // izmišljeno mjesto za test bez interneta
+  const els=[],lat=i=>BBOX.s+(BBOX.n-BBOX.s)*i,lon=i=>BBOX.w+(BBOX.e-BBOX.w)*i;let id=1;
+  for(let i=1;i<10;i++){els.push({id:id++,tags:{highway:i%3?"residential":"secondary",name:"Testna ulica "+i},geometry:[{lat:lat(i/10),lon:lon(.05)},{lat:lat(i/10+.02*Math.sin(i)),lon:lon(.95)}]});
+    els.push({id:id++,tags:{highway:i%4?"residential":"tertiary"},geometry:[{lat:lat(.05),lon:lon(i/10)},{lat:lat(.95),lon:lon(i/10)}]})}
+  for(let i=0;i<1500;i++){const a=Math.random(),c=Math.random(),d=.0012+Math.random()*.001;els.push({id:id++,tags:{building:"yes"},geometry:[{lat:lat(a),lon:lon(c)},{lat:lat(a),lon:lon(c+d)},{lat:lat(a+d),lon:lon(c+d)},{lat:lat(a+d),lon:lon(c)},{lat:lat(a),lon:lon(c)}]})}
   return els;
 }
+function hash(n){n=(n|0)*2654435761>>>0;return (n%1000)/1000}
 
 function buildMap(els,kind){
   const c=document.createElement("canvas");c.width=MW;c.height=MH;
   const g=c.getContext("2d");
-  g.fillStyle="#e7e2c4";g.fillRect(0,0,MW,MH);
-  const path=(el,close)=>{g.beginPath();el.geometry.forEach((p,i)=>{const [x,y]=proj(p.lat,p.lon);i?g.lineTo(x,y):g.moveTo(x,y)});if(close)g.closePath()};
-  const area=(test,fill)=>{g.fillStyle=fill;els.forEach(el=>{if(el.geometry&&test(el.tags||{})){path(el,true);g.fill()}})};
-  area(t=>/farmland|meadow|grass|orchard|allotments/.test(t.landuse||""),"#d6e4ab");
-  area(t=>t.landuse==="residential","#ece6da");
-  area(t=>/forest/.test(t.landuse||"")||t.natural==="wood","#a9cf8f");
-  area(t=>t.leisure==="park"||t.leisure==="pitch","#bfe0a0");
-  area(t=>t.natural==="water","#8ec5ea");
-  g.strokeStyle="#8ec5ea";g.lineCap="round";g.lineWidth=4;
-  els.forEach(el=>{if(el.geometry&&el.tags&&el.tags.waterway){path(el);g.stroke()}});
-  area(t=>!!t.building,"#d3b9a3");
-  g.strokeStyle="#b89a82";g.lineWidth=.6;els.forEach(el=>{if(el.geometry&&el.tags&&el.tags.building){path(el,true);g.stroke()}});
-  // ceste
+  g.fillStyle="#b9d48a";g.fillRect(0,0,MW,MH);
+  const path=(gg,el,close)=>{gg.beginPath();el.geometry.forEach((p,i)=>{const [x,y]=proj(p.lat,p.lon);i?gg.lineTo(x,y):gg.moveTo(x,y)});if(close)gg.closePath()};
+  const area=(test,fill)=>{g.fillStyle=fill;els.forEach(el=>{if(el.geometry&&test(el.tags||{})){path(g,el,true);g.fill()}})};
+  area(t=>/farmland/.test(t.landuse||""),"#d9cf8c");
+  area(t=>/meadow|grass|orchard|allotments/.test(t.landuse||""),"#a9cf7a");
+  area(t=>t.landuse==="residential","#b4cf86");
+  area(t=>/forest/.test(t.landuse||"")||t.natural==="wood","#6f9e4f");
+  area(t=>t.leisure==="park"||t.leisure==="pitch","#93c66b");
+  area(t=>t.natural==="water","#5f9fd0");
+  g.strokeStyle="#5f9fd0";g.lineCap="round";g.lineWidth=4;
+  els.forEach(el=>{if(el.geometry&&el.tags&&el.tags.waterway){path(g,el);g.stroke()}});
   const roads=els.filter(el=>el.geometry&&el.tags&&ROADW[el.tags.highway]).sort((a,b)=>ROADW[a.tags.highway]-ROADW[b.tags.highway]);
   g.lineCap="round";g.lineJoin="round";
-  roads.forEach(el=>{g.strokeStyle="#9a95a8";g.lineWidth=ROADW[el.tags.highway]+2;path(el);g.stroke()});
-  roads.forEach(el=>{const w=ROADW[el.tags.highway];g.strokeStyle=w>=11?"#ffe7a3":w<=5?"#f3efe6":"#ffffff";g.lineWidth=w;path(el);g.stroke()});
-  // imena glavnih ulica
-  g.fillStyle="#3c3650";g.font="bold 9px Nunito,sans-serif";g.textAlign="center";
-  const seen=new Set();
-  roads.forEach(el=>{const n=el.tags.name;if(!n||seen.has(n)||ROADW[el.tags.highway]<9||el.geometry.length<2)return;seen.add(n);
-    const m=Math.floor(el.geometry.length/2),a=proj(el.geometry[m-1>=0?m-1:0].lat,el.geometry[m-1>=0?m-1:0].lon),b=proj(el.geometry[m].lat,el.geometry[m].lon);
-    let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
-    g.save();g.translate((a[0]+b[0])/2,(a[1]+b[1])/2);g.rotate(ang);g.fillText(n,0,3);g.restore()});
-  // maska prohodnosti: 1 px = 1 m
+  roads.forEach(el=>{const w=ROADW[el.tags.highway];g.strokeStyle=w>=6?"#c9c4b8":"#cdb68f";g.lineWidth=w+2;path(g,el);g.stroke()});
+  roads.forEach(el=>{const w=ROADW[el.tags.highway];g.strokeStyle=w>=11?"#6d6c70":w>=6?"#7b7a7e":"#d8c39a";g.lineWidth=w;path(g,el);g.stroke()});
+  g.strokeStyle="#e8e4d0";g.lineWidth=.35;g.setLineDash([3,4]);
+  roads.forEach(el=>{if(ROADW[el.tags.highway]>=9){path(g,el);g.stroke()}});g.setLineDash([]);
+  // maska: 0 tlo, 1 cesta, 2 zgrada, 3 voda
   const mc=document.createElement("canvas");mc.width=MW;mc.height=MH;
   const m=mc.getContext("2d");m.fillStyle="#000";m.fillRect(0,0,MW,MH);
+  m.fillStyle="#0000ff";els.forEach(el=>{if(el.geometry&&el.tags&&el.tags.natural==="water"){path(m,el,true);m.fill()}});
   m.strokeStyle="#fff";m.lineCap="round";m.lineJoin="round";
-  roads.forEach(el=>{m.lineWidth=ROADW[el.tags.highway];m.beginPath();el.geometry.forEach((p,i)=>{const [x,y]=proj(p.lat,p.lon);i?m.lineTo(x,y):m.moveTo(x,y)});m.stroke()});
+  roads.forEach(el=>{m.lineWidth=ROADW[el.tags.highway];path(m,el);m.stroke()});
+  const blds=[];
+  m.fillStyle="#ff0000";
+  els.forEach(el=>{if(!(el.geometry&&el.tags&&el.tags.building)||el.geometry.length<4)return;
+    path(m,el,true);m.fill();
+    const t=el.tags,lv=parseFloat(t["building:levels"]),ht=parseFloat(t.height);
+    const h=ht>0?ht:lv>0?lv*3+1.2:(/garage|shed|roof|carport/.test(t.building)?2.6:3.8+hash(el.id)*3.5);
+    blds.push({pts:el.geometry.map(p=>proj(p.lat,p.lon)),h,id:el.id||0,small:/garage|shed/.test(t.building)});
+  });
   const d=m.getImageData(0,0,MW,MH).data, mask=new Uint8Array(MW*MH);
-  for(let i=0;i<mask.length;i++)mask[i]=d[i*4]>100?1:0;
-  // mini karta
+  for(let i=0;i<mask.length;i++){const r=d[i*4],gg=d[i*4+1],bb=d[i*4+2];mask[i]=r>100&&gg>100?1:r>100?2:bb>100?3:0}
   const mini=document.createElement("canvas");const ms=220/Math.max(MW,MH);mini.width=Math.round(MW*ms);mini.height=Math.round(MH*ms);
-  mini.getContext("2d").drawImage(c,0,0,mini.width,mini.height);
-  return {canvas:c,mask,mini,ms,kind};
+  const mg=mini.getContext("2d");mg.drawImage(c,0,0,mini.width,mini.height);
+  mg.fillStyle="#9b6b55";blds.forEach(b=>{mg.beginPath();b.pts.forEach(([x,y],i)=>i?mg.lineTo(x*ms,y*ms):mg.moveTo(x*ms,y*ms));mg.fill()});
+  return {canvas:c,mask,mini,ms,kind,blds,scene:null};
 }
-const walk=(x,y)=>{if(!MAP)return true;x|=0;y|=0;return x>=0&&y>=0&&x<MW&&y<MH&&MAP.mask[y*MW+x]===1};
+const cell=(x,y)=>{x|=0;y|=0;return x>=0&&y>=0&&x<MW&&y<MH?MAP.mask[y*MW+x]:2};
+const walk=(x,y)=>{if(!MAP)return true;const v=cell(x,y);return v===0||v===1};
+const solid=(x,y)=>!MAP?false:cell(x,y)===2;
+const free=(x,y)=>walk(x+.4,y)&&walk(x-.4,y)&&walk(x,y+.4)&&walk(x,y-.4);
 
 function loadMap(kind,onProg){
   if(MAP&&MAP.kind===kind)return Promise.resolve(MAP);
   if(mapLoading&&mapLoading.kind===kind)return mapLoading.p;
   const p=(async()=>{
     const els=kind==="test"?testElements():await fetchOSM(onProg);
-    onProg&&onProg(.7,"Crtam kartu…");
+    onProg&&onProg(.6,"Crtam kartu…");
     await new Promise(r=>setTimeout(r,30));
-    MAP=buildMap(els,kind);onProg&&onProg(1,"Karta je spremna.");return MAP;
+    const M=buildMap(els,kind);
+    onProg&&onProg(.8,"Gradim kuće u 3D…");
+    await new Promise(r=>setTimeout(r,30));
+    MAP=M;build3D();
+    onProg&&onProg(1,"Karta je spremna.");return MAP;
   })();
   mapLoading={kind,p};p.catch(()=>{mapLoading=null});
   return p;
 }
 function randomWalkable(cx,cy,minR,maxR){
   for(let i=0;i<20000;i++){const a=Math.random()*Math.PI*2,r=minR+Math.random()*(maxR-minR),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
-    if(walk(x,y)&&walk(x+3,y)&&walk(x-3,y)&&walk(x,y+3)&&walk(x,y-3))return [x,y]}
+    if(cell(x,y)===1&&walk(x+3,y)&&walk(x-3,y)&&walk(x,y+3)&&walk(x,y-3))return [x,y]}
   return [cx,cy];
 }
 
-// ---------------- sučelje (lobby) ----------------
-function showUI(on){$("#ui").classList.toggle("hidden",!on);$("#hud").classList.toggle("hidden",on);$("#osm").classList.toggle("hidden",on)}
-function dot(p){return `<span class="dot" style="background:${p.color}">${ini(p.name)}</span>`}
+// ---------------- 3D ----------------
+const R3={renderer:null,scene:null,camera:null,sun:null,chars:{},fx:[],world:null};
+function initRenderer(){
+  if(R3.renderer)return;
+  const r=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+  r.outputColorSpace=THREE.SRGBColorSpace;
+  R3.renderer=r;
+  const sc=new THREE.Scene();sc.background=new THREE.Color("#9fcdf2");sc.fog=new THREE.Fog("#bcdcf2",140,560);
+  R3.scene=sc;
+  R3.camera=new THREE.PerspectiveCamera(68,1,.1,800);
+  sc.add(new THREE.HemisphereLight("#dff1ff","#6b8a4a",1.4));
+  const sun=new THREE.DirectionalLight("#fff3d6",2.2);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);const sc2=sun.shadow.camera;sc2.left=-70;sc2.right=70;sc2.top=70;sc2.bottom=-70;sc2.near=1;sc2.far=300;sun.shadow.bias=-.0006;
+  sc.add(sun);sc.add(sun.target);R3.sun=sun;
+}
+function build3D(){
+  initRenderer();
+  if(R3.world){R3.scene.remove(R3.world);R3.world.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material){(o.material.map&&o.material.map.dispose());o.material.dispose()}})}
+  const world=new THREE.Group();
+  // tlo s kartom
+  const max=Math.min(R3.renderer.capabilities.maxTextureSize,8192),k=Math.min(1,max/Math.max(MW,MH));
+  let src=MAP.canvas;if(k<1){src=document.createElement("canvas");src.width=Math.floor(MW*k);src.height=Math.floor(MH*k);src.getContext("2d").drawImage(MAP.canvas,0,0,src.width,src.height)}
+  const tex=new THREE.CanvasTexture(src);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=R3.renderer.capabilities.getMaxAnisotropy();tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH),new THREE.MeshLambertMaterial({map:tex}));
+  ground.rotation.x=-Math.PI/2;ground.position.set(MW/2,0,MH/2);ground.receiveShadow=true;world.add(ground);
+  const outer=new THREE.Mesh(new THREE.PlaneGeometry(MW*6,MH*6),new THREE.MeshLambertMaterial({color:"#c9c486"}));
+  outer.rotation.x=-Math.PI/2;outer.position.set(MW/2,-.05,MH/2);world.add(outer);
+  // kuće
+  const walls=["#f1e6d2","#e9dcc4","#f4efe6","#e7d3b5","#ddd6c8","#f2dcc2","#e3e0d9"],roofs=["#a6472e","#8e3b28","#b5583a","#6e6a66","#94503a"];
+  const geos=[];const col=new THREE.Color();
+  for(const b of MAP.blds){
+    const pts=b.pts.slice();if(pts.length>2){const a=pts[0],z=pts[pts.length-1];if(a[0]===z[0]&&a[1]===z[1])pts.pop()}
+    if(pts.length<3)continue;
+    const shape=new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x,-y)));
+    let geo;try{geo=new THREE.ExtrudeGeometry(shape,{depth:b.h,bevelEnabled:false})}catch(e){continue}
+    geo.rotateX(-Math.PI/2);
+    const n=geo.attributes.position.count,colors=new Float32Array(n*3);
+    const w=new THREE.Color(walls[Math.floor(hash(b.id)*walls.length)]),rf=new THREE.Color(roofs[Math.floor(hash(b.id+7)*roofs.length)]);
+    for(const gr of geo.groups){const c2=gr.materialIndex===0?rf:w;for(let i=gr.start;i<gr.start+gr.count;i++){colors[i*3]=c2.r;colors[i*3+1]=c2.g;colors[i*3+2]=c2.b}}
+    geo.setAttribute("color",new THREE.BufferAttribute(colors,3));geo.clearGroups();
+    // krov na dvije vode za manje kuće
+    geos.push(geo.index?geo.toNonIndexed():geo);
+    if(!b.small&&pts.length<=6){
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+      const wdt=x1-x0,dep=y1-y0;if(wdt>3&&dep>3&&wdt<30&&dep<30){
+        const along=wdt>dep,len=along?wdt:dep,span=along?dep:wdt,rh=Math.min(3,span*.45);
+        const rg=new THREE.CylinderGeometry(span/2*.98,span/2*.98,len*.98,3,1);
+        rg.rotateZ(Math.PI/2);if(!along)rg.rotateY(Math.PI/2);
+        rg.scale(1,rh/(span/2*.98*.5)*.5,1);
+        rg.translate((x0+x1)/2,b.h+rh*.5-rh*.02,(y0+y1)/2);
+        const r2=rg.toNonIndexed();const c3=new Float32Array(r2.attributes.position.count*3);for(let i=0;i<c3.length;i+=3){c3[i]=rf.r;c3[i+1]=rf.g;c3[i+2]=rf.b}
+        r2.setAttribute("color",new THREE.BufferAttribute(c3,3));r2.deleteAttribute("uv");geos.push(r2);
+      }
+    }
+  }
+  geos.forEach(g=>{if(g.attributes.uv)g.deleteAttribute("uv")});
+  for(let i=0;i<geos.length;i+=1500){
+    const merged=mergeGeometries(geos.slice(i,i+1500),false);if(!merged)continue;merged.computeVertexNormals();
+    const mesh=new THREE.Mesh(merged,new THREE.MeshLambertMaterial({vertexColors:true}));mesh.castShadow=true;mesh.receiveShadow=true;world.add(mesh);
+  }
+  geos.forEach(g=>g.dispose());
+  // drveće u šumama i parkovima i uz ceste
+  const trunks=[],spots=[];
+  for(let i=0;i<9000&&spots.length<2500;i++){const x=Math.random()*MW,y=Math.random()*MH;const v=cell(x,y);if(v!==0)continue;
+    if(cell(x+4,y)===2||cell(x-4,y)===2||cell(x,y+4)===2||cell(x,y-4)===2)continue;spots.push([x,y])}
+  const tg=new THREE.ConeGeometry(2.2,6,7);tg.translate(0,5.5,0);
+  const trunkG=new THREE.CylinderGeometry(.25,.3,2.6,6);trunkG.translate(0,1.3,0);
+  const crowns=new THREE.InstancedMesh(tg,new THREE.MeshLambertMaterial({color:"#3f7a3a"}),spots.length);
+  const stems=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:"#6b4a2f"}),spots.length);
+  const mtx=new THREE.Matrix4();spots.forEach(([x,y],i)=>{const s=.7+Math.random()*.7;mtx.makeScale(s,s,s).setPosition(x,0,y);crowns.setMatrixAt(i,mtx);stems.setMatrixAt(i,mtx)});
+  crowns.castShadow=true;stems.castShadow=true;world.add(crowns,stems);
+  R3.world=world;R3.scene.add(world);
+}
+// lik od jednostavnih oblika
+function label(text,color){
+  const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");
+  g.font="800 30px Nunito,sans-serif";const w=Math.min(250,g.measureText(text).width+24);
+  g.fillStyle="#1e2a4add";g.beginPath();g.roundRect((256-w)/2,8,w,46,14);g.fill();
+  g.fillStyle=color;g.fillRect((256-w)/2+10,24,10,14);
+  g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";g.fillText(text,138,32);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(2.6,.65,1);sp.position.y=2.35;sp.renderOrder=10;return sp;
+}
+function makeChar(p,isRunner){
+  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+  const M=c=>new THREE.MeshLambertMaterial({color:c});
+  const shirt=M(p.color),pants=M(isRunner?"#2d2d38":"#4b5a3a"),skin=M("#f0c8a0"),dark=M("#222"),boots=M("#3a2a1e");
+  const box=(w,h,d,m)=>{const x=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);x.castShadow=true;return x};
+  const torso=box(.56,.72,.32,shirt);torso.position.y=1.2;body.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),skin);head.position.y=1.78;head.castShadow=true;body.add(head);
+  const hat=isRunner?new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.1,14),M("#ffd23b")):new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.05,14),M("#5a4a2a"));
+  hat.position.y=1.93;body.add(hat);if(!isRunner){const top=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.18,12),M("#5a4a2a"));top.position.y=2.0;body.add(top)}
+  const limb=(x,y,w,h,m,foot)=>{const piv=new THREE.Group();piv.position.set(x,y,0);const l=box(w,h,w,m);l.position.y=-h/2;piv.add(l);if(foot){const f=box(w+.02,.1,w+.12,boots);f.position.set(0,-h+.03,.05);piv.add(f)}body.add(piv);return piv};
+  const legL=limb(-.14,.84,.2,.8,pants,true),legR=limb(.14,.84,.2,.8,pants,true);
+  const armL=limb(-.36,1.52,.15,.66,shirt),armR=limb(.36,1.52,.15,.66,shirt);
+  let gunM=null;
+  if(!isRunner){gunM=new THREE.Group();const b1=box(.08,.12,.95,dark);b1.position.z=.35;const st=box(.1,.18,.32,M("#6b4a2f"));st.position.set(0,-.04,-.1);gunM.add(b1,st);gunM.position.set(-.16,1.38,.3);body.add(gunM)}
+  if(isRunner){const ring=new THREE.Mesh(new THREE.RingGeometry(.7,.9,24),new THREE.MeshBasicMaterial({color:"#ffd23b",transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;root.add(ring)}
+  root.add(label(p.name,p.color));
+  return {root,body,legL,legR,armL,armR,gun:gunM,phase:0,x:0,y:0,face:0,speed:0,runner:isRunner,kick:0};
+}
+function syncChars(){
+  const want=new Set();
+  S.players.forEach(p=>{const isR=p.id===S.runnerId;want.add(p.id);let c=R3.chars[p.id];
+    if(c&&c.runner!==isR){R3.scene.remove(c.root);c=null}
+    if(!c){c=R3.chars[p.id]=makeChar(p,isR);R3.scene.add(c.root);const q=p.id===myId?[me.x,me.y]:POS[p.id];if(q){c.x=q[0];c.y=q[1]}}});
+  for(const id in R3.chars)if(!want.has(id)){R3.scene.remove(R3.chars[id].root);delete R3.chars[id]}
+}
+function animChar(c,tx,ty,face,dt,aiming,reloading){
+  const px=c.x,py=c.y;
+  const k=1-Math.exp(-dt*14);c.x+=(tx-c.x)*k;c.y+=(ty-c.y)*k;
+  if(Math.hypot(tx-c.x,ty-c.y)>15){c.x=tx;c.y=ty}
+  const sp=dt>0?Math.hypot(c.x-px,c.y-py)/dt:0;c.speed+=(sp-c.speed)*Math.min(1,dt*10);
+  let df=face-c.face;while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;c.face+=df*Math.min(1,dt*12);
+  c.root.position.set(c.x,0,c.y);c.root.rotation.y=Math.PI/2-c.face;
+  const run=Math.min(1,c.speed/7);c.phase+=dt*(4+c.speed*1.3);
+  const sw=Math.sin(c.phase)*.9*run;
+  c.legL.rotation.x=sw;c.legR.rotation.x=-sw;
+  c.body.position.y=Math.abs(Math.cos(c.phase))*.08*run;c.body.rotation.x=.12*run;
+  if(c.gun){
+    c.kick=Math.max(0,c.kick-dt*6);
+    // armL je desna ruka lika (okidač), armR lijeva (pridržava cijev)
+    c.armL.rotation.z=.1;c.armR.rotation.z=-.55;
+    if(reloading){c.armL.rotation.x=-.6;c.armR.rotation.x=-1+Math.sin(performance.now()/90)*.35;c.gun.rotation.x=.6;c.gun.position.z=.25}
+    else if(aiming||run<.3){c.armL.rotation.x=-1.45+c.kick*.4;c.armR.rotation.x=-1.5+c.kick*.4;c.gun.rotation.x=-c.kick*.3;c.gun.position.z=.32-c.kick*.12}
+    else{c.armL.rotation.x=-.8;c.armR.rotation.x=-1.1;c.gun.rotation.x=.5;c.gun.position.z=.3}
+  }else{c.armL.rotation.x=-sw*1.1;c.armR.rotation.x=sw*1.1;c.armL.rotation.z=.08;c.armR.rotation.z=-.08}
+}
+function addFx3D(f){
+  if(!R3.scene)return;
+  const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(f.x1,1.4,f.y1),new THREE.Vector3(f.x2,1.4,f.y2)]);
+  const line=new THREE.Line(g,new THREE.LineBasicMaterial({color:"#ffe27a",transparent:true}));R3.scene.add(line);
+  const flash=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:"#fff1a8",transparent:true}));flash.position.set(f.x1+Math.cos(f.a||0)*1,1.4,f.y1+Math.sin(f.a||0)*1);R3.scene.add(flash);
+  let burst=null;if(f.hit){burst=new THREE.Mesh(new THREE.SphereGeometry(.5,10,8),new THREE.MeshBasicMaterial({color:"#e01e32",transparent:true}));burst.position.set(f.x2,1.3,f.y2);R3.scene.add(burst)}
+  else{burst=new THREE.Mesh(new THREE.SphereGeometry(.25,8,6),new THREE.MeshBasicMaterial({color:"#c9b48a",transparent:true}));burst.position.set(f.x2,1.4,f.y2);R3.scene.add(burst)}
+  R3.fx.push({line,flash,burst,at:performance.now()});
+}
+function tickFx3D(){
+  const now=performance.now();R3.fx=R3.fx.filter(f=>{const t=(now-f.at)/400;
+    if(t>=1){[f.line,f.flash,f.burst].forEach(o=>{if(o){R3.scene.remove(o);o.geometry.dispose();o.material.dispose()}});return false}
+    f.line.material.opacity=1-t;f.flash.material.opacity=Math.max(0,1-t*4);if(f.burst){f.burst.material.opacity=1-t;f.burst.scale.setScalar(1+t*2.5)}return true});
+}
 
+// ---------------- sučelje (lobby) ----------------
+function showUI(on){$("#ui").classList.toggle("hidden",!on);$("#hud").classList.toggle("hidden",on);$("#osm").classList.toggle("hidden",on);if(on){$("#lock").classList.add("hidden");if(document.pointerLockElement)document.exitPointerLock()}}
+function dot(p){return `<span class="dot" style="background:${p.color}">${ini(p.name)}</span>`}
 let myChar=store.get("lc-char")||"",lastCode="";
 function renderStart(){
   showUI(true);
@@ -190,19 +351,16 @@ function renderStart(){
     <label for="cd">Kôd sobe (ako se pridružuješ)</label><input id="cd" maxlength="5" placeholder="npr. KX7PQ" style="text-transform:uppercase" value="${esc(hc)}">
     <div class="row"><button id="join">Pridruži se</button><button id="host" class="ghost">Napravi sobu</button></div>
     <p class="err">${esc(err)}</p>
-    <p class="muted">Jedan igrač napravi sobu i pošalje kôd ostalima. Igra se na računalu: lovci pucaju, bjegunac bježi.</p>
-    <div class="keys"><kbd>W A S D</kbd> kretanje, <kbd>Shift</kbd> sprint, <kbd>miš</kbd> ciljanje, <kbd>klik</kbd> pucanje, <kbd>R</kbd> punjenje</div>`;
+    <p class="muted">Jedan igrač napravi sobu i pošalje kôd ostalima. Igra se na računalu, najbolje u Chromeu.</p>
+    <div class="keys"><kbd>W A S D</kbd> kretanje <kbd>miš</kbd> okretanje i ciljanje <kbd>klik</kbd> pucanje <kbd>R</kbd> punjenje <kbd>Shift</kbd> sprint</div>`;
   app.querySelectorAll(".ch").forEach(b=>b.onclick=()=>{myChar=b.dataset.n;store.set("lc-char",myChar);renderStart()});
   const ok=()=>{if(!CHARACTERS.some(c=>c.name===myChar)){err="Prvo odaberi lika.";renderStart();return false}err="";return true};
   $("#host").onclick=()=>{if(ok())startHost(myChar)};
   $("#join").onclick=()=>{const c=$("#cd").value.trim().toUpperCase();if(!c){err="Upiši kôd sobe.";return renderStart()}if(ok())startJoin(myChar,c)};
 }
-
 function huntersOk(){const r=S.players.some(p=>p.id===S.runnerId),h=S.players.length-(r?1:0);return r&&h>=MIN_HUNTERS&&h<=MAX_HUNTERS}
 function renderLobby(){
   showUI(true);
-  const link=location.href.split("#")[0]+"#"+S.code;
-  const runner=S.players.find(p=>p.id===S.runnerId);
   const res=S.lastResult?`<div class="pl" style="background:#fff3c4"><b>${esc(S.lastResult)}</b></div>`:"";
   app.innerHTML=`${res}<h2>Soba</h2><div class="code">${esc(S.code)}</div>
     <button id="copy" class="ghost">Kopiraj kôd</button>
@@ -215,7 +373,7 @@ function renderLobby(){
       <label for="dur">Trajanje runde (minute)</label><input id="dur" type="number" min="1" max="15" value="${S.duration/60}">
       <div class="row"><button id="go" ${huntersOk()?"":"disabled"}>Kreni</button><button id="test" class="ghost">${S.map==="test"?"Karta: testna":"Karta: Čepin"}</button></div>`
       :`<p class="muted">Čekamo da domaćin pokrene igru…</p>`}
-    <div id="prog"><div></div></div><p class="muted" id="mapst">${MAP?"Karta je spremna.":"Pripremam kartu…"}</p>`;
+    <div id="prog"><div></div></div><p class="muted" id="mapst">${MAP&&MAP.kind===S.map?"Karta je spremna.":"Pripremam kartu…"}</p>`;
   $("#copy").onclick=()=>navigator.clipboard?.writeText(S.code).then(()=>$("#copy").textContent="Kopirano: "+S.code).catch(()=>{});
   prepareMap();
   if(isHost){
@@ -240,17 +398,16 @@ function prepareMap(){
 function makeCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 let inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
 function noPeer(){
-  if(inFrame){err="Igra je otvorena unutar pregleda pa ne može otvoriti sobu. Preuzmi datoteku i otvori je dvostrukim klikom u Chromeu ili Edgeu.";renderStart();return true}
+  if(inFrame){err="Igra je otvorena unutar pregleda pa ne može otvoriti sobu. Otvori link u Chromeu ili Edgeu.";renderStart();return true}
   if(typeof Peer==="undefined"){err="Ne mogu učitati mrežnu biblioteku. Provjeri internet ili otvori igru u Chromeu.";renderStart();return true}
   clearTimeout(noPeer.t);noPeer.t=setTimeout(()=>{if(!S){err="Spajanje traje predugo. Provjeri internet, ugasi VPN ili blokator reklama i pokušaj ponovno.";try{peer&&peer.destroy()}catch(e){}renderStart()}},12000);
 }
-
 function startHost(name){
   if(noPeer())return;
   app.innerHTML="Otvaram sobu…";
   const code=makeCode();peer=new Peer(PREFIX+code);
   peer.on("open",id=>{isHost=true;myId=id;
-    S={code,phase:"lobby",players:[],runnerId:null,duration:240,map:"osm",start:0,lastResult:"",spawns:{},caught:false};
+    S={code,phase:"lobby",players:[],runnerId:null,duration:240,map:"osm",start:0,lastResult:"",spawns:{},hp:RUNNER_HP};
     hostMsg(myId,{t:"join",name});location.hash=code});
   peer.on("connection",c=>{
     c.on("open",()=>{conns[c.peer]=c;c.send({t:"state",S})});
@@ -271,10 +428,13 @@ function startJoin(name,code){
   });
   peer.on("error",e=>{err=e.type==="peer-unavailable"?"Soba "+code+" ne postoji ili je domaćin otišao.":"Greška veze: "+e.type;S=null;renderStart()});
 }
+function resetMe(sp){gun={ammo:AMMO,reload:0,last:0,kick:0};FX=[];if(sp){me.x=sp[0];me.y=sp[1]}me.vx=me.vy=0;me.stamina=STAMINA_MAX;
+  // okreni se prema sredini mjesta
+  me.yaw=Math.atan2(MH/2-me.y,MW/2-me.x);me.face=me.yaw;for(const id in R3.chars){R3.scene&&R3.scene.remove(R3.chars[id].root)}R3.chars={}}
 function clientMsg(d){
   if(!d||typeof d!=="object")return;
   if(d.t==="state"){const prev=S&&S.phase, prevStart=S&&S.start;S=d.S;
-    if(S.phase==="play"&&(prev!=="play"||prevStart!==S.start)){gun={ammo:AMMO,reload:0,last:0};FX=[];const sp=S.spawns[myId];if(sp){me.x=sp[0];me.y=sp[1];me.stamina=STAMINA_MAX}POS={...S.spawns};}
+    if(S.phase==="play"&&(prev!=="play"||prevStart!==S.start)){resetMe(S.spawns[myId]);POS={...S.spawns}}
     if(S.phase==="play")enterPlay();else renderLobby()}
   if(d.t==="deny"){err=String(d.why||"Ne možeš ući.");denied=true;S=null;renderStart();return}
   if(d.t==="fx"){addFx(d);return}
@@ -290,11 +450,11 @@ function hostMsg(id,d){
     if(S.players.length>=MAX_HUNTERS+1)return deny("Soba je puna.");
     if(S.players.some(p=>p.name===ch.name))return deny(ch.name+" je već u igri. Odaberi drugog lika.");
     S.players.push({id,name:ch.name,color:ch.color});
-    if(!S.runnerId)S.runnerId=id===myId?null:id; // prvi gost je bjegunac, domaćin može promijeniti
+    if(!S.runnerId)S.runnerId=id===myId?null:id;
     broadcastState();
   }
   if(d.t==="shot"&&S.phase==="play"&&id!==S.runnerId&&typeof d.a==="number")hostShot(id,d.a);
-  if(d.t==="p"&&S.phase==="play"&&Array.isArray(d.xy))POS[id]=[+d.xy[0]||0,+d.xy[1]||0];
+  if(d.t==="p"&&S.phase==="play"&&Array.isArray(d.xy))POS[id]=[+d.xy[0]||0,+d.xy[1]||0,+d.xy[2]||0,d.xy[3]?1:0];
 }
 function broadcastState(){
   Object.values(conns).forEach(c=>{try{c.open&&c.send({t:"state",S})}catch(e){}});
@@ -305,176 +465,188 @@ function broadcastState(){
 function startRound(){
   const cx=MW/2,cy=MH/2;
   const r=randomWalkable(cx,cy,0,500);
-  let h,tries=0;do{h=randomWalkable(cx,cy,300,1400);tries++}while(Math.hypot(h[0]-r[0],h[1]-r[1])<700&&tries<50);
-  S.spawns={};
-  S.players.forEach((p,i)=>{S.spawns[p.id]=p.id===S.runnerId?r:[h[0]+(i%2)*2,h[1]+(i>>1)*2]});
-  for(const k in BOT)delete BOT[k];lastBot=0;S.phase="play";S.start=Date.now();S.caught=false;S.hp=RUNNER_HP;gun={ammo:AMMO,reload:0,last:0};FX=[];S.lastResult="";S.clock=0;
-  POS={...S.spawns};const sp=S.spawns[myId];me.x=sp[0];me.y=sp[1];me.stamina=STAMINA_MAX;
+  let h,tries=0;do{h=randomWalkable(cx,cy,300,1400);tries++}while(Math.hypot(h[0]-r[0],h[1]-r[1])<600&&tries<50);
+  S.spawns={};let k=0;
+  S.players.forEach(p=>{if(p.id===S.runnerId){S.spawns[p.id]=r;return}let s=null;
+    for(let i=0;i<40&&!s;i++){const a=k*2.4+i*.7,rr=1.5+i*.4,x=h[0]+Math.cos(a)*rr,y=h[1]+Math.sin(a)*rr;if(free(x,y))s=[x,y]}k++;S.spawns[p.id]=s||h});
+  for(const q in BOT)delete BOT[q];lastBot=0;S.players.forEach(p=>p.lastShot=0);
+  S.phase="play";S.start=Date.now();S.hp=RUNNER_HP;S.lastResult="";S.clock=0;
+  POS={...S.spawns};resetMe(S.spawns[myId]);
   broadcastState();
 }
 function hostShot(id,a){
-  const o=POS[id];if(!o)return;
+  if(!S||S.phase!=="play")return;const o=POS[id];if(!o)return;
   const t=(Date.now()-S.start)/1000;if(t<HEAD_START)return;
-  const sh=S.players.find(p=>p.id===id);sh.lastShot=sh.lastShot||0;if(t-sh.lastShot<FIRE_GAP*.8)return;sh.lastShot=t;
-  const r=POS[S.runnerId],cx=Math.cos(a),cy=Math.sin(a);let x=o[0],y=o[1],hit=false,d=0;
-  for(d=0;d<RANGE;d+=1){x=o[0]+cx*d;y=o[1]+cy*d;if(d>3&&!walk(x,y))break;if(r&&Math.hypot(x-r[0],y-r[1])<HITBOX){hit=true;break}}
-  const fx={t:"fx",x1:o[0],y1:o[1],x2:x,y2:y,hit,c:sh.color};
+  const sh=S.players.find(p=>p.id===id);if(!sh)return;sh.lastShot=sh.lastShot||0;if(t-sh.lastShot<FIRE_GAP*.8)return;sh.lastShot=t;
+  const r=POS[S.runnerId],cx=Math.cos(a),cy=Math.sin(a);let x=o[0],y=o[1],hit=false;
+  for(let d=0;d<RANGE;d+=.5){x=o[0]+cx*d;y=o[1]+cy*d;if(solid(x,y))break;if(r&&Math.hypot(x-r[0],y-r[1])<HITBOX){hit=true;break}}
+  const fx={t:"fx",x1:o[0],y1:o[1],x2:x,y2:y,hit,a,by:id};
   Object.values(conns).forEach(c=>{try{c.open&&c.send(fx)}catch(e){}});addFx(fx);
   if(hit){S.hp--;const rn=S.players.find(p=>p.id===S.runnerId);
     if(S.hp<=0)endRound(`${sh.name} je ulovio/la ${rn?rn.name:"bjegunca"} nakon ${fmt(t-HEAD_START)}! Lovci pobjeđuju.`);else broadcastState()}
 }
 let audio=null;
-function bang(hit){try{audio=audio||new AudioContext();const n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*.15,audio.sampleRate),ch=b.getChannelData(0);
-  for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);n.buffer=b;const g=audio.createGain();g.gain.value=hit?.5:.25;n.connect(g);g.connect(audio.destination);n.start()}catch(e){}}
-function addFx(f){FX.push({...f,at:performance.now()});if(Math.hypot(f.x1-me.x,f.y1-me.y)<250)bang(f.hit)}
-function endRound(text){
-  if(S.phase!=="play")return;
-  S.phase="lobby";S.lastResult=text;broadcastState();
-}
+function bang(hit,dist){try{audio=audio||new AudioContext();const n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*.2,audio.sampleRate),ch=b.getChannelData(0);
+  for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,4);n.buffer=b;const g=audio.createGain();g.gain.value=(hit?.6:.4)*Math.max(.08,1-dist/250);
+  const f=audio.createBiquadFilter();f.type="lowpass";f.frequency.value=2500-Math.min(2000,dist*8);n.connect(f);f.connect(g);g.connect(audio.destination);n.start()}catch(e){}}
+function addFx(f){FX.push({...f,at:performance.now()});const d=Math.hypot(f.x1-me.x,f.y1-me.y);if(d<250)bang(f.hit,d);addFx3D(f);const c=R3.chars[f.by];if(c)c.kick=1}
+function endRound(text){if(S.phase!=="play")return;S.phase="lobby";S.lastResult=text;broadcastState()}
 let lastNet=0;
 function hostTick(now){
   if(!isHost||!S||S.phase!=="play")return;
-  POS[myId]=[me.x,me.y];
+  POS[myId]=[me.x,me.y,me.yaw,gun.reload>0?1:0];
   const t=(now-S.start)/1000;S.clock=t;
   botsTick(t);
   if(now-lastNet>66){lastNet=now;const msg={t:"pos",P:POS,clock:t};Object.values(conns).forEach(c=>{try{c.open&&c.send(msg)}catch(e){}})}
-  if(t<HEAD_START)return;
   if(t>=HEAD_START+S.duration){const rn=S.players.find(x=>x.id===S.runnerId);endRound(`${rn?rn.name:"Bjegunac"} je preživio/la ${fmt(S.duration)}! Bjegunac pobjeđuje.`)}
 }
-setInterval(()=>{if(isHost&&S&&S.phase==="play"&&document.hidden)hostTick(Date.now())},50); // domaćin radi i kad je kartica u pozadini
+setInterval(()=>{if(isHost&&S&&S.phase==="play"&&document.hidden)hostTick(Date.now())},50);
+
 // ---------------- botovi (samo kod domaćina) ----------------
 let lastBot=0;const BOT={};
-function clearLine(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let i=4;i<d;i+=2){const k=i/d;if(!walk(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k))return false}return true}
+function clearLine(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let i=1;i<d;i+=1){const k=i/d;if(solid(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k))return false}return true}
 function botsTick(t){
   const now=performance.now()/1000,dt=Math.min(.1,lastBot?now-lastBot:0);lastBot=now;
   S.players.forEach(p=>{if(!p.bot)return;const q=POS[p.id];if(!q)return;
     const b=BOT[p.id]=BOT[p.id]||{a:Math.random()*6.28,turn:0,shot:0};
     const isR=p.id===S.runnerId;if(!isR&&t<HEAD_START)return;
-    const r=POS[S.runnerId];let want=null;
-    if(isR){let near=null,nd=1e9;S.players.forEach(h=>{if(h.id===p.id)return;const z=h.id===myId?[me.x,me.y]:POS[h.id];if(!z)return;const d=Math.hypot(z[0]-q[0],z[1]-q[1]);if(d<nd){nd=d;near=z}});
-      if(near&&nd<70)want=Math.atan2(q[1]-near[1],q[0]-near[0])}
-    else if(r){const d=Math.hypot(r[0]-q[0],r[1]-q[1]);
-      want=Math.atan2(r[1]-q[1],r[0]-q[0]);
-      if(d<RANGE*.8&&t-b.shot>1.3&&clearLine(q,r)){b.shot=t;hostShot(p.id,Math.atan2(r[1]-q[1],r[0]-q[0])+(Math.random()-.5)*.12)}}
-    const sp=(isR?SPEED.runner:SPEED.hunter)*dt*.9;
-    const tryA=a=>{const nx=q[0]+Math.cos(a)*sp,ny=q[1]+Math.sin(a)*sp;if(walk(nx,ny)&&walk(q[0]+Math.cos(a)*4,q[1]+Math.sin(a)*4)){POS[p.id]=[nx,ny];b.a=a;return true}return false};
+    const r=POS[S.runnerId];let want=null,aim=null;
+    if(isR){let near=null,nd=1e9;S.players.forEach(h=>{if(h.id===p.id)return;const z=POS[h.id];if(!z)return;const d=Math.hypot(z[0]-q[0],z[1]-q[1]);if(d<nd){nd=d;near=z}});
+      if(near&&nd<80)want=Math.atan2(q[1]-near[1],q[0]-near[0])}
+    else if(r){const d=Math.hypot(r[0]-q[0],r[1]-q[1]);want=Math.atan2(r[1]-q[1],r[0]-q[0]);
+      if(d<RANGE*.6&&t-b.shot>1.3&&clearLine(q,r)){b.shot=t;aim=want;hostShot(p.id,want+(Math.random()-.5)*.03)}}
+    const sp=(isR?SPEED.runner:SPEED.hunter)*dt*.92;
+    const tryA=a=>{const nx=q[0]+Math.cos(a)*sp,ny=q[1]+Math.sin(a)*sp;if(free(nx,ny)&&walk(q[0]+Math.cos(a)*3,q[1]+Math.sin(a)*3)){POS[p.id]=[nx,ny,aim??a,0];b.a=a;return true}return false};
     if(want!==null&&tryA(want))return;
     b.turn-=dt;if(b.turn<=0||!tryA(b.a)){b.turn=2+Math.random()*4;
-      const opts=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4).filter(a=>walk(q[0]+Math.cos(a)*6,q[1]+Math.sin(a)*6));
+      const opts=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4).filter(a=>walk(q[0]+Math.cos(a)*5,q[1]+Math.sin(a)*5));
       const fwd=opts.filter(a=>Math.cos(a-b.a)>-.5);const pick=(fwd.length?fwd:opts);if(pick.length)b.a=pick[Math.floor(Math.random()*pick.length)];tryA(b.a)}
   });
 }
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 
-// ---------------- igra ----------------
+// ---------------- kontrole ----------------
 let playing=false;
-function enterPlay(){
-  if(!MAP||MAP.kind!==S.map){showUI(true);app.innerHTML=`<h2>Igra počinje</h2><div id="prog"><div></div></div><p class="muted" id="mapst">Učitavam kartu…</p>`;prepareMap();return}
-  showUI(false);if(!playing){playing=true;requestAnimationFrame(loop)}
-}
 addEventListener("keydown",e=>{keys[e.code]=true;if(playing&&/Arrow|Space/.test(e.code))e.preventDefault()});
 addEventListener("keyup",e=>{keys[e.code]=false});
-cv.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
-cv.addEventListener("mousedown",e=>{mouse.down=true;mouse.x=e.clientX;mouse.y=e.clientY;tryShoot()});
-addEventListener("mouseup",()=>{mouse.down=false});
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
+const locked=()=>document.pointerLockElement===cv;
+cv.addEventListener("mousedown",e=>{if(!playing)return;if(!locked()){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(x){}return}if(e.button===0){mouseDown=true;tryShoot()}});
+addEventListener("mouseup",()=>{mouseDown=false});
+let mouseDown=false;
+addEventListener("mousemove",e=>{if(!locked())return;me.yaw+=e.movementX*.0025;me.pitch=Math.max(-.35,Math.min(.6,me.pitch+e.movementY*.002))});
+document.addEventListener("pointerlockchange",()=>{$("#lock").classList.toggle("hidden",locked()||!playing)});
 function tryShoot(){
   if(!S||S.phase!=="play"||myId===S.runnerId)return;
   const clock=isHost?(Date.now()-S.start)/1000:(S.clock||0);if(clock<HEAD_START)return;
   const now=performance.now()/1000;if(gun.reload>0||now-gun.last<FIRE_GAP)return;
   if(gun.ammo<=0){gun.reload=RELOAD;return}
-  gun.ammo--;gun.last=now;if(gun.ammo===0)gun.reload=RELOAD;
-  const a=Math.atan2(mouse.y-cv.clientHeight/2,mouse.x-cv.clientWidth/2);
+  gun.ammo--;gun.last=now;gun.kick=1;if(gun.ammo===0)gun.reload=RELOAD;
+  const a=me.yaw;
   if(isHost)hostShot(myId,a);else if(hostConn&&hostConn.open)hostConn.send({t:"shot",a});
 }
-addEventListener("blur",()=>{for(const k in keys)keys[k]=false});
 
+// ---------------- igra ----------------
+function enterPlay(){
+  if(!MAP||MAP.kind!==S.map){showUI(true);app.innerHTML=`<h2>Igra počinje</h2><div id="prog"><div></div></div><p class="muted" id="mapst">Učitavam kartu…</p>`;prepareMap();return}
+  showUI(false);syncChars();$("#lock").classList.toggle("hidden",locked());
+  if(!playing){playing=true;lastT=performance.now();requestAnimationFrame(loop)}
+}
 let lastT=performance.now(),lastSend=0;
 function loop(now){
   const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(!S||S.phase!=="play"){playing=false;return}
   const clock=isHost?(Date.now()-S.start)/1000:(S.clock||0);
-  const amRunner=myId===S.runnerId;
-  const frozen=!amRunner&&clock<HEAD_START;
-  // kretanje
-  let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), dy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
-  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&me.stamina>0&&(dx||dy);
+  const amRunner=myId===S.runnerId, frozen=!amRunner&&clock<HEAD_START;
+  // okretanje tipkama (ako miš nije zaključan)
+  if(keys.ArrowLeft||keys.KeyQ)me.yaw-=dt*2.2;if(keys.ArrowRight||keys.KeyE)me.yaw+=dt*2.2;
+  // kretanje relativno na kameru
+  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0), s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  let ix=Math.cos(me.yaw)*f+Math.cos(me.yaw+Math.PI/2)*s, iy=Math.sin(me.yaw)*f+Math.sin(me.yaw+Math.PI/2)*s;const il=Math.hypot(ix,iy);if(il>0){ix/=il;iy/=il}
+  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&me.stamina>0&&il>0&&f>=0;
   if(sprint)me.stamina=Math.max(0,me.stamina-dt);else me.stamina=Math.min(STAMINA_MAX,me.stamina+dt*.5);
-  if((dx||dy)&&!frozen){const l=Math.hypot(dx,dy),v=(amRunner?SPEED.runner:SPEED.hunter)*(sprint?SPRINT:1)*dt;
-    const nx=me.x+dx/l*v,ny=me.y+dy/l*v;
-    if(walk(nx,ny)){me.x=nx;me.y=ny}else if(walk(nx,me.y)){me.x=nx}else if(walk(me.x,ny)){me.y=ny}}
-  POS[myId]=[me.x,me.y];
+  const vmax=frozen?0:(amRunner?SPEED.runner:SPEED.hunter)*(sprint?SPRINT:1)*(f<0?.6:1)*(!amRunner&&mouseDown?.75:1);
+  const acc=1-Math.exp(-dt*(il>0?9:12));me.vx+=(ix*vmax-me.vx)*acc;me.vy+=(iy*vmax-me.vy)*acc;
+  const nx=me.x+me.vx*dt,ny=me.y+me.vy*dt;
+  if(free(nx,ny)){me.x=nx;me.y=ny}else if(free(nx,me.y)){me.x=nx;me.vy*=.5}else if(free(me.x,ny)){me.y=ny;me.vx*=.5}else{me.vx=me.vy=0}
   if(gun.reload>0){gun.reload-=dt;if(gun.reload<=0){gun.reload=0;gun.ammo=AMMO}}
   if(keys.KeyR&&gun.reload===0&&gun.ammo<AMMO)gun.reload=RELOAD;
-  if(mouse.down)tryShoot();
-  cv.style.cursor=amRunner?"default":"crosshair";
-  if(!isHost&&hostConn&&hostConn.open&&now-lastSend>66){lastSend=now;hostConn.send({t:"p",xy:[me.x,me.y]})}
+  if(mouseDown&&locked())tryShoot();
+  POS[myId]=[me.x,me.y,me.yaw,gun.reload>0?1:0];
+  if(!isHost&&hostConn&&hostConn.open&&now-lastSend>66){lastSend=now;hostConn.send({t:"p",xy:POS[myId]})}
   hostTick(Date.now());
   if(!S||S.phase!=="play"){playing=false;return}
-  draw(clock,amRunner,frozen);
+  render3D(dt,clock,amRunner);
+  drawHUD(clock,amRunner);
   requestAnimationFrame(loop);
 }
-
-function draw(clock,amRunner,frozen){
-  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
-  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle="#d6e4ab";ctx.fillRect(0,0,W,H);
-  const camX=me.x-W/2/ZOOM,camY=me.y-H/2/ZOOM;
-  ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(MAP.canvas,camX,camY,W/ZOOM,H/ZOOM,0,0,W,H);
-  const toS=(x,y)=>[(x-camX)*ZOOM,(y-camY)*ZOOM];
+function render3D(dt,clock,amRunner){
+  const r=R3.renderer,W=cv.clientWidth,H=cv.clientHeight;
+  if(r.domElement.width!==Math.round(W*r.getPixelRatio())||r.domElement.height!==Math.round(H*r.getPixelRatio())){r.setSize(W,H,false);R3.camera.aspect=W/H;R3.camera.updateProjectionMatrix()}
+  syncChars();
   const runnerPos=POS[S.runnerId];
-  const hunters=S.players.filter(p=>p.id!==S.runnerId);
-  const runnerSeen=amRunner||!runnerPos||hunters.some(h=>{const q=POS[h.id];return q&&Math.hypot(q[0]-runnerPos[0],q[1]-runnerPos[1])<SEE_RUNNER});
-  const sinceStart=clock-HEAD_START, ping=sinceStart>0&&(sinceStart%PING_EVERY)<PING_SHOW&&sinceStart>=PING_EVERY;
-  // krug vidljivosti za lovce
-  if(!amRunner){ctx.strokeStyle="#1e2a4a33";ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(W/2,H/2,SEE_RUNNER*ZOOM,0,7);ctx.stroke();ctx.setLineDash([])}
-  // igrači
-  S.players.forEach(p=>{
-    const q=p.id===myId?[me.x,me.y]:POS[p.id];if(!q)return;
-    const isR=p.id===S.runnerId;if(isR&&!runnerSeen)return;
-    const [x,y]=toS(q[0],q[1]);if(x<-40||y<-40||x>W+40||y>H+40)return;
-    ctx.beginPath();ctx.arc(x,y+3,15,0,7);ctx.fillStyle="#0003";ctx.fill();
-    ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fillStyle=p.color;ctx.fill();
-    ctx.lineWidth=isR?4:3;ctx.strokeStyle=isR?"#ffd23b":"#1e2a4a";ctx.stroke();
-    ctx.fillStyle="#fff";ctx.font="700 14px Fredoka,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText((String(p.name).trim()[0]||"?").toUpperCase(),x,y+1);
-    ctx.font="800 12px Nunito,sans-serif";ctx.fillStyle="#1e2a4a";ctx.fillText(p.name+(isR?" (bjegunac)":""),x,y-24);
+  const runnerSeen=amRunner||!runnerPos||S.players.some(h=>{if(h.id===S.runnerId)return false;const q=h.id===myId?[me.x,me.y]:POS[h.id];return q&&Math.hypot(q[0]-runnerPos[0],q[1]-runnerPos[1])<SEE_RUNNER});
+  S.players.forEach(p=>{const c=R3.chars[p.id];if(!c)return;
+    if(p.id===myId){
+      const mv=Math.hypot(me.vx,me.vy);
+      const face=p.id===S.runnerId?(mv>.5?Math.atan2(me.vy,me.vx):c.face):me.yaw;
+      animChar(c,me.x,me.y,face,dt,!amRunner&&(mouseDown||mv<.5),gun.reload>0);c.kick=Math.max(c.kick,gun.kick);gun.kick=0;
+      c.root.visible=true;
+    }else{const q=POS[p.id];if(!q){c.root.visible=false;return}
+      const isR=p.id===S.runnerId;const mvx=q[0]-c.x,mvy=q[1]-c.y;
+      const face=isR?(Math.hypot(mvx,mvy)>.05?Math.atan2(mvy,mvx):c.face):(q[2]||0);
+      animChar(c,q[0],q[1],face,dt,false,!!q[3]);
+      c.root.visible=!isR||runnerSeen;}
   });
-  // pucnji
-  const tn=performance.now();FX=FX.filter(f=>tn-f.at<350);
-  FX.forEach(f=>{const k=1-(tn-f.at)/350,[a1,b1]=toS(f.x1,f.y1),[a2,b2]=toS(f.x2,f.y2);ctx.strokeStyle=`rgba(255,220,80,${k})`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a1,b1);ctx.lineTo(a2,b2);ctx.stroke();
-    if(f.hit){ctx.fillStyle=`rgba(230,30,40,${k})`;ctx.beginPath();ctx.arc(a2,b2,18*(1.4-k),0,7);ctx.fill()}});
-  // puška
-  if(!amRunner){const a=Math.atan2(mouse.y-H/2,mouse.x-W/2);ctx.save();ctx.translate(W/2,H/2);ctx.rotate(a);ctx.fillStyle="#2a2016";ctx.fillRect(8,-3,26,6);ctx.fillStyle="#6b4f2a";ctx.fillRect(4,-4,10,8);ctx.restore()}
-  // strelice prema suigračima/bjeguncu izvan ekrana
-  S.players.forEach(p=>{if(p.id===myId)return;const isR=p.id===S.runnerId;
-    const show=amRunner?true:(isR?runnerSeen:true);if(!show)return;
-    const q=POS[p.id];if(!q)return;const [x,y]=toS(q[0],q[1]);if(x>0&&y>0&&x<W&&y<H)return;
-    const a=Math.atan2(y-H/2,x-W/2),r=Math.min(W,H)/2-30;const ax=W/2+Math.cos(a)*r,ay=H/2+Math.sin(a)*r;
-    ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-9);ctx.lineTo(-8,9);ctx.closePath();ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.restore()});
-  // mini karta
-  const mm=MAP.mini,ms=MAP.ms,mx=W-mm.width-12,my=H-mm.height-30;
-  ctx.fillStyle="#fff";ctx.fillRect(mx-4,my-4,mm.width+8,mm.height+8);ctx.drawImage(mm,mx,my);
-  ctx.strokeStyle="#1e2a4a";ctx.lineWidth=1.5;ctx.strokeRect(mx+camX*ms,my+camY*ms,W/ZOOM*ms,H/ZOOM*ms);
+  // kamera iza ramena
+  const cx=Math.cos(me.yaw),cy=Math.sin(me.yaw),rx=Math.cos(me.yaw+Math.PI/2),ry=Math.sin(me.yaw+Math.PI/2);
+  let dist=amRunner?6.5:5;const sh=amRunner?0:.9;
+  // ne ulazi kamerom u kuće
+  for(let d=1;d<dist;d+=.5){if(solid(me.x-cx*d+rx*sh,me.y-cy*d+ry*sh)){dist=Math.max(1.2,d-.6);break}}
+  const camH=2.2+me.pitch*4;
+  R3.camera.position.set(me.x-cx*dist+rx*sh,camH,me.y-cy*dist+ry*sh);
+  R3.camera.lookAt(me.x+cx*20+rx*sh,1.6-me.pitch*10+1.2,me.y+cy*20+ry*sh);
+  R3.sun.position.set(me.x+50,90,me.y+30);R3.sun.target.position.set(me.x,0,me.y);
+  tickFx3D();
+  r.render(R3.scene,R3.camera);
+  return runnerSeen;
+}
+function drawHUD(clock,amRunner){
+  const W=hud.clientWidth,H=hud.clientHeight,dpr=devicePixelRatio||1;
+  if(hud.width!==Math.round(W*dpr)||hud.height!==Math.round(H*dpr)){hud.width=Math.round(W*dpr);hud.height=Math.round(H*dpr)}
+  hx.setTransform(dpr,0,0,dpr,0,0);hx.clearRect(0,0,W,H);
+  const runnerPos=POS[S.runnerId];
+  const runnerSeen=amRunner||!runnerPos||S.players.some(h=>{if(h.id===S.runnerId)return false;const q=h.id===myId?[me.x,me.y]:POS[h.id];return q&&Math.hypot(q[0]-runnerPos[0],q[1]-runnerPos[1])<SEE_RUNNER});
+  const sinceStart=clock-HEAD_START, ping=sinceStart>=PING_EVERY&&(sinceStart%PING_EVERY)<PING_SHOW;
+  // nišan
+  if(!amRunner){const x=W/2,y=H/2;hx.strokeStyle="#fff";hx.lineWidth=2;hx.shadowColor="#000";hx.shadowBlur=3;
+    hx.beginPath();[[-14,0,-5,0],[5,0,14,0],[0,-14,0,-5],[0,5,0,14]].forEach(([a,b,c,d])=>{hx.moveTo(x+a,y+b);hx.lineTo(x+c,y+d)});hx.stroke();hx.shadowBlur=0}
+  // mini karta (rotira se s pogledom: gore je smjer gledanja)
+  const R=95,mx=W-R-16,my=H-R-34;
+  hx.save();hx.beginPath();hx.arc(mx,my,R,0,7);hx.fillStyle="#fff";hx.fill();hx.clip();
+  const zm=MAP.ms*6;
+  hx.translate(mx,my);hx.rotate(-me.yaw-Math.PI/2);hx.scale(zm/MAP.ms,zm/MAP.ms);hx.translate(-me.x*MAP.ms,-me.y*MAP.ms);
+  hx.drawImage(MAP.mini,0,0);
   S.players.forEach(p=>{const isR=p.id===S.runnerId;const q=p.id===myId?[me.x,me.y]:POS[p.id];if(!q)return;
     if(isR&&!amRunner&&!runnerSeen&&!ping)return;
-    ctx.beginPath();ctx.arc(mx+q[0]*ms,my+q[1]*ms,isR&&ping&&!amRunner?6:4,0,7);ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle=isR?"#ffd23b":"#fff";ctx.lineWidth=2;ctx.stroke()});
+    hx.beginPath();hx.arc(q[0]*MAP.ms,q[1]*MAP.ms,(isR&&ping&&!amRunner?7:4)/(zm/MAP.ms),0,7);hx.fillStyle=p.color;hx.fill();hx.lineWidth=2/(zm/MAP.ms);hx.strokeStyle=isR?"#ffd23b":"#fff";hx.stroke()});
+  hx.restore();
+  hx.beginPath();hx.arc(mx,my,R,0,7);hx.lineWidth=4;hx.strokeStyle="#1e2a4a";hx.stroke();
+  hx.beginPath();hx.moveTo(mx,my-9);hx.lineTo(mx-6,my+6);hx.lineTo(mx+6,my+6);hx.closePath();hx.fillStyle="#1e2a4a";hx.fill();
   // sprint
-  ctx.fillStyle="#1e2a4acc";ctx.fillRect(16,H-34,160,16);ctx.fillStyle="#ffc23b";ctx.fillRect(18,H-32,156*me.stamina/STAMINA_MAX,12);
-  ctx.fillStyle="#fff";ctx.font="800 11px Nunito,sans-serif";ctx.textAlign="left";ctx.fillText("SPRINT (Shift)",20,H-25);
-  // meci ili životi
-  ctx.textAlign="left";ctx.font="700 18px Fredoka,sans-serif";
-  if(amRunner){ctx.fillStyle="#1e2a4acc";ctx.fillRect(16,H-74,160,32);ctx.fillStyle="#fff";ctx.fillText("Životi",24,H-52);for(let i=0;i<RUNNER_HP;i++){ctx.fillStyle=i<(S.hp||0)?"#ff4f6d":"#ffffff44";ctx.beginPath();ctx.arc(92+i*24,H-58,8,0,7);ctx.fill()}}
-  else{ctx.fillStyle="#1e2a4acc";ctx.fillRect(16,H-74,160,32);ctx.fillStyle="#fff";if(gun.reload>0)ctx.fillText("Punim…",24,H-52);else{ctx.fillText("Meci",24,H-52);for(let i=0;i<AMMO;i++){ctx.fillStyle=i<gun.ammo?"#ffc23b":"#ffffff44";ctx.fillRect(70+i*14,H-66,9,16)}}}
-  // HUD
+  hx.fillStyle="#1e2a4acc";hx.fillRect(16,H-34,170,18);hx.fillStyle="#ffc23b";hx.fillRect(18,H-32,166*me.stamina/STAMINA_MAX,14);
+  hx.fillStyle="#fff";hx.font="800 11px Nunito,sans-serif";hx.textAlign="left";hx.fillText("SPRINT (Shift)",22,H-21);
+  hx.font="700 18px Fredoka,sans-serif";hx.fillStyle="#1e2a4acc";hx.fillRect(16,H-74,170,34);hx.fillStyle="#fff";
+  if(amRunner){hx.fillText("Životi",24,H-51);for(let i=0;i<RUNNER_HP;i++){hx.fillStyle=i<(S.hp||0)?"#ff4f6d":"#ffffff44";hx.beginPath();hx.arc(96+i*26,H-57,9,0,7);hx.fill()}}
+  else if(gun.reload>0)hx.fillText("Punim… "+gun.reload.toFixed(1)+" s",24,H-51);
+  else{hx.fillText("Meci",24,H-51);for(let i=0;i<AMMO;i++){hx.fillStyle=i<gun.ammo?"#ffc23b":"#ffffff44";hx.fillRect(74+i*16,H-66,10,18)}}
   let main,sub;
-  if(clock<HEAD_START){main=amRunner?`Bježi! Lovci kreću za ${Math.ceil(HEAD_START-clock)}`:`Lovci kreću za ${Math.ceil(HEAD_START-clock)}`;sub=amRunner?"Ti si bjegunac. Sakrij se u ulicama Čepina.":"Ti si lovac. Bjegunac ima prednost."}
+  if(clock<HEAD_START){main=amRunner?`Bježi! Lovci kreću za ${Math.ceil(HEAD_START-clock)}`:`Lovci kreću za ${Math.ceil(HEAD_START-clock)}`;sub=amRunner?"Ti si bjegunac. Sakrij se iza kuća Čepina.":"Ti si lovac. Bjegunac ima prednost."}
   else{main=`Preostalo ${fmt(S.duration-sinceStart)}`;sub=amRunner?`Preživi do kraja. Lovci te vide kad su blizu. Životi: ${S.hp}/${RUNNER_HP}`:(runnerSeen?"Bjegunac je na vidiku!":ping?"Bjegunac je označen na mini karti!":`Lokacija bjegunca za ${Math.ceil(PING_EVERY-(sinceStart%PING_EVERY))} s`)}
   $("#hudMain").textContent=main;$("#hudSub").textContent=sub;
 }
 
 renderStart();
-}
 </script>
 </body>
 </html>
