@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lovice po Čepinu 3D</title>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1b1630;--acc:#ff4f2e;--deep:#1e2a4a;--card:#fffaf0}
@@ -59,6 +60,8 @@ kbd{background:#fff;border:2px solid #ccc;border-bottom-width:4px;border-radius:
 <script type="module">
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
 // ---------------- konstante ----------------
 const BBOX={s:45.508,w:18.538,n:45.541,e:18.592}; // Čepin
@@ -203,11 +206,12 @@ function initRenderer(){
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
   r.outputColorSpace=THREE.SRGBColorSpace;
   R3.renderer=r;
-  const sc=new THREE.Scene();sc.background=new THREE.Color("#9fcdf2");sc.fog=new THREE.Fog("#bcdcf2",140,560);
+  r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+  const sc=new THREE.Scene();sc.background=new THREE.Color("#d9a982");sc.fog=new THREE.Fog("#cf9f7c",70,420);
   R3.scene=sc;
   R3.camera=new THREE.PerspectiveCamera(68,1,.1,800);
-  sc.add(new THREE.HemisphereLight("#dff1ff","#6b8a4a",1.4));
-  const sun=new THREE.DirectionalLight("#fff3d6",2.2);sun.castShadow=true;
+  sc.add(new THREE.HemisphereLight("#ffd8b5","#3e4a30",1.25));
+  const sun=new THREE.DirectionalLight("#ffbf86",2.6);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);const sc2=sun.shadow.camera;sc2.left=-70;sc2.right=70;sc2.top=70;sc2.bottom=-70;sc2.near=1;sc2.far=300;sun.shadow.bias=-.0006;
   sc.add(sun);sc.add(sun.target);R3.sun=sun;
 }
@@ -279,7 +283,42 @@ function label(text,color){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(2.6,.65,1);sp.position.y=2.35;sp.renderOrder=10;return sp;
 }
+// ---------------- 3D modeli likova (models/*.glb, izrađeni u Blenderu) ----------------
+const MODELS={};
+const MODEL_FOR=name=>name==="Golub"?"golub":"lovac"; // ostali likovi dobit će svoje modele kasnije
+const UPPER_B=new Set(["spine","chest","neck","head","upper_armL","forearmL","handL","upper_armR","forearmR","handR"]);
+function loadModels(){
+  ["lovac","golub"].forEach(k=>new GLTFLoader().loadAsync(`models/${k}.glb`).then(g=>{
+    const clips={};
+    g.animations.forEach(c=>{clips[c.name]=c;
+      if(["idle","walk","run"].includes(c.name))clips[c.name+"_legs"]=new THREE.AnimationClip(c.name+"_legs",c.duration,c.tracks.filter(t=>!UPPER_B.has(t.name.split(".")[0])))});
+    g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+    MODELS[k]={scene:g.scene,clips};
+  }).catch(e=>console.warn("Model se nije učitao:",k,e)));
+}
+loadModels();
 function makeChar(p,isRunner){
+  const M=MODELS[MODEL_FOR(p.name)];
+  if(!M)return makeBoxChar(p,isRunner);
+  const root=new THREE.Group(),pivot=new THREE.Group(),model=SkeletonUtils.clone(M.scene);
+  root.add(pivot);pivot.add(model);
+  const tint=new THREE.Color(p.color);
+  model.traverse(o=>{
+    if(o.name==="Rifle")o.visible=!isRunner;
+    if(o.isMesh&&o.material&&o.material.name==="coat"){o.material=o.material.clone();o.material.color.lerp(tint,.45)}
+  });
+  const mixer=new THREE.AnimationMixer(model),A={};
+  const legs=!isRunner;
+  for(const n of ["idle","walk","run"]){const c=M.clips[legs?n+"_legs":n];if(c)A[n]=mixer.clipAction(c)}
+  if(!isRunner)for(const n of ["aim","carry","reload","shoot"]){const c=M.clips[n];if(c)A[n]=mixer.clipAction(c)}
+  if(A.shoot){A.shoot.setLoop(THREE.LoopOnce,1);A.shoot.clampWhenFinished=false}
+  if(A.idle)A.idle.play();
+  let upper=null;if(A.carry){A.carry.play();upper="carry"}
+  if(isRunner){const ring=new THREE.Mesh(new THREE.RingGeometry(.7,.9,24),new THREE.MeshBasicMaterial({color:"#ffd23b",transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;root.add(ring)}
+  root.add(label(p.name,p.color));
+  return {root,pivot,mixer,A,loco:"idle",upper,glb:true,phase:0,x:0,y:0,face:0,speed:0,runner:isRunner,kick:0,fall:0};
+}
+function makeBoxChar(p,isRunner){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const M=c=>new THREE.MeshLambertMaterial({color:c});
   const shirt=M(p.color),pants=M(isRunner?"#2d2d38":"#4b5a3a"),skin=M("#f0c8a0"),dark=M("#222"),boots=M("#3a2a1e");
@@ -300,11 +339,12 @@ function makeChar(p,isRunner){
 function syncChars(){
   const want=new Set();
   S.players.forEach(p=>{const isR=p.id===S.runnerId;want.add(p.id);let c=R3.chars[p.id];
-    if(c&&c.runner!==isR){R3.scene.remove(c.root);c=null}
+    if(c&&(c.runner!==isR||(!c.glb&&MODELS[MODEL_FOR(p.name)]))){R3.scene.remove(c.root);c=null}
     if(!c){c=R3.chars[p.id]=makeChar(p,isR);R3.scene.add(c.root);const q=p.id===myId?[me.x,me.y]:POS[p.id];if(q){c.x=q[0];c.y=q[1]}}});
   for(const id in R3.chars)if(!want.has(id)){R3.scene.remove(R3.chars[id].root);delete R3.chars[id]}
 }
-function animChar(c,tx,ty,face,dt,aiming,reloading){
+function animChar(c,tx,ty,face,dt,aiming,reloading,dead){
+  if(c.glb)return animGlb(c,tx,ty,face,dt,aiming,reloading,dead);
   const px=c.x,py=c.y;
   const k=1-Math.exp(-dt*14);c.x+=(tx-c.x)*k;c.y+=(ty-c.y)*k;
   if(Math.hypot(tx-c.x,ty-c.y)>15){c.x=tx;c.y=ty}
@@ -323,6 +363,32 @@ function animChar(c,tx,ty,face,dt,aiming,reloading){
     else if(aiming||run<.3){c.armL.rotation.x=-1.45+c.kick*.4;c.armR.rotation.x=-1.5+c.kick*.4;c.gun.rotation.x=-c.kick*.3;c.gun.position.z=.32-c.kick*.12}
     else{c.armL.rotation.x=-.8;c.armR.rotation.x=-1.1;c.gun.rotation.x=.5;c.gun.position.z=.3}
   }else{c.armL.rotation.x=-sw*1.1;c.armR.rotation.x=sw*1.1;c.armL.rotation.z=.08;c.armR.rotation.z=-.08}
+}
+function fadeTo(c,slot,name,t=.2){
+  const cur=c[slot];if(cur===name||!c.A[name])return;
+  const nx=c.A[name];nx.enabled=true;nx.reset().setEffectiveWeight(1).fadeIn(t).play();
+  if(cur&&c.A[cur])c.A[cur].fadeOut(t);
+  c[slot]=name;
+}
+function animGlb(c,tx,ty,face,dt,aiming,reloading,dead){
+  const px=c.x,py=c.y;
+  const k=1-Math.exp(-dt*14);c.x+=(tx-c.x)*k;c.y+=(ty-c.y)*k;
+  if(Math.hypot(tx-c.x,ty-c.y)>15){c.x=tx;c.y=ty}
+  const sp=dt>0?Math.hypot(c.x-px,c.y-py)/dt:0;c.speed+=(sp-c.speed)*Math.min(1,dt*8);
+  let df=face-c.face;while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;c.face+=df*Math.min(1,dt*12);
+  c.root.position.set(c.x,0,c.y);c.root.rotation.y=Math.PI/2-c.face;
+  // pad nakon smrtonosnog pogotka
+  c.fall=dead?Math.min(1,c.fall+dt*2.2):0;
+  c.pivot.rotation.x=-Math.PI/2*c.fall*c.fall;c.pivot.position.y=.15*c.fall;
+  const loco=dead?"idle":c.speed<.6?"idle":c.speed<5.2?"walk":"run";
+  fadeTo(c,"loco",loco,.25);
+  if(c.A.walk)c.A.walk.timeScale=Math.max(.6,c.speed/2.6);
+  if(c.A.run)c.A.run.timeScale=Math.max(.7,c.speed/7.5);
+  if(!c.runner){
+    fadeTo(c,"upper",reloading?"reload":aiming?"aim":"carry",.15);
+    if(c.kick>.9&&c.A.shoot){c.A.shoot.reset().setEffectiveWeight(1).play();c.kick=.89}
+  }
+  c.mixer.update(dt);
 }
 function addFx3D(f){
   if(!R3.scene)return;
@@ -470,12 +536,12 @@ function startRound(){
   S.players.forEach(p=>{if(p.id===S.runnerId){S.spawns[p.id]=r;return}let s=null;
     for(let i=0;i<40&&!s;i++){const a=k*2.4+i*.7,rr=1.5+i*.4,x=h[0]+Math.cos(a)*rr,y=h[1]+Math.sin(a)*rr;if(free(x,y))s=[x,y]}k++;S.spawns[p.id]=s||h});
   for(const q in BOT)delete BOT[q];lastBot=0;S.players.forEach(p=>p.lastShot=0);
-  S.phase="play";S.start=Date.now();S.hp=RUNNER_HP;S.lastResult="";S.clock=0;
+  S.phase="play";S.start=Date.now();S.hp=RUNNER_HP;S.dead=false;S.lastResult="";S.clock=0;
   POS={...S.spawns};resetMe(S.spawns[myId]);
   broadcastState();
 }
 function hostShot(id,a){
-  if(!S||S.phase!=="play")return;const o=POS[id];if(!o)return;
+  if(!S||S.phase!=="play"||S.dead)return;const o=POS[id];if(!o)return;
   const t=(Date.now()-S.start)/1000;if(t<HEAD_START)return;
   const sh=S.players.find(p=>p.id===id);if(!sh)return;sh.lastShot=sh.lastShot||0;if(t-sh.lastShot<FIRE_GAP*.8)return;sh.lastShot=t;
   const r=POS[S.runnerId],cx=Math.cos(a),cy=Math.sin(a);let x=o[0],y=o[1],hit=false;
@@ -483,7 +549,7 @@ function hostShot(id,a){
   const fx={t:"fx",x1:o[0],y1:o[1],x2:x,y2:y,hit,a,by:id};
   Object.values(conns).forEach(c=>{try{c.open&&c.send(fx)}catch(e){}});addFx(fx);
   if(hit){S.hp--;const rn=S.players.find(p=>p.id===S.runnerId);
-    if(S.hp<=0)endRound(`${sh.name} je ulovio/la ${rn?rn.name:"bjegunca"} nakon ${fmt(t-HEAD_START)}! Lovci pobjeđuju.`);else broadcastState()}
+    if(S.hp<=0){S.dead=true;broadcastState();const txt=`${sh.name} je ulovio/la ${rn?rn.name:"bjegunca"} nakon ${fmt(t-HEAD_START)}! Lovci pobjeđuju.`;setTimeout(()=>endRound(txt),2600)}else broadcastState()}
 }
 let audio=null;
 function bang(hit,dist){try{audio=audio||new AudioContext();const n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*.2,audio.sampleRate),ch=b.getChannelData(0);
@@ -557,7 +623,7 @@ function loop(now){
   const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(!S||S.phase!=="play"){playing=false;return}
   const clock=isHost?(Date.now()-S.start)/1000:(S.clock||0);
-  const amRunner=myId===S.runnerId, frozen=!amRunner&&clock<HEAD_START;
+  const amRunner=myId===S.runnerId, frozen=(!amRunner&&clock<HEAD_START)||(amRunner&&S.dead);
   // okretanje tipkama (ako miš nije zaključan)
   if(keys.ArrowLeft||keys.KeyQ)me.yaw-=dt*2.2;if(keys.ArrowRight||keys.KeyE)me.yaw+=dt*2.2;
   // kretanje relativno na kameru
@@ -590,12 +656,12 @@ function render3D(dt,clock,amRunner){
     if(p.id===myId){
       const mv=Math.hypot(me.vx,me.vy);
       const face=p.id===S.runnerId?(mv>.5?Math.atan2(me.vy,me.vx):c.face):me.yaw;
-      animChar(c,me.x,me.y,face,dt,!amRunner&&(mouseDown||mv<.5),gun.reload>0);c.kick=Math.max(c.kick,gun.kick);gun.kick=0;
+      animChar(c,me.x,me.y,face,dt,!amRunner&&(mouseDown||mv<.5),gun.reload>0,p.id===S.runnerId&&S.dead);c.kick=Math.max(c.kick,gun.kick);gun.kick=0;
       c.root.visible=true;
     }else{const q=POS[p.id];if(!q){c.root.visible=false;return}
       const isR=p.id===S.runnerId;const mvx=q[0]-c.x,mvy=q[1]-c.y;
       const face=isR?(Math.hypot(mvx,mvy)>.05?Math.atan2(mvy,mvx):c.face):(q[2]||0);
-      animChar(c,q[0],q[1],face,dt,false,!!q[3]);
+      animChar(c,q[0],q[1],face,dt,Math.hypot(mvx,mvy)<.05,!!q[3],isR&&S.dead);
       c.root.visible=!isR||runnerSeen;}
   });
   // kamera iza ramena
@@ -606,7 +672,7 @@ function render3D(dt,clock,amRunner){
   const camH=2.2+me.pitch*4;
   R3.camera.position.set(me.x-cx*dist+rx*sh,camH,me.y-cy*dist+ry*sh);
   R3.camera.lookAt(me.x+cx*20+rx*sh,1.6-me.pitch*10+1.2,me.y+cy*20+ry*sh);
-  R3.sun.position.set(me.x+50,90,me.y+30);R3.sun.target.position.set(me.x,0,me.y);
+  R3.sun.position.set(me.x+90,45,me.y+40);R3.sun.target.position.set(me.x,0,me.y);
   tickFx3D();
   r.render(R3.scene,R3.camera);
   return runnerSeen;
