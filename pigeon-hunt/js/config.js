@@ -7,7 +7,8 @@ export const ROUND_TIME = 120;      // nakon toga golub ogladni i lovci ga vide
 export const START_DELAY = 6;       // prednost goluba na početku (s)
 export const HIT_SAFE = 5.5;        // neranjivost nakon pogotka (s)
 export const STARVE = 30;           // toliko sekundi nakon gladi golub gubi život, i tako redom
-export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba
+export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba, a vjetar ga gura dolje
+export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
 export const BOT_AIM = { 1: .3, 2: .4, 3: .8, 4: 1.2 }; // rasipanje botova po broju lovaca, više je lakše za goluba
 export const botEase = need => 1 + (need - 3) * .45;    // više pisama, sporiji i neprecizniji botovi
 export const COO = 12;              // svakih toliko sekundi glumac mora zagukati
