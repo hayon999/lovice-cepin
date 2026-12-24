@@ -149,13 +149,13 @@ export class Game {
     for (const id in this.P) if (id !== this.pid) { const h = this.P[id]; if (!h.fall && Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z) < BOLD_R && Math.abs(wrap(Math.atan2(-(b.x - h.x), -(b.z - h.z)) - h.yaw)) < 1.2 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b)) S.bold = 1; }
     if (S.bold) { S.boldT += dt; S.skillAt -= dt * 2; if (this.br[this.pid]) b.en = Math.min(100, b.en + dt * 36); }
   }
-  // do r metara odlete, do fr se ukoče
-  scatter(x, z, r, fr = 0) { const S = this.S, o = {}; for (let i = 0; i < COMMON_N; i++) if ((!S.away[i] || S.away[i].f) && commonAt(i, S.t, S.away, o) === 0) { const d = Math.hypot(o.x - x, o.z - z), h = this.baseT(i); if (d < r) S.away[i] = { a: S.t + .1 + this.R() * .4, b: S.t + 12 + this.R() * 4, h }; else if (d < fr) S.away[i] = { a: S.t, b: S.t + 4, h, f: 1 }; } }
+  // do r metara odlete (najviše max najbližih), do fr se ukoče
+  scatter(x, z, r, fr = 0, max = 99) { const S = this.S, o = {}, L = []; for (let i = 0; i < COMMON_N; i++) if ((!S.away[i] || S.away[i].f) && commonAt(i, S.t, S.away, o) === 0) L.push([Math.hypot(o.x - x, o.z - z), i]); L.sort((a, b) => a[0] - b[0]); for (const [d, i] of L) { const h = this.baseT(i); if (d < r && max-- > 0) S.away[i] = { a: S.t + .1 + this.R() * .4, b: S.t + 12 + this.R() * 4, h }; else if (d < fr) S.away[i] = { a: S.t, b: S.t + 4, h, f: 1 }; } }
   // vrijeme po kojem se golub trenutačno kreće (ukočeni kasne)
   baseT(i) { const a = this.S.away[i], t = this.S.t; return !a?.f || t > a.b ? t : t < a.a + 2 ? a.h : a.h + (t - a.a - 2) * (a.b - a.h) / (a.b - a.a - 2); }
   // pogođen je običan golub: jato vraća izmetom, a Teta Ruža torbicom
   wrongBird(id, i) {
-    const S = this.S, t = S.t, o = {}; if (!(i >= 0 && i < COMMON_N) || commonAt(i, t, S.away, o) === 2) return; S.away[i] = { a: t, b: t + 30, k: 1 }; S.players[id].krivo++; this.emit({ k: "krivi", id, x: o.x, y: o.y + .3, z: o.z }); this.scatter(o.x, o.z, 2, 14); if (t < (this.pun[id] || 0)) return; this.pun[id] = t + 7;
+    const S = this.S, t = S.t, o = {}; if (!(i >= 0 && i < COMMON_N) || commonAt(i, t, S.away, o) === 2) return; S.away[i] = { a: t, b: t + 30, k: 1 }; S.players[id].krivo++; this.emit({ k: "krivi", id, x: o.x, y: o.y + .3, z: o.z }); this.scatter(o.x, o.z, 2, 14, 1); if (t < (this.pun[id] || 0)) return; this.pun[id] = t + 7;
     for (let k = 0; k < 9; k++) setTimeout2(this, .5 + k * .15, () => { const h = this.P[id]; if (S.end || !h) return; const q = { x: h.x + h.vx * .7 + (this.R() - .5) * 2, y: h.y + 9, z: h.z + h.vz * .7 + (this.R() - .5) * 2, vx: 0, vy: -4, vz: 0, f: 1 }; this.poops.push(q); this.emit({ k: "izmet", ...q }); });
     setTimeout2(this, 2.5, () => { const h = this.P[id]; if (S.end || !h) return; const s = Math.sin(h.yaw), c = Math.cos(h.yaw); this.emit({ k: "torba", id, x: h.x, y: h.y, z: h.z, g: r1(h.yaw) }); this.push(id, -s, -c, 9, "torba"); });
   }
