@@ -101,7 +101,7 @@ export function findPath(ax, az, bx, bz) {
 export class Game {
   constructor(players, opt, emit) { // players: [{id,name,role,bot}]
     this.emit = emit; this.R = rng(opt.seed); this.P = {}; this.poops = []; this.br = {}; const S = this.S = { seed: opt.seed, t: 0, need: opt.letters, done: 0, lives: PIGEON_LIVES, carry: 0, round: 1, roundT: 0, zones: [], letter: 0, ruza: 0, drop: null, ev: [], gad: [], dead: {}, dec: null, inv: 0, reveal: 0, tool: 0, circ: null, safe: 0, wait: START_DELAY, skill: opt.skill || SKILL_IDS[this.R() * SKILL_IDS.length | 0], skillAt: 0, players: {}, end: null, gid: 1, away: {}, slip: [], fake: 0, dud: 0, cooAt: 0, bold: 0, boldT: 0, coin: 0, watch: [], caps: 0, prank: 0 }; this.pun = {}; this.fell = {};
-    let h = 0; for (const p of players) { S.players[p.id] = { name: p.name, role: p.role, bot: !!p.bot, coins: 0, hits: 0, poop: 0, krivo: 0, pad: 0, cd: {} }; if (p.role === "golub") { this.pid = p.id; this.P[p.id] = { x: 118, y: 24, z: 126, yaw: .75, pitch: 0, vx: 0, vy: 0, vz: 0, sp: 10, en: 100 }; } else { const [x, z] = W.hunterSpawns[h++ % 4]; this.P[p.id] = { x, y: .15, z, yaw: Math.PI * .8, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }; } if (p.bot) this.br[p.id] = { n: 0, path: [], next: 0, see: 0, mag: 99, cool: 0, ax: 0, ay: 0, cds: {} }; }
+    let h = 0; for (const p of players) { S.players[p.id] = { name: p.name, role: p.role, bot: !!p.bot, coins: 0, hits: 0, poop: 0, gledao: 0, krivo: 0, pad: 0, cd: {} }; if (p.role === "golub") { this.pid = p.id; this.P[p.id] = { x: 118, y: 24, z: 126, yaw: .75, pitch: 0, vx: 0, vy: 0, vz: 0, sp: 10, en: 100 }; } else { const [x, z] = W.hunterSpawns[h++ % 4]; this.P[p.id] = { x, y: .15, z, yaw: Math.PI * .8, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }; } if (p.bot) this.br[p.id] = { n: 0, path: [], next: 0, see: 0, mag: 99, cool: 0, ax: 0, ay: 0, cds: {} }; }
     this.pickLetter(); this.pickRuza();
   }
   bird() { return this.P[this.pid]; }
@@ -144,8 +144,11 @@ export class Game {
   trips() { const S = this.S; for (const id in this.P) if (id !== this.pid) { const p = this.P[id]; if (!p.ground || p.fall || Math.hypot(p.vx, p.vz) < 5) continue; const q = S.slip.find(q => S.t < q.t && Math.hypot(q.x - p.x, q.z - p.z) < q.r + .15 && Math.abs(q.y - p.y) < .8); if (q && this.trip(id, "izmet", 1.6, 1, p.vx * 1.15, 2.5, p.vz * 1.15)) S.slip.splice(S.slip.indexOf(q), 1); } }
   // dok ga lovac gleda i ne puca, glumac zarađuje; što bliže, to više
   watched(b, dt) {
-    const S = this.S, t = S.t; if (!b.act || !b.perched || t < S.inv || S.wait) { if (S.watch.length) S.watch = []; return; }
+    const S = this.S, t = S.t; if (!b.act || !b.perched) { // kraj glume: tko ga je dugo gledao, a nije ga prepoznao
+      const G = this.gaze; this.gaze = null; for (const id in G) if (G[id] >= 3 && !(this.hb?.id === id && t - this.hb.t < 1)) this.emit({ k: "nasamaren", id, s: Math.round(G[id]) }); }
+    if (!b.act || !b.perched || t < S.inv || t < S.safe || S.wait) { if (S.watch.length) S.watch = []; return; }
     if (t > (this.wt || 0) || t < (this.wt || 0) - 1) { this.wt = t + .15; const L = []; this.rate = 0; for (const id in this.P) if (id !== this.pid) { const h = this.P[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z), r = WATCH.find(q => d < q[0]); if (!r || h.fall || t < (this.br[id]?.blind || 0) || Math.abs(wrap(Math.atan2(-(b.x - h.x), -(b.z - h.z)) - h.yaw)) > WATCH_FOV || !W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b)) continue; L.push(id); this.rate += r[1]; } S.watch = L; }
+    for (const id of S.watch) { S.players[id].gledao += dt; (this.gaze ??= {})[id] = (this.gaze[id] || 0) + dt; }
     if (S.watch.length) { const c = this.rate * (b.act > 1 ? POSE_BONUS : 1) * dt; S.coin += c; S.players[this.pid].coins += c; }
   }
   // podvale koje golub kupuje usred partije
@@ -153,7 +156,7 @@ export class Game {
     const S = this.S, t = S.t, q = PRANKS[i], b = this.bird(); if (!q || S.wait || S.coin < q.cost || t < S.prank) return; let to = null;
     if (q.id === "ruza") { let m = q.range; for (const id in this.P) if (id !== this.pid) { const h = this.P[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z); if (d < m && !h.fall && !h.launch) { m = d; to = id; } } if (!to) return this.emit({ k: "nema" }); setTimeout2(this, .6, () => { const h = this.P[to]; if (S.end || !h) return; this.emit({ k: "torba", id: to, x: h.x, y: h.y, z: h.z, g: r1(h.yaw) }); this.push(to, -Math.sin(h.yaw), -Math.cos(h.yaw), 9, "torba", this.pid); }); }
     else if (q.id === "kape") S.caps = t + q.time;
-    else { const L = []; for (let k = 0; k < COMMON_N; k++) { const h = homeOf(k); if (Math.hypot(h.x - b.x, h.z - b.z) > 50) L.push(h); } const h = L[this.R() * L.length | 0]; S.circ = { x: h.x + (this.R() - .5) * 12, y: h.y + .4, z: h.z + (this.R() - .5) * 12, u: t + q.time, f: 1 }; }
+    else { const L = []; for (let k = 0; k < COMMON_N; k++) { const h = homeOf(k); if (Math.hypot(h.x - b.x, h.z - b.z) > 50) L.push(h); } const h = L[this.R() * L.length | 0]; S.circ = { x: h.x + (this.R() - .5) * 12, y: h.y + .4, z: h.z + (this.R() - .5) * 12, u: t + q.time, f: 1 }; const a = this.R() * 6.283, d = 25 + this.R() * 25; this.emit({ k: "raketa", see: 1, x: clamp(h.x + Math.cos(a) * d, -140, 140), y: 2, z: clamp(h.z + Math.sin(a) * d, -140, 140) }); }
     S.coin -= q.cost; S.prank = t + 1.5; this.emit({ k: "podvala", p: i, id: to });
   }
   // gluma: gukanje odaje, blizina lovca nagrađuje
@@ -175,7 +178,7 @@ export class Game {
   }
   tangle(b, s, g) { const S = this.S; S.reveal = Math.max(S.reveal, S.t + s + .5); this.emit({ k: "mreza", x: b.x, y: b.y, z: b.z, s, w: g.k }); S.net = S.t + s; if (this.br[this.pid]) b.stun = s; }
   rm(g) { const a = this.S.gad; a.splice(a.indexOf(g), 1); }
-  hurt(by, how) { const S = this.S, b = this.bird(); const glad = how === "glad"; if (S.end || S.t < S.safe && !glad) return false; S.lives--; S.safe = S.t + HIT_SAFE; if (S.players[by]) S.players[by].hits++; this.emit({ k: "pogodak", x: b.x, y: b.y, z: b.z, by, how, lives: S.lives }); if (this.br[this.pid]) { this.br[this.pid].rest = null; if (b.perched) flush(b); } if (S.carry && !glad) { S.carry = 0; let y = birdFloor({ x: b.x, y: b.y, z: b.z }); if (y < -1) y = W.RIVER.water; S.drop = { x: b.x, y: y + .3, z: b.z }; S.noPick = S.t + 2; } b.stun = 0; if (S.lives <= 0) this.finish("lovci", by); return true; }
+  hurt(by, how) { const S = this.S, b = this.bird(); const glad = how === "glad"; if (S.end || S.t < S.safe && !glad) return false; S.lives--; this.hb = { id: by, t: S.t }; S.safe = S.t + HIT_SAFE; if (S.players[by]) S.players[by].hits++; this.emit({ k: "pogodak", x: b.x, y: b.y, z: b.z, by, how, lives: S.lives }); if (this.br[this.pid]) { this.br[this.pid].rest = null; if (b.perched) flush(b); } if (S.carry && !glad) { S.carry = 0; let y = birdFloor({ x: b.x, y: b.y, z: b.z }); if (y < -1) y = W.RIVER.water; S.drop = { x: b.x, y: y + .3, z: b.z }; S.noPick = S.t + 2; } b.stun = 0; if (S.lives <= 0) this.finish("lovci", by); return true; }
   finish(win, by) { const S = this.S; S.end = { win, by, v: this.R() * 2 | 0, t: S.t }; this.emit({ k: "kraj", win, by }); }
   deliver() {
     const S = this.S; S.carry = 0; S.done++; const r = W.ruzaSpots[S.ruza]; this.emit({ k: "dostava", n: S.done, x: r.x, y: r.y, z: r.z }); if (S.done >= S.need) return this.finish("golub", this.pid);
@@ -186,7 +189,7 @@ export class Game {
     const S = this.S, me = S.players[id]; if (!me || S.end) return; const t = S.t;
     if (a.a === "pucanj") return this.emit({ k: "pucanj", id, w: me.role, o: a.o, d: a.d }, id);
     if (a.a === "pogodi" && me.role !== "golub") { const p = this.P[id], b = this.bird(); if (a.w === "golub") { if (Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z) < TYPES[me.role].weapon.range + 25) this.hurt(id, "metak"); } else if (a.w === "dvojnik" && S.dec && !S.dec.pop.includes(a.i)) { S.dec.pop.push(a.i); this.emit({ k: "lazni", id, x: a.x, y: a.y, z: a.z }); } else if (a.w === "jato") this.emit({ k: "lazni", id, x: a.x, y: a.y, z: a.z, j: 1 }); else if (a.w === "obican") this.wrongBird(id, a.i); else if (a.w === "zivotinja" && !S.dead[a.i] && FAUNA[a.i]) { S.dead[a.i] = t + 30; const c = ANIMALS[FAUNA[a.i].k].coins; me.coins += c; this.emit({ k: "lovina", id, i: a.i, x: a.x, y: a.y, z: a.z, c }); } return; }
-    if (a.a === "alat" && me.role !== "golub") { const T = TYPES[me.role].tools.find(q => q.id === a.id); if (!T || t < (me.cd[T.id] || 0) - .4 || S.wait > 0 && 0) return; me.cd[T.id] = t + T.cd; if (T.id === "raketa") { if (t > S.inv) S.tool = Math.max(S.tool, t + 3); return this.emit({ k: "raketa", id, x: a.x, y: a.y, z: a.z }); } if (T.id === "mamac") { if (S.carry || S.drop || S.dud || S.fake) { me.cd[T.id] = 0; return; } S.fake = id; return this.emit({ k: "postavio", id, w: T.id, x: this.P[id].x, y: this.P[id].y, z: this.P[id].z }); } const own = S.gad.filter(g => g.o === id && g.k === T.id); if (own.length >= T.max) this.rm(own[0]); S.gad.push({ g: S.gid++, k: T.id, x: a.x, y: a.y, z: a.z, o: id, t }); return this.emit({ k: "postavio", id, w: T.id, x: a.x, y: a.y, z: a.z }); }
+    if (a.a === "alat" && me.role !== "golub") { const T = TYPES[me.role].tools.find(q => q.id === a.id); if (!T || t < (me.cd[T.id] || 0) - .4 || S.wait > 0 && 0) return; me.cd[T.id] = t + T.cd; if (T.id === "raketa") { if (t > S.inv) S.tool = Math.max(S.tool, t + 3); return this.emit({ k: "raketa", see: t > S.inv ? 1 : 0, x: a.x, y: a.y, z: a.z }); } if (T.id === "mamac") { if (S.carry || S.drop || S.dud || S.fake) { me.cd[T.id] = 0; return; } S.fake = id; return this.emit({ k: "postavio", id, w: T.id, x: this.P[id].x, y: this.P[id].y, z: this.P[id].z }); } const own = S.gad.filter(g => g.o === id && g.k === T.id); if (own.length >= T.max) this.rm(own[0]); S.gad.push({ g: S.gid++, k: T.id, x: a.x, y: a.y, z: a.z, o: id, t }); return this.emit({ k: "postavio", id, w: T.id, x: a.x, y: a.y, z: a.z }); }
     if (a.a === "pao" && me.role !== "golub") { me.pad++; this.fell[id] = t + 3; return this.emit({ k: "pad", id, how: "visina", s: 0, x: this.P[id].x, y: this.P[id].y, z: this.P[id].z }); }
     if (id !== this.pid) return;
     if (a.a === "podvala") return this.prank(a.i);
@@ -231,7 +234,7 @@ export class Game {
     }
     p.noland = !B.rest; stepBird(p, I, dt, S.ev);
   }
-  botPrank() { const S = this.S; if (S.t < (this.bp || 0)) return; this.bp = S.t + 4; const L = PRANKS.map((q, i) => i).filter(i => S.coin >= PRANKS[i].cost); if (L.length && Math.random() < .5) this.prank(L[Math.random() * L.length | 0]); }
+  botPrank() { const S = this.S; if (S.t < (this.bp || 0)) return; this.bp = S.t + 2; if (this.want == null) { const r = Math.random(); this.want = r < .55 ? 0 : r < .8 ? 1 : 2; } const n = S.coin; this.prank(this.want); if (S.coin < n) this.want = null; }
 }
 // odgoda u vremenu igre, da radi i kad je igra pauzirana
 function setTimeout2(g, d, f) { (g.q ??= []).push([g.S.t + d, f]); if (!g.wrapped) { g.wrapped = 1; const u = g.update.bind(g); g.update = dt => { u(dt); g.q = g.q.filter(([t, f]) => t > g.S.t || (f(), false)); }; } }
