@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pigeon Hunt</title><meta name="description" content="Jedan golub pismonoša protiv lovaca. Igraj u pregledniku s prijateljima.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2324303a'/><path d='M5 10h22v13H5z' fill='%23f3ead6'/><path d='M5 10l11 8 11-8' fill='none' stroke='%23b8503a' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="scope"></div><div id="splat"></div><div id="net"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="marks"></div>
+  <div id="top"><div id="mail"></div><div id="round"></div><div id="ev"></div></div>
+  <div id="lives"></div><div id="feed"></div><div id="banner"><b></b><span></span></div>
+  <canvas id="map" width="360" height="360"></canvas>
+  <div id="goal"></div><div id="hint"></div>
+  <div id="br"><div id="tools"></div><div id="ammo"></div><div id="energy"><div></div></div></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button data-k="fire">Pucaj</button><button data-k="aim">Ciljaj</button><button data-k="jump">Skok</button><button data-k="t1">1</button><button data-k="t2">2</button><button data-k="run">Brže</button></div>
+<div id="menu" class="scr"><div class="col">
+  <h1>Pigeon Hunt</h1><p class="lead">Jedan golub nosi poštu. Svi ostali nose puške.</p>
+  <label class="f">Tvoje ime<input id="name" maxlength="14" autocomplete="off" placeholder="Igrač"></label>
+  <div class="roles" id="solo"></div>
+  <div class="row"><label class="f">Pisama<select id="sl"></select></label><label class="f">Lovaca<select id="sh"></select></label></div>
+  <button id="play" class="big">Igraj odmah s botovima</button>
+  <div class="row"><button id="host">Otvori sobu</button><input id="code" maxlength="5" placeholder="Kod sobe" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join">Uđi</button></div>
+  <p id="msg" role="status"></p>
+</div><div class="help" id="help"></div></div>
+<div id="lobby" class="scr" hidden><div class="col">
+  <h2>Soba <span id="lcode"></span></h2><button id="copy">Kopiraj link za prijatelje</button>
+  <div id="plist"></div><h3>Tvoja uloga</h3><div class="roles" id="lrole"></div>
+  <div class="row" id="lopt"><label class="f">Pisama<select id="ll"></select></label><label class="f">Lovaca<select id="lh"></select></label></div>
+  <p class="note" id="lnote"></p><button id="start" class="big">Kreni</button><button id="leave" class="ghost">Izađi iz sobe</button></div><div class="help" id="help2"></div></div>
+<div id="pause" class="scr" hidden><div class="col"><h2>Pauza</h2><button id="resume" class="big">Nastavi igrati</button>
+  <label class="f">Osjetljivost miša<input type="range" id="sens" min="0.2" max="3" step="0.05"></label><label class="f">Glasnoća<input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  <label class="f">Grafika<select id="qual"><option value="a">Sama se prilagodi</option><option value="0">Niska</option><option value="1">Srednja</option><option value="2">Visoka</option></select></label><button id="quit" class="ghost">Izađi u izbornik</button></div><div class="help" id="help3"></div></div>
+<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><table id="es"></table><div class="row"><button id="again" class="big">Nova partija</button><button id="tomenu" class="ghost">Izbornik</button></div><p class="note" id="en"></p></div></div>
+<div id="load" class="scr"><div class="col"><h1>Pigeon Hunt</h1><p class="lead" id="lt">Gradim grad…</p><div class="bar"><i></i></div></div></div>
+<script type="module" src="js/main.js"></script></body></html>
