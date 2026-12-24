@@ -6,6 +6,12 @@ export const HUNTERS = { min: 2, max: 4, def: 3 };
 export const ROUND_TIME = 120;      // nakon toga golub ogladni i lovci ga vide
 export const START_DELAY = 6;       // prednost goluba na početku (s)
 export const HIT_SAFE = 5.5;        // neranjivost nakon pogotka (s)
+export const STARVE = 30;           // toliko sekundi nakon gladi golub gubi život, i tako redom
+export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba
+export const BOT_AIM = { 1: .3, 2: .4, 3: .8, 4: 1.2 }; // rasipanje botova po broju lovaca, više je lakše za goluba
+export const botEase = need => 1 + (need - 3) * .45;    // više pisama, sporiji i neprecizniji botovi
+export const COO = 12;              // svakih toliko sekundi glumac mora zagukati
+export const BOLD_R = 6;            // gluma ovako blizu lovca puni snagu i skill
 export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 
 export const TYPES = {
@@ -17,9 +23,9 @@ export const TYPES = {
   },
   zamkar: {
     name: "Zorka", role: "Zamkarica", color: "#c7702b",
-    desc: "Sačmarica izbliza. Postavlja mreže i lažna pisma koja golub ne razlikuje od pravih.",
+    desc: "Sačmarica izbliza. Postavlja mreže, a krivo od dva pisma pretvara u zamku.",
     weapon: { name: "Sačmarica", mag: 2, reload: 1.9, gap: .4, speed: 130, spread: .045, hip: .055, pellets: 9, range: 55, zoom: 52, kick: .08 },
-    tools: [{ id: "mreza", name: "Mreža", cd: 14, max: 3 }, { id: "mamac", name: "Lažno pismo", cd: 26, max: 1 }],
+    tools: [{ id: "mreza", name: "Mreža", cd: 14, max: 3 }, { id: "mamac", name: "Lažno pismo", cd: 26 }],
   },
   tehnicar: {
     name: "Štef", role: "Tehničar", color: "#2f7fb8",
@@ -46,6 +52,10 @@ export const EVENTS = {
   div: { name: "Divovski golub", desc: "Golub je tri puta veći. I ono što ispusti." },
 };
 export const EVENT_IDS = Object.keys(EVENTS);
+
+// gluma: 1 = običan golub bez kape, 2 do 5 = poze
+export const POSES = ["Kip", "Mrtav", "Šešir", "Pliš"];
+export const FALLS = { mreza: "u mreži", izmet: "na izmetu", torba: "od torbice", bomba: "od bombe", visina: "s visine" };
 
 export const ANIMALS = {
   zec: { name: "Zec", coins: 5, r: .45 },

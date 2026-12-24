@@ -1,0 +1,90 @@
+// Isječci: pamti zadnjih 15 sekundi, bira najbolje trenutke i crta ih okomito (9:16) za spremanje.
+import * as THREE from "three";
+import { clamp, lerp, wrap, TYPES } from "./config.js";
+import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
+const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4;
+const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round"];
+
+// ---------------- pamćenje ----------------
+let snaps = [], evs = [], best = {}, pend = {}, light = null, lightAt = 0, names = {}, birdName = "Golub";
+export function recStart(S, pid) { snaps = []; evs = []; best = {}; pend = {}; light = null; names = {}; for (const id in S.players) names[id] = S.players[id].name; birdName = names[pid]; }
+export function recSnap(S, b, H) { // b: ptica, H: {id: lovac}
+  const t = S.t, last = snaps.at(-1); if (last && t - last.t < GAP) return; if (last && t < last.t) { snaps = []; evs = []; }
+  if (!light || t - lightAt > .8 || S.gad.length !== light.gad.length || S.carry !== light.carry || S.done !== light.done || S.dud !== light.dud || Object.keys(S.away).length !== Object.keys(light.away).length) { const o = {}; for (const k of COPY) o[k] = S[k]; light = structuredClone(o); lightAt = t; }
+  snaps.push({ t, s: light, b, H }); while (snaps[0].t < t - KEEP) snaps.shift(); while (evs.length && evs[0].t < t - KEEP) evs.shift();
+  if (b.act && b.perched) for (const id in H) { const h = H[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z); if (d < 6 && !h.fall && t > S.safe && sees({ x: h.x, y: h.y + 1.6, z: h.z }, b)) offer("gluma", t, .62 + .36 * (1 - d / 6) + (b.act > 1 ? .08 : 0), { id, d, act: b.act, away: Math.abs(wrap(Math.atan2(-(b.x - h.x), -(b.z - h.z)) - h.yaw)) > 1.7 }); }
+  for (const k in pend) if (t > pend[k].tm + POST + .1) settle(k);
+}
+function offer(type, tm, score, meta) { const old = Math.max(best[type]?.score ?? 0, pend[type]?.score ?? 0); if (score > old + .02) pend[type] = { type, tm, score, meta }; }
+function settle(k) { const p = pend[k]; delete pend[k]; const hit = evs.some(q => q.e.k === "pogodak" && q.e.how !== "glad" && q.t > p.tm - .2 && q.t < p.tm + 1.2); if (hit && (k === "gluma" || k === "promasaj")) return; const a = p.tm - PRE, z = p.tm + POST, sn = snaps.filter(q => q.t >= a - .1 && q.t <= z + .1); if (sn.length < 20) return; best[k] = { ...p, snaps: sn, evs: evs.filter(q => q.t >= a && q.t <= z), names, birdName }; best[k].text = caption(best[k]); }
+export function recEvent(e, S) {
+  if (!snaps.length) return; const t = S.t, b = snaps.at(-1).b; evs.push({ t, e }); const near = d => d < 20 ? .08 : 0;
+  if (e.k === "pucanj") { if (t < S.inv + 1 || inCrown(b.x, b.y, b.z)) return; const w = TYPES[e.w].weapon, q = [b.x - e.o[0], b.y - e.o[1], b.z - e.o[2]], D = Math.hypot(...q), tt = D / w.speed, x = q[0] + b.vx * tt, y = q[1] + b.vy * tt, z = q[2] + b.vz * tt, L = x * e.d[0] + y * e.d[1] + z * e.d[2], m = Math.hypot(x - e.d[0] * L, y - e.d[1] * L, z - e.d[2] * L); if (L > 2 && L < 55 && m > .5 && m < 1.7 && ray(...e.o, ...e.d, L) > L - 1) offer("promasaj", t + tt, .5 + .28 * (1 - (m - .5) / 1.2) + near(L), { id: e.id, m }); }
+  else if (e.k === "krivi") offer("kriva", t, .82, { id: e.id, x: e.x, y: e.y, z: e.z });
+  else if (e.k === "pad") { if (e.how === "torba" && t - (evs.findLast(q => q.e.k === "krivi")?.t ?? -99) < 4) return; const d = Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z); offer("pad", t + .25, ({ mreza: e.by === e.id ? .92 : .76, izmet: .78, bomba: e.by === e.id ? .86 : .7, torba: .6, visina: .5 })[e.how] + near(d), { id: e.id, how: e.how, by: e.by }); }
+  else if (e.k === "kraj") offer("kraj", t, .66, { win: e.win, id: e.by });
+}
+export function recBest() { for (const k in pend) settle(k); return Object.values(best).sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.tm - b.tm); }
+const POZA = { 2: "glumi kip", 3: "glumi mrtvaca", 4: "glumi šešir", 5: "glumi plišanca" };
+export const TITLE = { gluma: "Najdrskija gluma", promasaj: "Najbliži promašaj", kriva: "Kriva meta", pad: "Pad lovca", kraj: "Završetak" };
+function caption(c) {
+  const m = c.meta, n = c.names[m.id] || "Lovac";
+  if (c.type === "gluma") return POZA[m.act] ? `${n} traži goluba. Golub ${POZA[m.act]}.` : `${n} traži goluba. ${m.away ? "Golub je iza leđa." : m.d < 1.5 ? "Golub je pred nosom." : `Golub je na ${Math.round(m.d)} m.`}`;
+  if (c.type === "promasaj") return `Metak prolazi ${Math.max(10, Math.round((m.m - .3) * 10) * 10)} cm od goluba.`;
+  if (c.type === "kriva") return `${n} puca u krivog goluba.`;
+  if (c.type === "pad") return { mreza: m.by === m.id ? `${n} upada u vlastitu mrežu.` : `${n} upada u mrežu svoje ekipe.`, izmet: `${n} staje u golublju poštu.`, bomba: m.by === m.id ? `${n} i vlastita bomba.` : `${n} stoji preblizu bombi.`, torba: `Teta Ruža ne voli kad joj stojiš na vratima.`, visina: `${n} otkriva gravitaciju.` }[m.how];
+  return m.win === "golub" ? "Zadnje pismo stiže. Lovci ne." : m.id ? `Golub ima jedan život. ${n} ima metak.` : "Golub nije stigao jesti.";
+}
+
+// ---------------- ponavljanje ----------------
+// najbliža točka na putu od lika prema kameri s koje se lik vidi (zid, krošnja)
+function clear(A, e) { const v = e.clone().sub(A), L = v.length(); if (L < .5) return e; v.divideScalar(L); let d = Math.min(L, ray(A.x, A.y, A.z, v.x, v.y, v.z, L) - .35); while (d > 1.1 && inCrown(A.x + v.x * d, A.y + v.y * d, A.z + v.z * d, .5)) d -= .25; return d >= L ? e : A.clone().addScaledVector(v, Math.max(1.5, d)); }
+// stoji li neki lovac kameri na putu
+function blocked(e, A, H, skip) { const x = A.x - e.x, z = A.z - e.z, L = Math.hypot(x, z) || 1; for (const id in H) { const h = H[id], k = clamp(((h.x - e.x) * x + (h.z - e.z) * z) / (L * L), 0, 1), y = lerp(e.y, A.y, k); if (id === skip ? Math.hypot(h.x - e.x, h.z - e.z) < 1.1 : k < .85 && Math.hypot(h.x - e.x - x * k, h.z - e.z - z * k) < .7 && y > h.y - .2 && y < h.y + 2) return true; } return false; }
+const BK = ["x", "y", "z", "pitch", "bank", "flap", "dive", "brake"], HK = ["x", "y", "z", "pitch", "vx", "vz", "fall"];
+const mix = (a, b, k, keys) => { const o = { ...a }; for (const q of keys) o[q] = lerp(a[q] || 0, b[q] || 0, k); o.yaw = a.yaw + wrap(b.yaw - a.yaw) * k; return o; };
+export class Replay {
+  constructor(c) {
+    this.c = c; const A = Math.max(c.snaps[0].t, c.tm - PRE), Z = Math.min(c.snaps.at(-1).t, c.tm + POST); this.seg = [{ a: A, z: Z, r: 1 }, { a: Math.max(A, c.tm - .75), z: Math.min(Z, c.tm + .6), r: .4 }]; this.len = this.seg.reduce((s, q) => s + (q.z - q.a) / q.r, 0); this.w = 0; this.t = A; this.pt = A - .01; this.rate = 1; this.loops = 0; this.eye = null; this.pick();
+  }
+  at(t) { const S = this.c.snaps; let i = S.findIndex(q => q.t > t); if (i < 0) i = S.length - 1; if (i < 1) i = 1; const a = S[i - 1], b = S[i], k = clamp((t - a.t) / (b.t - a.t || 1), 0, 1), H = {}; for (const id in a.H) H[id] = b.H[id] ? mix(a.H[id], b.H[id], k, HK) : a.H[id]; return { t, s: a.s, b: mix(a.b, b.b, k, BK), H }; }
+  // dva lika koja moraju biti u kadru: A bliže kameri, B iza njega
+  pair(f) {
+    const m = this.c.meta, h = f.H[m.id], up = (p, y) => new THREE.Vector3(p.x, p.y + y, p.z); if (this.c.type === "kriva") return [up(m, .1), up(h, 1.1)]; if (this.c.type === "pad") { const a = up(h, .8), b = up(f.b, 0); return [a, a.distanceTo(b) < 22 ? b : null]; }
+    if (this.c.type === "kraj") return m.win === "golub" ? [up(ruzaSpots[f.s.ruza], 1.2), up(f.b, 0)] : [up(f.b, 0), h ? up(h, 1.1) : null]; return [up(f.b, 0), h ? up(h, 1.2) : null];
+  }
+  place(f, q, dir) { const [A] = this.pair(f), c = Math.cos(q.a), s = Math.sin(q.a), x = dir.x * c - dir.z * s, z = dir.x * s + dir.z * c; return new THREE.Vector3(A.x + x * q.d, Math.max(A.y + q.h, .35), A.z + z * q.d); }
+  dir(f) { const [A, B] = this.pair(f), v = B ? A.clone().sub(B) : new THREE.Vector3(Math.sin(1), 0, Math.cos(1)); v.y = 0; if (v.length() < .3) v.set(Math.sin(f.b.yaw), 0, Math.cos(f.b.yaw)); return v.normalize(); }
+  pick() { // kut s kojeg se oba lika najčešće vide
+    const c = this.c, big = c.type === "pad" || c.meta.win === "golub", ts = [-3, -1.6, -.6, 0, .5, 1].map(q => clamp(c.tm + q, this.seg[0].a, this.seg[0].z)), F = ts.map(t => this.at(t)), dirs = F.map(f => this.dir(f)); let top = -1e9;
+    for (const a of [.3, -.3, .55, -.55, .9, -.9, 1.4, -1.4, 2.2, -2.2]) for (const h of big ? [.7, 1.7, 3] : [.5, 1.2, 2.2]) for (const d of big ? [4.4, 3.4] : F[3].b.perched || c.type === "kriva" ? [2.9, 2.1] : [5, 4]) { const q = { a, h, d }; let s = -Math.abs(a) * 1.1 - h * .35 + d * .2; F.forEach((f, i) => { const w = i === 3 ? 2.5 : 1, e = this.place(f, q, dirs[i]), [A, B] = this.pair(f); if (!sees(e, A) || !sees(A, e) || crownBetween(e, A) > .3 || inCrown(e.x, e.y, e.z, .5)) s -= 5 * w; if (blocked(e, A, f.H, c.meta.id)) s -= 3 * w; if (B && !sees(e, B)) s -= 2 * w; }); if (s > top) { top = s; this.q = q; } }
+  }
+  // vraća stanje svijeta za ovu sliku i događaje od prošle
+  tick(dt) {
+    this.w += dt; if (this.w >= this.len) { this.w %= this.len; this.loops++; this.eye = null; this.pt = this.seg[0].a - .01; } let w = this.w, i = 0; while (i < this.seg.length - 1 && w > (this.seg[i].z - this.seg[i].a) / this.seg[i].r) { w -= (this.seg[i].z - this.seg[i].a) / this.seg[i].r; i++; }
+    const g = this.seg[i]; if (i !== this.si) { this.si = i; this.eye = null; this.pt = g.a - .01; this.cut = 1; } this.rate = g.r; this.slow = i > 0; this.t = Math.min(g.z, g.a + w * g.r); const out = this.c.evs.filter(q => q.t > this.pt && q.t <= this.t).map(q => q.e); this.pt = this.t; this.f = this.at(this.t); return { f: this.f, evs: out };
+  }
+  shoot(cam, dt) {
+    const f = this.f, [A, B] = this.pair(f), q = this.slow ? { ...this.q, d: this.q.d * .8 } : this.q, dr = this.dir(f); if (!this.eye) this.fd = dr.clone(); this.fd.lerp(dr, 1 - Math.exp(-2.2 * dt)); if (this.fd.length() < .2) this.fd.copy(dr); this.fd.normalize(); const want = this.place(f, q, this.fd), k = this.eye ? 1 - Math.exp(-7 * dt) : 1; this.eye ??= want.clone(); this.eye.lerp(want, k); const lag = this.eye.distanceTo(want); if (lag > 1.5) this.eye.lerp(want, 1 - 1.5 / lag);
+    const eye = clear(A, this.eye); const a = A.clone().sub(eye).normalize(), L = a.clone(); let ang = 0; if (B) { const b = B.clone().sub(eye).normalize(); ang = a.angleTo(b); if (ang < .95) { const p = Math.min(ang * .4, .2), n = Math.sin(ang) || 1; if (ang > .01) L.multiplyScalar(Math.sin(ang - p) / n).addScaledVector(b, Math.sin(p) / n).normalize(); } else ang = 0; /* glavni lik ostaje u kadru */ } (this.look ??= L.clone()).lerp(L, k); cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(eye.x + this.look.x, eye.y + this.look.y, eye.z + this.look.z); cam.rotateX(.085); cam.fov = clamp(ang * 57.3 + 30, 54, 82); cam.aspect = 9 / 16;
+  }
+}
+
+// ---------------- okomita slika s natpisom i snimanje ----------------
+const W9 = 720, H16 = 1280, FONT = '"Barlow Condensed","Arial Narrow",sans-serif', v = new THREE.Vector3();
+const wrapText = (g, t, w) => { const out = [""]; for (const q of t.split(" ")) { const n = out.at(-1) ? out.at(-1) + " " + q : q; if (g.measureText(n).width > w && out.at(-1)) out.push(q); else out[out.length - 1] = n; } return out; };
+export function paint(cv, src, rp, cam) {
+  if (cv.width !== W9) { cv.width = W9; cv.height = H16; } const g = cv.getContext("2d"), c = rp.c; g.drawImage(src, 0, 0, W9, H16); g.textAlign = "center"; g.lineJoin = "round";
+  g.font = `800 62px ${FONT}`; const L = wrapText(g, c.text, W9 - 110), low = 176 + (L.length - (rp.slow ? 0 : 1)) * 66 + 30;
+  // strelica iznad pravog goluba, da se šala shvati i bez zvuka
+  const b = rp.f.b; v.set(b.x, b.y + (b.act === 2 ? 1.5 : .95) * (rp.f.s.ev.includes("div") ? 2 : 1), b.z).project(cam); if (v.z < 1 && Math.abs(v.x) < .96 && v.y < .8 && v.y > -.95 && b.op !== 0) { const x = clamp((v.x * .5 + .5) * W9, 90, W9 - 90), y = Math.max((.5 - v.y * .5) * H16, low + 66); g.font = `700 34px ${FONT}`; const n = c.birdName === "Golub Pero" ? "Pravi golub" : c.birdName, w = g.measureText(n).width + 28; g.fillStyle = "#e2a93f"; g.beginPath(); g.roundRect(x - w / 2, y - 66, w, 46, 8); g.moveTo(x - 13, y - 21); g.lineTo(x + 13, y - 21); g.lineTo(x, y - 2); g.fill(); g.fillStyle = "#231a0c"; g.fillText(n, x, y - 32); }
+  g.font = `800 62px ${FONT}`; L.forEach((q, i) => { const y = 176 + i * 66; g.lineWidth = 13; g.strokeStyle = "rgba(16,21,25,.92)"; g.strokeText(q, W9 / 2, y); g.fillStyle = "#fff"; g.fillText(q, W9 / 2, y); });
+  if (rp.slow) { g.font = `700 34px ${FONT}`; g.lineWidth = 7; g.strokeText("Usporeno", W9 / 2, 176 + L.length * 66); g.fillStyle = "#e2a93f"; g.fillText("Usporeno", W9 / 2, 176 + L.length * 66); }
+  g.textAlign = "left"; g.font = `800 32px ${FONT}`; g.lineWidth = 7; g.strokeText("Pigeon Hunt", 36, H16 - 210); g.fillStyle = "#f1ead9"; g.fillText("Pigeon Hunt", 36, H16 - 210);
+}
+const MIME = [["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "mp4"], ["video/mp4;codecs=avc1.4D401F,mp4a.40.2", "mp4"], ["video/mp4;codecs=avc1.42E01F,opus", "mp4"], ["video/mp4;codecs=avc1.42E01F", "mp4"], ["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"], ["video/webm", "webm"]];
+export const videoType = () => { if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null; const q = MIME.find(([m]) => MediaRecorder.isTypeSupported(m)); return q ? { mime: q[0], ext: q[1] } : null; };
+export function record(cv, track) { // snima ono što se upravo crta
+  const T = videoType(), st = cv.captureStream(30); if (track && /mp4a|opus/.test(T.mime)) st.addTrack(track.clone()); const r = new MediaRecorder(st, { mimeType: T.mime, videoBitsPerSecond: 7e6 }), parts = []; r.ondataavailable = e => e.data.size && parts.push(e.data); let drop = false;
+  const done = new Promise(ok => { r.onerror = () => ok(null); r.onstop = () => { st.getTracks().forEach(q => q.stop()); ok(drop || !parts.length ? null : new Blob(parts, { type: T.mime.split(";")[0] })); }; }); r.start(500); return { done, stop() { if (r.state !== "inactive") r.stop(); }, cancel() { drop = true; if (r.state !== "inactive") r.stop(); } };
+}

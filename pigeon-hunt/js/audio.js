@@ -1,11 +1,13 @@
 // Svi zvukovi nastaju u pregledniku, nema snimki.
 import { clamp } from "./config.js";
-let A = null, out, noise, wind, windG, ear = null, vol = .7;
+let A = null, tapD = null, comp, out, noise, wind, windG, ear = null, vol = .7;
 export function startAudio() {
-  if (A) { A.resume(); return; } A = new (window.AudioContext || window.webkitAudioContext)(); const c = A.createDynamicsCompressor(); out = A.createGain(); out.gain.value = vol; out.connect(c); c.connect(A.destination);
+  if (A) { A.resume(); return; } A = new (window.AudioContext || window.webkitAudioContext)(); const c = comp = A.createDynamicsCompressor(); out = A.createGain(); out.gain.value = vol; out.connect(c); c.connect(A.destination);
   noise = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   wind = A.createBufferSource(); wind.buffer = noise; wind.loop = true; const f = A.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 420; f.Q.value = .6; windG = A.createGain(); windG.gain.value = 0; wind.connect(f); f.connect(windG); windG.connect(out); wind.start(); wind.f = f;
 }
+// zvuk igre za snimku isječka
+export function tap() { if (!A) return null; if (!tapD) { tapD = A.createMediaStreamDestination(); comp.connect(tapD); } return tapD.stream.getAudioTracks()[0] || null; }
 export const setVolume = v => { vol = v; if (out) out.gain.value = v; }; export const setEar = (p, yaw) => { ear = { x: p.x, y: p.y, z: p.z, yaw }; };
 export function setWind(v) { if (A) { windG.gain.setTargetAtTime(clamp(v, 0, .5), A.currentTime, .15); wind.f.frequency.setTargetAtTime(300 + v * 1800, A.currentTime, .2); } }
 function bus(p, ref = 14) { const g = A.createGain(), pn = A.createStereoPanner(); g.connect(pn); pn.connect(out); let k = 1; if (p && ear) { const dx = p.x - ear.x, dy = p.y - ear.y, dz = p.z - ear.z, d = Math.hypot(dx, dy, dz); k = ref / (ref + d); pn.pan.value = clamp((dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (d + 4), -.85, .85); } return [g, k]; }
@@ -17,6 +19,7 @@ const SND = {
   tehnicar(p) { nz(p, { t: .2, f: 4200, f2: 500, v: .6, ref: 45 }); tn(p, { f: 230, f2: 70, t: .09, v: .5, ref: 40 }); },
   prazno(p) { nz(p, { t: .04, f: 3500, v: .25, type: "highpass" }); }, puni(p) { nz(p, { t: .05, f: 2400, v: .3, type: "bandpass" }); nz(p, { t: .06, f: 1500, v: .35, type: "bandpass", at: .16 }); },
   krilo(p) { nz(p, { t: .13, f: 520, f2: 200, v: .5, q: .5, ref: 9 }); }, guk(p) { for (const [a, f] of [[0, 330], [.2, 420], [.55, 350]]) tn(p, { f, f2: f * .82, t: .24, v: .3, at: a, type: "triangle", ref: 12 }); },
+  guk2(p) { for (const [a, f] of [[0, 470], [.16, 400], [.32, 520], [.6, 430]]) tn(p, { f, f2: f * .9, t: .2, v: .34, at: a, type: "triangle", ref: 13 }); }, pad(p) { nz(p, { t: .2, f: 380, f2: 90, v: .8, ref: 22 }); tn(p, { f: 760, f2: 190, t: .32, v: .16, type: "sine", ref: 22 }); }, poza(p) { nz(p, { t: .12, f: 1900, f2: 700, v: .22, type: "bandpass", ref: 8 }); tn(p, { f: 520, f2: 690, t: .1, v: .12, type: "triangle", ref: 8 }); },
   cvrkut(p) { tn(p, { f: 900, f2: 520, t: .16, v: .4, type: "sawtooth", ref: 40 }); tn(p, { f: 1100, f2: 480, t: .2, v: .35, at: .12, type: "sawtooth", ref: 40 }); }, pero(p) { nz(p, { t: .25, f: 1600, f2: 400, v: .6, ref: 40 }); },
   pismo() { for (const [i, f] of [660, 880, 1320].entries()) tn(null, { f, t: .22, v: .16, at: i * .08, type: "triangle" }); }, dostava() { for (const [i, f] of [523, 659, 784, 1047, 784, 1047].entries()) tn(null, { f, t: .3, v: .17, at: i * .11, type: "triangle" }); },
   runda() { for (const f of [130, 196]) tn(null, { f, t: 1.1, v: .2, type: "sawtooth" }); nz(null, { t: .9, f: 300, f2: 2400, v: .14, type: "bandpass" }); }, coin(p) { tn(null, { f: 988, t: .09, v: .15, type: "square" }); tn(null, { f: 1319, t: .25, v: .14, at: .08, type: "square" }); },

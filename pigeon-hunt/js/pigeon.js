@@ -26,12 +26,12 @@ function build() {
   const grey = C("#848f9e"), light = C("#a3acb8"), dark = C("#474f5c"), slate = C("#566274"), r = rng(4);
   const body = loft([[-.27, .045, .02, .012], [-.21, .035, .055, .035], [-.12, .012, .085, .072], [0, 0, .102, .096], [.1, .008, .096, .096], [.16, .042, .078, .084], [.192, .088, .056, .06], [.212, .13, .048, .05], [.235, .157, .051, .05], [.275, .162, .043, .042], [.305, .156, .02, .022], [.312, .154, .001, .001]], 28, (z, up) => {
     const c = grey.clone().lerp(light, clamp(-up * .5 + .4, 0, 1)); if (z < -.1) c.lerp(C("#dfe3e6"), clamp((-.1 - z) * 14, 0, 1) * (z > -.22 ? 1 : .3)); const k = clamp((z - .1) / .05, 0, 1) * clamp((.222 - z) / .025, 0, 1); c.lerp(z < .17 ? C("#5b4a7a") : C("#2f7a62"), k * .92); if (z > .2) c.lerp(slate, clamp((z - .2) / .025, 0, 1)); return c.multiplyScalar(.94 + r() * .1); });
-  const bits = [], add = (g, col, m) => { if (m) g.applyMatrix4(m); bits.push(paint(g, col)); }, T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+  const face = [], uni = []; let bits = face; const add = (g, col, m) => { if (m) g.applyMatrix4(m); bits.push(paint(g, col)); }, T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
   for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.0125, 14, 10), C("#e2711d"), T(s * .042, .188, .318)); add(new THREE.SphereGeometry(.0078, 10, 8), C("#0a0a0c"), T(s * .0482, .1895, .3205)); add(new THREE.SphereGeometry(.0022, 6, 5), C("#ffffff"), T(s * .054, .194, .324)); add(new THREE.SphereGeometry(.0085, 10, 8).scale(.7, .6, 1.2), C("#eeeae2"), T(s * .008, .178, .366)); }
   add(new THREE.ConeGeometry(.0125, .05, 10).rotateX(Math.PI / 2 + .28).scale(1, .8, 1), C("#33343a"), T(0, .165, .38));
   // poštarska kapa
-  const blue = C("#27406b"); add(new THREE.CylinderGeometry(.058, .047, .032, 24).rotateX(-.12), blue, T(0, .232, .283)); add(new THREE.CylinderGeometry(.049, .049, .016, 24, 1, true).rotateX(-.12), C("#141b28"), T(0, .216, .285)); add(new THREE.CylinderGeometry(.05, .05, .005, 20, 1, false, -1.25, 2.5).scale(1, 1, 1.35).rotateX(.22), C("#10141c"), T(0, .208, .3)); add(new THREE.CylinderGeometry(.011, .011, .006, 12).rotateX(1.45), C("#e0b34a"), T(0, .235, .337));
-  for (const b of bits) b.translate(0, -.02, -.05);
+  bits = uni; const blue = C("#27406b"); add(new THREE.CylinderGeometry(.058, .047, .032, 24).rotateX(-.12), blue, T(0, .232, .283)); add(new THREE.CylinderGeometry(.049, .049, .016, 24, 1, true).rotateX(-.12), C("#141b28"), T(0, .216, .285)); add(new THREE.CylinderGeometry(.05, .05, .005, 20, 1, false, -1.25, 2.5).scale(1, 1, 1.35).rotateX(.22), C("#10141c"), T(0, .208, .3)); add(new THREE.CylinderGeometry(.011, .011, .006, 12).rotateX(1.45), C("#e0b34a"), T(0, .235, .337));
+  for (const b of [...face, ...uni]) b.translate(0, -.02, -.05);
   // torba s remenom
   const strap = new THREE.TorusGeometry(.107, .0065, 6, 36).scale(1, 1, 1).rotateY(1.57).rotateZ(.0).rotateX(0); strap.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)); strap.scale(1, .98, 1); add(strap.rotateX(-.35), C("#5a3a22"), T(0, .0, .05)); add(new THREE.BoxGeometry(.05, .085, .11), C("#8a5a32"), T(.112, -.055, .02)); add(new THREE.BoxGeometry(.054, .05, .114), C("#6e4526"), T(.113, -.034, .02)); add(new THREE.BoxGeometry(.006, .016, .02), C("#e0b34a"), T(.142, -.06, .02));
   // repna pera
@@ -49,10 +49,36 @@ function build() {
   const fold = []; for (let q = 0; q < 5; q++) for (let i = 0; i < 5; i++) { const g = feather(q < 1 ? .26 - i * .015 : .13, .027, q < 1 ? C("#30353f") : C("#929dab"), light, q === 1 || q === 2 ? [.5, .8] : null); const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-.1 + q * .02, .05 - .02 * i, -1.25 + i * .3)); m.setPosition(.094 - i * i * .0035 + q * .002, .005 + i * .023, -.02 + q * .036); fold.push(g.applyMatrix4(m)); } fold.push(paint(new THREE.SphereGeometry(.06, 18, 12).scale(.45, .95, 1.6).translate(.078, .035, .085), light));
   const leg = [paint(new THREE.CylinderGeometry(.008, .0075, .07, 8).translate(0, -.035, 0), C("#c2463c")), paint(new THREE.SphereGeometry(.024, 12, 8).scale(1, 1.2, 1).translate(0, .01, 0), grey)]; for (const a of [-.5, 0, .5, Math.PI]) leg.push(paint(new THREE.CapsuleGeometry(.005, a > 3 ? .022 : .042, 4, 6).rotateX(Math.PI / 2).translate(0, 0, .024).rotateY(a).translate(0, -.071, 0), C("#c2463c")));
   const env = [paint(new THREE.BoxGeometry(.13, .085, .007), C("#fbf6ea")), paint(new THREE.CylinderGeometry(.014, .014, .012, 14).rotateX(Math.PI / 2), C("#c0342a"))]; for (const s of [-1, 1]) env.push(paint(new THREE.BoxGeometry(.078, .0035, .0085).rotateZ(s * .55).translate(s * -.032, .021, 0), C("#c9bfa9")));
-  return { body, bits: merge(bits), tail: merge(tail), inner: merge(inner), outer: merge(outer), fold: merge(fold), leg: merge(leg), env: merge(env) };
+  return { body, face: merge(face), uni: merge(uni), tail: merge(tail), inner: merge(inner), outer: merge(outer), fold: merge(fold), leg: merge(leg), env: merge(env) };
 }
 export function letterMesh(scale = 1) { G ??= build(); const m = new THREE.Mesh(G.env, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, emissive: "#fff3d0", emissiveIntensity: .12 })); m.scale.setScalar(scale); m.castShadow = true; return m; }
 const mirror = g => { const o = g.clone().applyMatrix4(new THREE.Matrix4().makeScale(-1, 1, 1)); const idx = o.index; if (!idx) { for (const k of ["position", "normal", "color"]) { const a = o.attributes[k], t = [0, 0, 0]; for (let i = 0; i < a.count; i += 3) for (let c = 0; c < 3; c++) { t[c] = a.getComponent(i + 1, c); a.setComponent(i + 1, c, a.getComponent(i + 2, c)); a.setComponent(i + 2, c, t[c]); } } } return o; };
+const peckTilt = (k, t) => k < .02 ? 0 : k * (.45 + .33 * Math.sin(t * 11));
+let stoneM, plushM; const stone = () => stoneM ??= new THREE.MeshStandardMaterial({ color: "#aaa79c", roughness: .92, side: THREE.DoubleSide }), plush = () => plushM ??= new THREE.MeshStandardMaterial({ vertexColors: true, color: "#ffd3dc", roughness: 1 });
+// rekviziti za poze: postolje, cvijet, obod šešira, gumbi i cijena
+function accessories(g, rig) {
+  const mt = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...x }), out = [], grp = p => { const q = new THREE.Group(); q.visible = false; p.add(q); out.push(q); return (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; o.userData.acc = 1; q.add(o); return o; }; };
+  let a = grp(g); const st = mt("#8f8c82"); a(new THREE.BoxGeometry(.72, .1, .72), st, 0, -.28); a(new THREE.BoxGeometry(.56, .3, .56), mt("#a3a096"), 0, -.09); a(new THREE.BoxGeometry(.64, .06, .64), st, 0, .09); a(new THREE.BoxGeometry(.3, .11, .01), mt("#c79a45", { metalness: .8, roughness: .35 }), 0, -.08, .285);
+  a = grp(g); a(new THREE.CylinderGeometry(.012, .012, .5, 6), mt("#4f7a3a"), 0, .3, .05, .1); for (let i = 0; i < 6; i++) { const w = i * 1.047; a(new THREE.SphereGeometry(.06, 10, 8).scale(1, .35, 1), mt("#f6f1e4"), Math.cos(w) * .08, .55, .075 + Math.sin(w) * .08); } a(new THREE.SphereGeometry(.045, 10, 8), mt("#e8b23a"), 0, .56, .075);
+  a = grp(g); const felt = mt("#5a3d2b"); a(new THREE.CylinderGeometry(.66, .7, .035, 40).scale(1, 1, 1.12), felt, 0, -.3); a(new THREE.CylinderGeometry(.31, .34, .16, 32).scale(1, 1, 1.35), felt, 0, -.22); a(new THREE.CylinderGeometry(.325, .345, .075, 32, 1, true).scale(1, 1, 1.36), mt("#b8342a", { side: THREE.DoubleSide }), 0, -.22);
+  a = grp(rig); const red = mt("#c9343c"); for (const s of [-1, 1]) { a(new THREE.CylinderGeometry(.026, .026, .01, 18), mt("#17181b", { roughness: .3 }), s * .046, .172, .272, 0, 0, Math.PI / 2); a(new THREE.SphereGeometry(.035, 12, 8).scale(1.3, .8, .5), red, s * .042, .09, .245, .5, 0, s * .35); } a(new THREE.SphereGeometry(.016, 10, 8), red, 0, .088, .255); a(new THREE.BoxGeometry(.1, .065, .005), mt("#fff3c9"), .115, .02, .16, .9, .5, .3); a(new THREE.BoxGeometry(.06, .009, .007), mt("#333"), .1155, .021, .161, .9, .5, .3);
+  return out;
+}
+// Mnogo običnih golubova u nekoliko poziva crtanja: isti dijelovi kao pravi golub, bez kape i torbe.
+export class Commons {
+  constructor(scene, n) {
+    makePigeon(); const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, ...o }), body = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, iridescence: .55, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420], sheen: .3 }), feat = std({ side: THREE.DoubleSide }), bits = std({ roughness: .5 });
+    this.p = [[G.body, body], [G.face, bits], [G.tail, feat], [G.fold, feat], [G.foldL, feat], [G.leg, bits], [G.leg, bits]].map(([g, m]) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = g === G.body || g === G.leg; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }); this.k = new Float32Array(n);
+  }
+  begin() { this.n = 0; }
+  put(i, o, dt, t) { // o: {x, y (tlo), z, yaw, walk, peck, coo}
+    const n = this.n++, w = t + i * .37; this.k[i] = lerp(this.k[i], o.peck ? 1 : 0, damp(12, dt)); const tilt = peckTilt(this.k[i], w), bob = Math.max(0, Math.sin(w * (o.walk ? 13 : 2.4))) * (o.walk ? .025 : .008);
+    cB.compose(cP.set(o.x, o.y + .33 + bob * SIZE, o.z), cQ.setFromEuler(cE.set(tilt, o.yaw + Math.PI, 0)), cS.setScalar(SIZE)); const P = this.p; if (o.coo) P[0].setMatrixAt(n, cM.copy(cB).scale(cS.setScalar(1.1))); else P[0].setMatrixAt(n, cB); P[1].setMatrixAt(n, cB); P[2].setMatrixAt(n, cM.copy(cB).multiply(tailM)); P[3].setMatrixAt(n, cB); P[4].setMatrixAt(n, cB);
+    for (const s of [1, -1]) P[s > 0 ? 5 : 6].setMatrixAt(n, cM.makeRotationX((o.walk ? Math.sin(w * 13 + (s > 0 ? 0 : Math.PI)) * .55 : 0) - tilt).setPosition(s * .036, -.082, -.02).premultiply(cB));
+  }
+  end() { for (const o of this.p) { o.count = this.n; o.visible = this.n > 0; o.instanceMatrix.needsUpdate = true; } }
+}
+const cB = new THREE.Matrix4(), cM = new THREE.Matrix4(), tailM = new THREE.Matrix4().makeTranslation(0, .043, -.23), cP = new THREE.Vector3(), cS = new THREE.Vector3(), cQ = new THREE.Quaternion(), cE = new THREE.Euler(0, 0, 0, "YXZ");
 export const SIZE = 2.1; // golub je dvostruko veći od pravog da ga se vidi
 export function makePigeon({ simple = false, tint = null } = {}) {
   if (!G) { G = build(); G.innerL = mirror(G.inner); G.outerL = mirror(G.outer); G.foldL = mirror(G.fold); }
@@ -60,20 +86,26 @@ export function makePigeon({ simple = false, tint = null } = {}) {
   const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, ...o });
   const mats = { body: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, iridescence: .55, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420], sheen: .3 }), feat: std({ side: THREE.DoubleSide }), bits: std({ roughness: .5 }) }; if (tint) for (const k in mats) mats[k].color.set(tint);
   const g = new THREE.Group(), rig = new THREE.Group(); g.add(rig); rig.scale.setScalar(SIZE); const M = (geo, m, p) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.receiveShadow = !simple; (p || rig).add(o); return o; };
-  const body = M(G.body, mats.body); if (!simple) M(G.bits, mats.bits); else M(G.bits, mats.bits);
+  const body = M(G.body, mats.body); M(G.face, mats.bits); const uni = M(G.uni, mats.bits);
   const tail = new THREE.Group(); tail.position.set(0, .043, -.23); rig.add(tail); const tm = M(G.tail, mats.feat, tail);
   const wings = [1, -1].map(s => { const w = new THREE.Group(), o = new THREE.Group(); w.position.set(s * .07, .062, .055); M(s > 0 ? G.inner : G.innerL, mats.feat, w); o.position.set(s * .285, .004, .01); M(s > 0 ? G.outer : G.outerL, mats.feat, o); w.add(o); rig.add(w); return { s, w, o }; });
   const folds = [G.fold, G.foldL].map(q => M(q, mats.feat)); const legs = [1, -1].map(s => { const l = new THREE.Group(); l.position.set(s * .036, -.082, -.02); M(G.leg, mats.bits, l); rig.add(l); return l; });
   const env = letterMesh(.8); env.position.set(0, .115, .345); rig.add(env); env.visible = false;
-  const S = { ph: 0, amp: 0, fold: 0, brake: 0, bob: 0 };
-  return { group: g, rig, mats, env, setOpacity(a) { for (const k in mats) { mats[k].transparent = a < 1; mats[k].opacity = a; mats[k].depthWrite = a > .5; } env.material.transparent = a < 1; env.material.opacity = a; g.traverse(o => { if (o.isMesh) o.castShadow = a > .5; }); },
+  const S = { ph: 0, amp: 0, fold: 0, brake: 0, bob: 0, pk: 0, act: 0 }; let acc = null;
+  return { group: g, rig, mats, env, uni, setOpacity(a) { for (const k in mats) { mats[k].transparent = a < 1; mats[k].opacity = a; mats[k].depthWrite = a > .5; } env.material.transparent = a < 1; env.material.opacity = a; g.traverse(o => { if (o.isMesh) o.castShadow = a > .5; }); },
     // st: {flap 0..1, glide, dive 0..1, brake 0..1, perched, bank, pitch, walk}
     update(dt, st, t) {
       const flap = st.perched ? 0 : st.flap; S.amp = lerp(S.amp, flap, damp(7, dt)); S.ph += dt * (9 + S.amp * 17 + (st.brake || 0) * 6); S.fold = lerp(S.fold, st.perched ? 1 : 0, damp(st.perched ? 9 : 22, dt)); S.brake = lerp(S.brake, st.brake || 0, damp(8, dt)); const dive = st.dive || 0, f = S.fold > .5;
       folds.forEach(o => o.visible = f); const sn = Math.sin(S.ph), lag = Math.sin(S.ph - .95);
       for (const { s, w, o } of wings) { w.visible = !f; const up = .1 + S.brake * .25 + sn * (.95 * S.amp + .03) + (1 - S.amp) * .08; w.rotation.set(-S.brake * .55 + Math.cos(S.ph) * .22 * S.amp, s * (dive * 1.0 + Math.max(0, sn) * .1 * S.amp), s * up * (1 - dive * .75)); o.rotation.set(0, s * (dive * .95 + .12), s * (lag * .8 * S.amp - .1 + S.brake * .1)); }
       tail.rotation.set(S.brake * -.75 + (st.pitch || 0) * .3, 0, (st.bank || 0) * -.4); tm.scale.set(1 + S.brake * 1.3 + Math.abs(st.bank || 0) * .35, 1, 1);
-      legs.forEach((l, i) => { const land = Math.max(S.fold, S.brake); l.rotation.x = lerp(1.35, 0, land) + (st.walk ? Math.sin(t * 13 + i * Math.PI) * .55 : 0); });
-      S.bob = st.perched ? Math.max(0, Math.sin(t * (st.walk ? 13 : 2.4))) * (st.walk ? .025 : .008) : 0; rig.position.y = S.bob * SIZE - (st.perched ? 0 : sn * -.02 * S.amp); body.scale.set(1, 1, 1); env.visible = !!st.letter;
+      legs.forEach((l, i) => { const land = Math.max(S.fold, S.brake); l.rotation.set(lerp(1.35, 0, land) + (st.walk ? Math.sin(t * 13 + i * Math.PI) * .55 : 0), 0, 0); });
+      S.bob = st.perched ? Math.max(0, Math.sin(t * (st.walk ? 13 : 2.4))) * (st.walk ? .025 : .008) : 0; rig.position.y = S.bob * SIZE - (st.perched ? 0 : sn * -.02 * S.amp); const act = st.perched ? st.act || 0 : 0; S.pk = lerp(S.pk, st.peck ? 1 : 0, damp(12, dt)); const tilt = peckTilt(S.pk, t); rig.rotation.set(tilt, 0, 0); if (tilt) legs.forEach(l => l.rotation.x -= tilt); body.scale.setScalar(1 + (st.coo ? .1 : 0)); env.visible = !!st.letter && !act; uni.visible = !act;
+      if (act !== S.act) { S.act = act; acc ??= accessories(g, rig); acc.forEach((a, i) => a.visible = act === i + 2); g.traverse(o => { if (!o.isMesh || o.userData.acc) return; o.userData.m ??= o.material; o.material = act === 2 ? stone() : act === 5 && o.userData.m === mats.body ? plush() : o.userData.m; }); rig.scale.setScalar(SIZE); }
+      if (act < 2) return; const [L, R] = legs, wing = (i, x, y, z) => { folds[i].visible = false; wings[i].w.visible = true; wings[i].w.rotation.set(x, y, z); wings[i].o.rotation.set(0, wings[i].s * .1, 0); };
+      if (act === 2) { rig.position.y = .4; wing(0, -.3, .5, 1.05); }
+      else if (act === 3) { rig.rotation.set(0, 0, Math.PI); rig.position.y = -.12; const tw = Math.sin(t * .9) > .93 ? Math.sin(t * 40) * .35 : 0; L.rotation.set(-.25 + tw, 0, .2); R.rotation.set(.3 - tw, 0, -.25); wing(0, 0, .25, .12); wing(1, 0, -.35, -.16); }
+      else if (act === 4) { rig.scale.set(SIZE * .95, SIZE * .8, SIZE * .82); rig.position.y = -.14; legs.forEach(l => l.rotation.x = 1.5); }
+      else { rig.rotation.set(-.95, 0, Math.sin(t * .7) * .02); rig.position.y = -.05; L.rotation.set(-.35, .3, .3); R.rotation.set(-.35, -.3, -.3); }
     } };
 }

@@ -42,8 +42,8 @@ export class Person {
   constructor(kind) {
     this.kind = kind; this.group = new THREE.Group(); const m = SkeletonUtils.clone(src[kind]); this.group.add(m); this.B = {}; this.R = {}; this.mq = {}; this.mp = {};
     m.updateMatrixWorld(true); for (const b of ORDER) { const o = m.getObjectByName(b); this.B[b] = o; this.R[b] = o.getWorldPosition(V()); this.mq[b] = Q(); this.mp[b] = V(); }
-    this.legL = this.R.upleg_L.distanceTo(this.R.loleg_L) + this.R.loleg_L.distanceTo(this.R.foot_L); this.ph = Math.random() * 6; this.mv = 0; this.lx = 0; this.lz = 1; this.air = 0; this.kick = 0; this.wq = Q();
-    if (kind !== "ruza") { this.weapon = makeWeapon(kind); m.add(this.weapon); } this.model = m; this.meshes = []; m.traverse(o => o.isMesh && this.meshes.push(o));
+    this.legL = this.R.upleg_L.distanceTo(this.R.loleg_L) + this.R.loleg_L.distanceTo(this.R.foot_L); this.ph = Math.random() * 6; this.mv = 0; this.lx = 0; this.lz = 1; this.air = 0; this.kick = 0; this.wq = Q(); this.fl = 0; this.ft = 0;
+    if (kind !== "ruza") { this.weapon = makeWeapon(kind); m.add(this.weapon); } else { const b = this.bag = new THREE.Group(), r = mat("torba", { color: "#a8323c", roughness: .45 }); b.add(bx(.3, .22, .1, r, 0, -.3, 0), bx(.31, .05, .11, mat("kopca", { color: "#e0b34a", roughness: .3, metalness: .8 }), 0, -.2, 0)); const h = new THREE.Mesh(new THREE.TorusGeometry(.1, .012, 8, 20, Math.PI), r); h.position.y = -.19; b.add(h); b.traverse(o => o.castShadow = true); this.B.hand_L.add(b); } this.model = m; this.meshes = []; m.traverse(o => o.isMesh && this.meshes.push(o));
   }
   set(b, parent, q) { const p = this.B[b].parent.name; if (parent) { this.mp[b].copy(this.R[b]).sub(this.R[parent]).applyQuaternion(this.mq[parent]).add(this.mp[parent]); this.mq[b].copy(q); this.B[b].quaternion.copy(q1.copy(this.mq[parent]).invert()).multiply(q); } }
   limb(a, b, c, par, target, pole, endQ) {
@@ -53,8 +53,20 @@ export class Person {
     const A = Q().setFromUnitVectors(this.R[b].clone().sub(this.R[a]).normalize(), mid.clone().sub(pa).normalize()), Bq = Q().setFromUnitVectors(this.R[c].clone().sub(this.R[b]).normalize(), end.clone().sub(mid).normalize());
     this.set(a, par, A); this.set(b, a, Bq); this.set(c, b, endQ ? endQ(Bq) : Bq);
   }
-  // s: {vx,vz (lokalno prema +Z), air, pitch, dance, reload, aim, wave, sad}
+  fix() { if (!this.group.userData.pos) for (const b of ORDER) if (b !== "hips") this.B[b].position.copy(this.R[b]).sub(this.R[PARENT[b]]); this.group.userData.pos = true; }
+  // pad: 1 = poskliznuo se, 2 = odbačen, 3 = koprca se u mreži
+  tumble(dt, s, t) {
+    if (s.fall > 0 && !this.was) this.ft = 0; this.was = s.fall > 0; this.ft += dt; this.fk = s.fk || this.fk || 1; const net = this.fk === 3, k = this.fl, R = this.R, e = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, "YXZ")), sp = clamp(this.ft / .65, 0, 1), wild = net ? 1 : clamp(1.6 - this.ft, .25, 1);
+    const A = net ? 1.45 * k : this.fk === 2 && sp < 1 ? -7.78 * sp * (2 - sp) : -1.5 * k, F = e(A, 0, net ? Math.sin(t * 9) * .4 * k : Math.sin(t * 5) * .06); this.mp.hips.copy(R.hips); this.mp.hips.y = lerp(R.hips.y, .17, k) + (net ? Math.abs(Math.sin(t * 9)) * .06 : 0) + (this.fk === 1 ? Math.sin(clamp(this.ft / .45, 0, 1) * Math.PI) * .25 : 0); this.B.hips.position.copy(this.mp.hips); this.mq.hips.copy(F); this.B.hips.quaternion.copy(F);
+    const J = (x, y, z) => e(x, y, z).premultiply(F), D = (x, y, z) => V(x, y, z).applyQuaternion(F); this.set("spine", "hips", J(Math.sin(t * 8) * .1 * wild, 0, 0)); this.set("chest", "spine", J(Math.sin(t * 8 + 1) * .16 * wild, 0, 0)); this.set("neck", "chest", J(.2, 0, 0)); this.set("head", "neck", J(.35 + Math.sin(t * 9) * .2 * wild, Math.sin(t * 6) * .4 * wild, 0));
+    for (const [S, x] of [["L", 1], ["R", -1]]) { const w = Math.sin(t * 15 + (x > 0 ? 0 : 2.6)); this.limb("upleg_" + S, "loleg_" + S, "foot_" + S, "hips", D(x * (.17 + .12 * wild), -this.legL * (.72 - .16 * w * wild), .3 * wild + .3 * w * wild).add(this.mp.hips), D(x * .4, 0, 1), () => J(-.4, 0, 0)); this.set("clav_" + S, "chest", Q().copy(this.mq.chest)); const u = Math.sin(t * 13 + x * 1.4); this.limb("uparm_" + S, "loarm_" + S, "hand_" + S, "clav_" + S, D(x * (.42 + .1 * u), .2 + .32 * u * wild, .12 + .22 * wild).add(this.mp.chest), D(x, -.4, -.7)); }
+    if (this.weapon) { this.weapon.visible = true; this.weapon.position.set(-.85 * k, lerp(1.1, .05, k) + Math.sin(sp * Math.PI) * .5, .35); this.weapon.quaternion.copy(e(sp * 6.28, .8, 1.5)); }
+    if (net) { if (!this.net) { const g = new THREE.SphereGeometry(1, 11, 7); this.net = new THREE.Group(); this.net.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: "#c9b07a", wireframe: true })), new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: "#cdb98a", transparent: true, opacity: .1, depthWrite: false }))); this.model.add(this.net); } this.net.position.set(0, .28, .1); this.net.scale.set(.62, .42 + Math.sin(t * 9) * .03, 1.08); }
+    this.fix();
+  }
+  // s: {vx,vz (lokalno prema +Z), air, pitch, dance, reload, aim, wave, sad, fall, fk, slap}
   update(dt, s, t) {
+    this.fl = lerp(this.fl, s.fall > 0 ? 1 : 0, damp(s.fall > 0 ? 13 : 8, dt)); if (this.net) this.net.visible = s.fall > 0 && this.fk === 3; if (s.fall > 0 || this.fl > .04) return this.tumble(dt, s, t); this.was = false; if (this.bag) this.bag.visible = s.slap !== undefined;
     const sp = Math.hypot(s.vx || 0, s.vz || 0), k = damp(10, dt); this.mv = lerp(this.mv, clamp(sp / 5, 0, 1.5), k); if (sp > .3) { this.lx = lerp(this.lx, s.vx / sp, k); this.lz = lerp(this.lz, s.vz / sp, k); } this.air = lerp(this.air, s.air ? 1 : 0, damp(12, dt)); this.kick = Math.max(0, this.kick - dt * 5); this.ph += dt * (2.4 + sp * 1.05) * (sp > .3 ? 1 : 0);
     const run = this.mv, ph = this.ph, dn = s.dance || 0, R = this.R, beat = t * 7, pt = (s.pitch || 0);
     const bob = -.018 - Math.abs(Math.sin(ph)) * .035 * run - (sp < .3 ? Math.sin(t * 1.9) * .004 : 0) - this.air * .05 - (dn ? Math.abs(Math.sin(beat)) * .11 : 0) - (s.sad ? .03 : 0);
@@ -76,9 +88,9 @@ export class Person {
       const hand = d => q => Q().setFromAxisAngle(V(0, 0, 1), d).premultiply(q); this.limb("uparm_R", "loarm_R", "hand_R", "clav_R", gr.add(V(-.03, -.01, -.06)), V(-.75, -1, -.25), hand(.2)); this.limb("uparm_L", "loarm_L", "hand_L", "clav_L", fo.add(V(.035, -.045, -.05)), V(.7, -1, 0), hand(-.3)); w.visible = true;
     } else {
       if (this.weapon) this.weapon.visible = false;
-      for (const [S, x] of [["L", 1], ["R", -1]]) { const up = dn || s.wave && S === "L"; const swing = Math.sin(ph + (x > 0 ? Math.PI : 0)) * .24 * run, a = R["uparm_" + S]; const T = up ? V(a.x * 1.7 + Math.sin(beat + x) * .12, a.y + .42 + Math.sin(beat * (dn ? 1 : .8)) * .1, .12) : V(a.x + x * (this.kind === "ruza" ? .19 : .07), a.y - .5, .06 + swing + (s.sad ? .12 : 0)); this.limb("uparm_" + S, "loarm_" + S, "hand_" + S, "clav_" + S, T, V(x * .6, up ? -.6 : 0, -1)); }
+      for (const [S, x] of [["L", 1], ["R", -1]]) { const up = dn || s.wave && S === "L"; const swing = Math.sin(ph + (x > 0 ? Math.PI : 0)) * .24 * run, a = R["uparm_" + S]; const T = s.slap !== undefined && S === "L" ? V(lerp(.35, -.12, s.slap), a.y + lerp(.5, -.18, s.slap), lerp(-.12, .5, s.slap)) : up ? V(a.x * 1.7 + Math.sin(beat + x) * .12, a.y + .42 + Math.sin(beat * (dn ? 1 : .8)) * .1, .12) : V(a.x + x * (this.kind === "ruza" ? .19 : .07), a.y - .5, .06 + swing + (s.sad ? .12 : 0)); this.limb("uparm_" + S, "loarm_" + S, "hand_" + S, "clav_" + S, T, V(x * .6, up ? -.6 : 0, -1)); }
     }
-    if (!this.group.userData.pos) for (const b of ORDER) if (b !== "hips") { this.B[b].position.copy(this.R[b]).sub(this.R[PARENT[b]]); } this.group.userData.pos = true;
+    this.fix();
   }
   muzzle(o = V()) { return this.weapon.localToWorld(o.copy(this.weapon.userData.tip)); }
 }

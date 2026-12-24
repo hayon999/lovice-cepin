@@ -199,7 +199,7 @@ export function buildWorld({ grass = 9000 } = {}) {
   M.box("kocka", -31, 0, -42, 78, .1, 44, C("#efe6d6"), .3); box(-31, -1, -42, 78, .1, 44, "plocnik");
   { const x = 22, z = 0; // fontana
     M.cyl("plocnik", x, .1, z, 7.4, 7.2, .8, C("#e8dfce"), 40); M.cyl("glatko", x, .9, z, 6.8, 6.8, .02, C("#3f7f93"), 40); M.cyl("glatko", x, .1, z, 1.3, .7, 3.2, C("#e8dfce"), 20); M.cyl("glatko", x, 3.1, z, .8, 2.8, .5, C("#e8dfce"), 28); M.cyl("glatko", x, 3.6, z, .5, .35, 1.6, C("#e8dfce"), 16); M.cyl("glatko", x, 5, z, .4, 1.3, .35, C("#e8dfce"), 20);
-    M.cyl("glatko", x, 3.58, z, 2.6, 2.6, .03, C("#4c95a8"), 28); box(x - 6, 0, z - 6, x + 6, .9, z + 6, "fontana"); box(x - 1.9, .9, z - 1.9, x + 1.9, 3.6, z + 1.9, "fontana"); W.fountain = [x, z]; letterSpots.push({ x, y: 5.4, z, name: "vrh fontane" });
+    M.cyl("glatko", x, 3.58, z, 2.6, 2.6, .03, C("#4c95a8"), 28); for (let q = -6; q <= 6; q++) { const k = Math.sqrt(7.35 ** 2 - q * q); box(x - k, 0, z + q * 1.08 - .54, x + k, .9, z + q * 1.08 + .54, "fontana"); } box(x - 1.9, .9, z - 1.9, x + 1.9, 3.6, z + 1.9, "fontana"); W.fountain = [x, z]; letterSpots.push({ x, y: 5.4, z, name: "vrh fontane" });
     for (let i = 0; i < 8; i++) if (i !== 2) { const a = i * Math.PI / 4; bench(x + Math.cos(a) * 12, z + Math.sin(a) * 12, -a - Math.PI / 2); } }
   { const x = -14, z = -28, s = 4.5, h = 38; // satni toranj, zvonik je otvoren
     M.box("cigla", x - s, .1, z - s, x + s, h, z + s, C("#e0b48c"), 1 / 6.4, { fit: 3.2 }); for (const y of [.1, 12, 24, h - .8]) M.box("glatko", x - s - .35, y, z - s - .35, x + s + .35, y + .8, z + s + .35, C("#f0e6d2"), 1, { bottom: true }); box(x - s, 0, z - s, x + s, h, z + s, "zgrada");

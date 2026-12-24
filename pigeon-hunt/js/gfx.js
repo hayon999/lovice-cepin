@@ -71,8 +71,9 @@ export function setQuality(q, manual = true) {
   const s = [1024, 2048, 3072][qual], r = [55, 75, 90][qual]; sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; const c = sun.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.updateProjectionMatrix(); if (W.grass) W.grass.count = [2500, 8000, 14000][qual] < W.grass.instanceMatrix.count ? [2500, 8000, 14000][qual] : W.grass.instanceMatrix.count; resize();
 }
 export const autoQuality = () => { autoQ = true; };
+let frame = null; export function setFrame(w, h) { frame = w ? [w, h] : null; resize(); } // stalna veličina slike za isječke
 export function resize() {
-  const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
+  const [w, h] = frame || [innerWidth, innerHeight], p = frame ? 1 : Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
 }
 export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add(m); const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: "#77756c" })); g.rotation.x = -Math.PI / 2; g.position.y = -12; s.add(g); const r = pm.fromScene(s, .02, .1, 1000); env?.dispose(); env = r; scene.environment = r.texture; }
 let envKey = "", envAt = 0;

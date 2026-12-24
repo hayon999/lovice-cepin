@@ -14,7 +14,7 @@
   <div id="goal"></div><div id="hint"></div>
   <div id="br"><div id="tools"></div><div id="ammo"></div><div id="energy"><div></div></div></div>
 </div>
-<div id="touch" hidden><div id="stick"><i></i></div><button data-k="fire">Pucaj</button><button data-k="aim">Ciljaj</button><button data-k="jump">Skok</button><button data-k="t1">1</button><button data-k="t2">2</button><button data-k="run">Brže</button></div>
+<div id="touch" hidden><div id="stick"><i></i></div><button data-k="fire">Pucaj</button><button data-k="aim">Ciljaj</button><button data-k="jump">Skok</button><button data-k="t1">1</button><button data-k="t2">2</button><button data-k="run">Brže</button><div id="poses" hidden><button data-p="1">Kip</button><button data-p="2">Mrtav</button><button data-p="3">Šešir</button><button data-p="4">Pliš</button></div></div>
 <div id="menu" class="scr"><div class="col">
   <h1>Pigeon Hunt</h1><p class="lead">Jedan golub nosi poštu. Svi ostali nose puške.</p>
   <label class="f">Tvoje ime<input id="name" maxlength="14" autocomplete="off" placeholder="Igrač"></label>
@@ -32,6 +32,7 @@
 <div id="pause" class="scr" hidden><div class="col"><h2>Pauza</h2><button id="resume" class="big">Nastavi igrati</button>
   <label class="f">Osjetljivost miša<input type="range" id="sens" min="0.2" max="3" step="0.05"></label><label class="f">Glasnoća<input type="range" id="vol" min="0" max="1" step="0.05"></label>
   <label class="f">Grafika<select id="qual"><option value="a">Sama se prilagodi</option><option value="0">Niska</option><option value="1">Srednja</option><option value="2">Visoka</option></select></label><button id="quit" class="ghost">Izađi u izbornik</button></div><div class="help" id="help3"></div></div>
-<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><table id="es"></table><div class="row"><button id="again" class="big">Nova partija</button><button id="tomenu" class="ghost">Izbornik</button></div><p class="note" id="en"></p></div></div>
+<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><div id="clips"><h3>Najbolji trenuci, spremni za dijeljenje</h3><div id="clist"></div></div><table id="es"></table><div class="row"><button id="again" class="big">Još jednom</button><button id="toroom">Natrag u sobu</button><button id="tomenu" class="ghost">Izbornik</button></div><p class="note" id="en"></p></div></div>
+<div id="clip" hidden><canvas id="cv" width="720" height="1280"></canvas><div class="cside"><button id="csave" class="big">Spremi video</button><button id="cshare" hidden>Podijeli</button><button id="cnext">Sljedeći isječak</button><button id="cback" class="ghost">Natrag</button><p class="note" id="cnote"></p></div></div>
 <div id="load" class="scr"><div class="col"><h1>Pigeon Hunt</h1><p class="lead" id="lt">Gradim grad…</p><div class="bar"><i></i></div></div></div>
 <script type="module" src="js/main.js"></script></body></html>
