@@ -225,7 +225,7 @@ function spotAt(id) {
   }
   const c = Gf.camera.position, f = V(0, 0, -1).applyQuaternion(Gf.camera.quaternion), d = Math.max(1.2, ray(c.x, c.y, c.z, f.x, f.y, f.z, 13) - .35), x = c.x + f.x * d, z = c.z + f.z * d, y = c.y + f.y * d + .2 - ray(x, c.y + f.y * d + .2, z, 0, -1, 0, 60);
   if (id === "mreza") { const s = S(), g = (s.carry ? [ruzaSpots[s.ruza]] : s.drop ? [s.drop] : s.zones.filter(q => !s.dud || q === s.letter).map(q => letterSpots[q])).find(g => Math.hypot(g.x - x, g.z - z) < 4.5 && Math.abs(g.y - y) < 2.5); if (g) return { x: g.x, y: g.y, z: g.z, best: 1 }; }
-  if (id === "trampolin" && Math.abs(y - G.P[me].y) > .7) return null; if (id === "trampolin" && G.goals().some(l => Math.hypot(l.x - x, l.z - z) < K.TRAMP_GAP && Math.abs(l.y - y) < 3)) return null; return y < -.5 ? null : { x, y, z };
+  if (id === "trampolin" && Math.abs(y - G.P[me].y) > .7) return null; if (id === "trampolin" && Sim.goals(S()).some(l => Math.hypot(l.x - x, l.z - z) < K.TRAMP_GAP && Math.abs(l.y - y) < 3)) return null; return y < -.5 ? null : { x, y, z };
 }
 let netRing = null;
 function netGuide(s, p) {

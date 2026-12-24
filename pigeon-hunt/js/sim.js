@@ -341,7 +341,7 @@ export class Game {
   tangle(b, s, g) { const S = this.S; S.reveal = Math.max(S.reveal, S.t + s + .5); this.emit({ k: "mreza", x: b.x, y: b.y, z: b.z, s, w: g.k, id: g.o }); S.net = S.t + s; if (this.br[this.pid]) b.stun = s; }
   // bomba ne ubija: odbaci goluba, prekine glumu i otkrije ga, pa ga lovci moraju pogoditi sami
   blast(b, g) { const S = this.S; S.reveal = Math.max(S.reveal, S.t + 2.5); S.noact = S.t + 2; const yaw = Math.atan2(-(b.x - g.x), -(b.z - g.z)); if (this.br[this.pid]) { toss(b, yaw); this.br[this.pid].rest = null; b.scare = S.t; } this.emit({ k: "odbacen", id: g.o, x: b.x, y: b.y, z: b.z, yaw: r1(yaw) }); }
-  goals() { const S = this.S; return S.zones.map(z => W.letterSpots[z]).concat(S.drop ? [S.drop] : [], roses(S)); }
+  goals() { return goals(this.S); }
   // Rocco: uže ga povuče na krov; tko nacilja zid, zalijepi se za njega i sklizne
   rope(id, a) {
     const S = this.S, p = this.P[id], me = S.players[id], no = () => { me.cd.klip = S.t + 1; this.emit({ k: "klip", w: "nista", id }); }; if (p.launch || p.fall || p.mob > 0) return no(); const d = Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z); if (!(d > 2.5 && d < ROPE_R + 8)) return no();
@@ -432,6 +432,7 @@ export function toss(p, yaw) { flush(p); p.yaw = yaw; p.vy = 11; p.sp = 17; p.li
 export const humans = S => Object.values(S.players).filter(p => p.role !== "golub" && !p.bot).length, holdT = S => HOLD_HUM[humans(S)] || HOLD_T;
 export const isSafe = S => S.t < S.safe || !!S.lim;
 // gdje stoje Ruže (uz „Two Roses” dvije, a nitko ne zna koja je prava)
+export const goals = S => S.zones.map(z => W.letterSpots[z]).concat(S.drop ? [S.drop] : [], roses(S));
 export const roses = S => { const r = W.ruzaSpots[S.ruza], T = S.two; return !T ? [r] : T.off ? [T] : [r, T]; };
 // kruh kojemu bi golub na ovom mjestu trebao potrčati: iz događaja ili Bettyn
 export const crumb = (S, p) => { const f = p.y - BR; return S.loaf && S.t < S.loaf.u && Math.abs(S.loaf.y - f) < 1.5 && Math.hypot(S.loaf.x - p.x, S.loaf.z - p.z) < LOAF_R + 1 ? S.loaf : S.bread && S.t < S.bread.u ? S.bread : null; };
