@@ -36,3 +36,21 @@ export class EndScene {
   }
   dispose() { this.cam.clearViewOffset(); this.sc.remove(this.g); }
 }
+// Lobby: svi igrači stoje na trgu, a prazna mjesta drže botovi
+export class LobbyScene {
+  constructor(scene, cam, box) { this.sc = scene; this.cam = cam; this.box = box; this.g = new THREE.Group(); scene.add(this.g); this.m = new Map(); this.t = 0; const mt = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); this.crate = new THREE.Group(); for (const [w, h, y, c] of [[.86, .8, .4, "#a3743f"], [.92, .09, .06, "#7a5229"], [.92, .09, .76, "#7a5229"]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mt(c)); o.position.y = y; o.castShadow = o.receiveShadow = true; this.crate.add(o); } this.g.add(this.crate); }
+  // list: { id, name, sub, role, bot, me, any }
+  set(list) {
+    const live = new Set(), n = list.length; list.forEach((p, i) => { live.add(p.id); let o = this.m.get(p.id); if (o && o.role !== p.role) { this.drop(p.id, o); o = null; } const x = X + (i - (n - 1) / 2) * 1.5;
+      if (!o) { const f = p.role === "golub" ? makePigeon() : new Person(p.role), el = document.createElement("div"); o = { f, el, role: p.role, x, at: this.t }; this.g.add(f.group); this.box.append(el); this.m.set(p.id, o); f.group.position.set(x, .1, Z + 13); puff(x, 1, Z + 13, 16, { c: "#f3ead6", v: 2.4, l: .5, s: .35, a: .7 }); }
+      o.to = x; o.el.className = p.me ? "me" : p.bot ? "bot" : ""; o.el.innerHTML = "<b></b><span></span>"; o.el.firstChild.textContent = p.name; o.el.lastChild.textContent = p.sub; });
+    for (const [id, o] of this.m) if (!live.has(id)) this.drop(id, o); this.n = n;
+  }
+  drop(id, o) { this.g.remove(o.f.group); o.el.remove(); this.m.delete(id); }
+  update(dt) {
+    const T = this.t += dt, c = this.cam, wide = innerWidth >= 900 && c.aspect > 1.2, a = .12 + Math.sin(T * .25) * .07, R = Math.max(9, 3.4 + this.n * 1.5) * (wide ? Math.max(1, 1.78 / c.aspect) : 1), L = new THREE.Vector3(X, 1.35, Z + 13); c.position.set(L.x + Math.sin(a) * R, 1.9, L.z + Math.cos(a) * R); c.lookAt(L); c.fov = 40; c.setViewOffset(c.aspect, 1, wide ? -.23 * c.aspect : 0, 0, c.aspect, 1); c.updateMatrixWorld();
+    for (const o of this.m.values()) { const p = o.f.group.position; o.x += (o.to - o.x) * (1 - Math.exp(-8 * dt)); p.x = o.x; const fresh = T - o.at < 1.6 ? 1 : 0; let top = 2.1; if (o.role === "golub") { this.crate.position.set(o.x, .1, Z + 13); o.f.group.scale.setScalar(1.35); p.y = .9 + .5 + (fresh ? Math.abs(Math.sin(T * 9)) * .12 : 0); o.f.group.rotation.y = Math.sin(T * .7) * .5; o.f.update(dt, { flap: 0, perched: 1, letter: 1, coo: T % 4 < .6 ? 1 : 0 }, T); top = 2.72; } else { o.f.group.rotation.y = (X - o.x) * .05; o.f.update(dt, { dance: fresh, vx: 0, vz: 0 }, T + o.to); }
+      const v = new THREE.Vector3(o.x, top, Z + 13).project(c); o.el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }
+  }
+  dispose() { this.cam.clearViewOffset(); this.sc.remove(this.g); this.box.innerHTML = ""; }
+}
