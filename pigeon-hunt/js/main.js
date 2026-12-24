@@ -136,11 +136,11 @@ function pickWheel(i) { const n = K.POSES.length; if (i < n) { if (wheelOk(i)) p
 function drawWheel() {
   const n = K.POSES.length, p = G.P[me], c = Math.floor(S().coin), i = wheel.i, q = K.PRANKS[i - n]; let t = `<b>${c} coina</b><span>Odaberi pozu ili podvalu</span>`;
   if (q) t = `<b>${q.name}</b><span>${wheelOk(i) ? q.desc : SKUPO + Math.ceil(q.cost - S().coin) + " coina."}</span>`; else if (i >= 0) t = `<b>${K.POSES[i]}</b><span>${wheelOk(i) ? "Ukoči se u ovoj pozi." : "Prvo sleti na tlo ili krov."}</span>`;
-  const h = [...K.POSES, ...K.PRANKS.map(q => q.name)].map((s, k) => { const a = (k - 1.5) / WN * 6.2832; return `<div data-i="${k}" class="${k >= n ? "pod " : ""}${k === i ? "sel " : ""}${wheelOk(k) ? "" : "no "}${p.act === k + 2 && k < n ? "now" : ""}" style="left:${50 + Math.sin(a) * 37}%;top:${50 - Math.cos(a) * 37}%">${s}${k >= n ? `<small>${K.PRANKS[k - n].cost}</small>` : ""}</div>`; }).join("") + `<p>${t}</p>`; if (h !== wheel.h) $("#wheel>div").innerHTML = wheel.h = h;
+  const h = [...K.POSES, ...K.PRANKS.map(q => q.name)].map((s, k) => { const a = (k - 2) / WN * 6.2832; return `<div data-i="${k}" class="${k >= n ? "pod " : ""}${k === i ? "sel " : ""}${wheelOk(k) ? "" : "no "}${p.act === k + 2 && k < n ? "now" : ""}" style="left:${50 + Math.sin(a) * 37}%;top:${50 - Math.cos(a) * 37}%">${s}${k >= n ? `<small>${K.PRANKS[k - n].cost}</small>` : ""}</div>`; }).join("") + `<p>${t}</p>`; if (h !== wheel.h) $("#wheel>div").innerHTML = wheel.h = h;
 }
 function updWheel(on) {
   if (!wheel.on) { if (on && !TOUCH && press.KeyQ) openWheel(); return; } if (!on) return closeWheel();
-  if (!TOUCH) { wheel.i = Math.hypot(wheel.x, wheel.y) < 28 ? -1 : (Math.round(Math.atan2(wheel.x, -wheel.y) / 6.2832 * WN + 1.5) % WN + WN) % WN; if (!key.KeyQ) { if (wheel.i >= 0) pickWheel(wheel.i); return closeWheel(); } } drawWheel();
+  if (!TOUCH) { wheel.i = Math.hypot(wheel.x, wheel.y) < 28 ? -1 : (Math.round(Math.atan2(wheel.x, -wheel.y) / 6.2832 * WN + 2) % WN + WN) % WN; if (!key.KeyQ) { if (wheel.i >= 0) pickWheel(wheel.i); return closeWheel(); } } drawWheel();
 }
 function updBird(dt) {
   const s = S(), p = G.P[me], on = playing() && locked(); L.poop = Math.max(0, L.poop - dt); updWheel(on); if (on) { const t = (key.KeyA ? 1 : 0) - (key.KeyD ? 1 : 0) - tch.r; if (t) look.yaw = wrap(look.yaw + t * 1.7 * dt); }
