@@ -4,8 +4,9 @@ import { GLTFLoader } from "../vendor/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "../vendor/addons/utils/SkeletonUtils.js";
 import { clamp, damp, lerp, wrap } from "./config.js";
 import { fabric, dotTex } from "./textures.js";
+import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
+const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, src = {};
 export async function loadHunters(onStep) {
   const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); let n = 0;
@@ -35,6 +36,13 @@ export class Person {
     const A = Q().setFromUnitVectors(this.R[b].clone().sub(this.R[a]).normalize(), mid.clone().sub(pa).normalize()), Bq = Q().setFromUnitVectors(this.R[c].clone().sub(this.R[b]).normalize(), end.clone().sub(mid).normalize());
     this.set(a, par, A); this.set(b, a, Bq); this.set(c, b, endQ ? endQ(Bq) : Bq);
   }
+  flinch() { this.fz = 1; }
+  // Zorin laso i mreža koja joj padne na glavu
+  lasso(dt) {
+    const L = this.las; if (!L) { if (this.lg) this.lg.visible = this.ln.visible = false; return; } if (!this.lg) { const m = mat("laso", { color: "#d9b25a", roughness: .9 }), n = new THREE.MeshBasicMaterial({ color: "#d9c08a", wireframe: true }); this.lg = new THREE.Group(); const r = new THREE.Mesh(new THREE.TorusGeometry(.42, .012, 6, 40).rotateX(Math.PI / 2), m), d = new THREE.Mesh(new THREE.CircleGeometry(.41, 18, 0, 6.283).rotateX(-Math.PI / 2), n), h = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, 1, 6).translate(0, .5, 0), m); this.lg.add(r, d); this.lr = h; this.ln = new THREE.Mesh(new THREE.CylinderGeometry(.2, .46, 1.5, 16, 9, true), n); this.model.add(this.lg, this.ln); this.lg.add(h); this.lg.traverse(o => o.castShadow = true); }
+    const h = this.mp.hand_R; this.lg.visible = L.k > .02 && L.net < .01; this.ln.visible = L.net > .02; if (this.lg.visible) { this.lg.position.set(h.x + Math.sin(L.a) * .3 * (1 - L.y), h.y + .3 + L.y, h.z + Math.cos(L.a) * .3 * (1 - L.y)); this.lg.rotation.set(Math.cos(L.a) * .22, 0, -Math.sin(L.a) * .22); this.lg.scale.setScalar(L.k); v1.copy(h).sub(this.lg.position); this.lr.scale.set(1, v1.length() / L.k, 1); this.lr.quaternion.copy(this.lg.quaternion).invert().multiply(Q().setFromUnitVectors(UP, v1.normalize())); this.lr.visible = L.y < .5; }
+    if (this.ln.visible) { this.ln.position.set(this.mp.hips.x, this.mp.hips.y + .12, this.mp.hips.z + .03); this.ln.rotation.z = Math.sin(this.ct * 21) * .06; this.ln.scale.set(1, .9 + Math.sin(this.ct * 17) * .03, 1); }
+  }
   // dlan točno na zadanu točku: ručni zglob je iza dlana, pa se cilj popravlja u nekoliko koraka
   arm(S, g, pole, roll) {
     const sg = S === "L" ? 1 : -1, off = V(sg * -.013, -.066, .06), T = g.clone(), W = V(), hand = q => Q().setFromAxisAngle(v4.set(0, -.74, .67).applyQuaternion(q), roll).multiply(q); this.set("clav_" + S, "chest", Q().copy(this.mq.chest));
@@ -55,31 +63,25 @@ export class Person {
   // s: {vx,vz (lokalno prema +Z), air, pitch, dance, reload, aim, wave, sad, fall, fk, slap}
   update(dt, s, t) {
     this.fl = lerp(this.fl, s.fall > 0 ? 1 : 0, damp(s.fall > 0 ? 13 : 8, dt)); if (this.net) this.net.visible = s.fall > 0 && this.fk === 3; if (s.fall > 0 || this.fl > .04) return this.tumble(dt, s, t); this.was = false; if (this.bag) this.bag.visible = s.slap !== undefined;
-    const sp = Math.hypot(s.vx || 0, s.vz || 0), k = damp(10, dt); this.mv = lerp(this.mv, clamp(sp / 5, 0, 1.5), k); if (sp > .3) { this.lx = lerp(this.lx, s.vx / sp, k); this.lz = lerp(this.lz, s.vz / sp, k); } this.air = lerp(this.air, s.air ? 1 : 0, damp(12, dt)); this.kick = Math.max(0, this.kick - dt * (this.kind === "tehnicar" ? 8 : 4)); if (this.fm) { this.fx -= dt; this.fm.visible = this.fx > 0; } this.ph += dt * (2.4 + sp * 1.05) * (sp > .3 ? 1 : 0);
-    const run = this.mv, ph = this.ph, dn = s.dance || 0, R = this.R, beat = t * 7, pt = (s.pitch || 0);
-    const bob = -.018 - Math.abs(Math.sin(ph)) * .035 * run - (sp < .3 ? Math.sin(t * 1.9) * .004 : 0) - this.air * .05 - (dn ? Math.abs(Math.sin(beat)) * .11 : 0) - (s.sad ? .03 : 0);
-    this.mp.hips.copy(R.hips); this.mp.hips.y += bob - run * .03; this.mp.hips.x += dn * Math.sin(beat * .5) * .12; this.B.hips.position.copy(this.mp.hips);
-    const lean = clamp(this.lz, -1, 1) * run * .09; const e = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, "YXZ"));
-    this.mq.hips.copy(e(lean, Math.sin(ph) * .08 * run + dn * Math.sin(beat * .5) * .4, dn * Math.sin(beat) * .1)); this.B.hips.quaternion.copy(this.mq.hips);
-    const armed = this.weapon && !dn && !s.sad, tw = armed ? -.5 : 0, slump = s.sad ? .3 : 0;
-    this.set("spine", "hips", e(lean * 1.3 - pt * .22 + slump, tw * .35 - Math.sin(ph) * .05 * run, dn * Math.sin(beat + 1) * .12)); this.set("chest", "spine", e(lean * 1.5 - pt * .42 + slump * 1.6, tw * .8, dn * Math.sin(beat + 1.6) * .16)); this.set("neck", "chest", e(lean * .8 - pt * .6 + slump * 1.7, tw * .35, 0)); this.set("head", "neck", e(-pt * .85 + (s.sad ? .75 + Math.sin(t * 2) * .03 : 0) + dn * Math.sin(beat * 2) * .12, (s.sad ? Math.sin(t * 1.4) * .2 : 0) + (this.kind === "ruza" ? Math.sin(t * .7) * .3 : 0), armed ? .07 + (1 - (this.low ?? 1)) * (this.weapon.userData.pistol ? 0 : .16) : 0));
-    // noge
-    for (const [S, sg] of [["L", 0], ["R", Math.PI]]) {
-      const c = Math.cos(ph + sg), sn = Math.sin(ph + sg), str = .34 * run * (this.legL / .85), lift = Math.max(0, -sn) * .19 * run, f = R["foot_" + S]; const T = V(f.x * (1 + dn * .5) + this.lx * c * str, f.y + lift + this.air * (sg ? .22 : .1) + (dn ? Math.max(0, Math.sin(beat + sg)) * .16 : 0), f.z + this.lz * c * str + this.air * (sg ? .12 : -.18) + this.mp.hips.z * 0);
-      const pitch = run * (sn < 0 ? .55 * -sn * Math.sign(this.lz + .01) : -.12 * c) + this.air * .4; this.limb("upleg_" + S, "loleg_" + S, "foot_" + S, "hips", T, V(f.x * .8, 0, 1), () => e(pitch, f.x > 0 ? .06 : -.06, 0));
-    }
-    this.set("clav_L", "chest", e(this.mq.chest ? 0 : 0, 0, 0).premultiply(this.mq.chest)); this.set("clav_R", "chest", Q().copy(this.mq.chest));
-    if (armed) {
+    this.kick = Math.max(0, this.kick - dt * (this.kind === "tehnicar" ? 8 : 4)); if (this.fm) { this.fx -= dt; this.fm.visible = this.fx > 0; } this.fz = Math.max(0, (this.fz || 0) - dt * 2.6);
+    // koji je pokret na redu; kad se promijeni, stari se kratko prelije u novi
+    const mode = s.slap !== undefined ? "slap" : s.sad ? "sad" : s.mob ? "mob" : s.dance ? "dance" : s.wave ? "wave" : "go", P = this.P ??= new Float32Array(PN), O = this.O ??= new Float32Array(PN), F = this.F ??= new Float32Array(PN); if (mode !== this.mode) { if (mode === "dance") { this.ct = 0; this.cn = -1; } this.las = null; if (this.mode) { F.set(O); this.bt = 0; } else this.bt = 1; this.mode = mode; }
+    Mv.locomotion(P, this, s, dt, t); if (mode === "slap") Mv.slap(P, this, s); else if (mode === "sad") Mv.sadness(P, this, s, dt, t); else if (mode === "mob") Mv.mobbed(P, this, s, dt, t); else if (mode === "dance") Mv.celebrate(P, this, s, dt, t); else if (mode === "wave") Mv.wave(P, this, s, dt, t); this.bt = Math.min(1, this.bt + dt / .2); { const b = this.bt * this.bt * (3 - 2 * this.bt); for (let i = 0; i < PN; i++) O[i] = b < 1 ? lerp(F[i], P[i], b) : P[i]; }
+    const R = this.R, I = Mv.I, pt = (mode === "go" ? s.pitch || 0 : 0), g = (O[I.gL] + O[I.gR]) / 2, e = (i, x = 0, y = 0, z = 0) => Q().setFromEuler(new THREE.Euler(O[i] + x, O[i + 1] + y, O[i + 2] + z, "YXZ")), tw = this.weapon ? -.5 * O[I.gL] : 0, fz = this.fz * this.fz, am = 1 - (this.low ?? 1);
+    this.mp.hips.copy(R.hips); this.mp.hips.x += O[0]; this.mp.hips.y += O[1] - fz * .05; this.mp.hips.z += O[2]; this.B.hips.position.copy(this.mp.hips); this.mq.hips.copy(e(I.h)); this.B.hips.quaternion.copy(this.mq.hips);
+    this.set("spine", "hips", e(I.sp, -pt * .22 + O[I.h] - fz * .1, tw * .35 + O[I.h + 1] * .5, O[I.h + 2] * .5)); this.set("chest", "spine", e(I.ch, -pt * .42 + O[I.h] + O[I.sp] - fz * .22, tw * .8 + O[I.sp + 1] * .8, O[I.sp + 2] + O[I.h + 2] * .3)); this.set("neck", "chest", e(I.nk, -pt * .6 + (O[I.ch] + O[I.sp]) * .5 - fz * .1, tw * .35 + O[I.ch + 1] * .4, O[I.ch + 2] * .5)); this.set("head", "neck", e(I.hd, -pt * .85 + O[I.nk] + O[I.ch] * .3 + fz * .2, fz * .3 + (this.kind === "ruza" && mode === "go" ? Math.sin(t * .7) * .3 : 0), g * (.07 + am * (this.weapon?.userData.pistol ? 0 : .16))));
+    for (const [S, i] of [["L", I.fL], ["R", I.fR]]) this.limb("upleg_" + S, "loleg_" + S, "foot_" + S, "hips", V(O[i], O[i + 1], O[i + 2]), V(R["foot_" + S].x * .8, 0, 1).applyQuaternion(this.mq.hips), () => Q().setFromEuler(new THREE.Euler(O[i + 3], O[i + 4], 0, "YXZ")));
+    const C = (x, y, z) => V(x, y, z).applyQuaternion(this.mq.chest).add(this.mp.chest), hy = R.uparm_R.y - R.chest.y, free = (S, i) => [C(O[i], hy + O[i + 1], O[i + 2]), V(O[i + 3], O[i + 4], O[i + 5]).applyQuaternion(this.mq.chest)];
+    let gr = null, fo = null, pist = false; if (this.weapon) {
       // kundak sjedi u jamici ramena, a šake se namještaju na hvatišta; kad ruka ne doseže, pomiče se puška
-      const w = this.weapon, u = w.userData, pist = u.pistol, ga = this.ga.update(dt, clamp(s.reload || 0, 0, 1)), rl = ga.env, kk = this.kick * this.kick, big = pist ? .8 : this.kind === "zamkar" ? 1.5 : 1.15; this.low = lerp(this.low ?? 1, s.aim || this.kick > 0 ? 0 : 1, damp(s.aim ? 14 : 7, dt)); const lo = this.low * (1 - rl), sway = Math.sin(ph) * run * lo;
-      if (pist) this.wq.setFromEuler(new THREE.Euler(-pt * (1 - rl * .6) + lo * (.45 + run * .15) - kk * .2 * big - rl * .3, lo * .35 + rl * .4, -rl * .3 + sway * .06, "YXZ")); else this.wq.setFromEuler(new THREE.Euler(-pt * (1 - rl * .6) + lo * (.36 - run * .05) - kk * .2 * big + rl * (this.kind === "zamkar" ? .12 : -.05), lo * (.68 + run * .1) + rl * .3 + sway * .05, rl * -.3 - lo * .15, "YXZ"));
-      const C = (x, y, z) => V(x, y, z).applyQuaternion(this.mq.chest).add(this.mp.chest), hy = R.uparm_R.y - R.chest.y, piv = u.pistol ? u.grip : V(0, u.grip.y * .4, u.butt); w.position.copy(pist ? C(-.13, hy - .05 - lo * .2 + rl * .02, .42 - lo * .08 - rl * .08) : C(R.uparm_R.x + .055 + lo * .01, hy + .045 - lo * .15 - rl * .05, .085 + lo * .03)).sub(v4.copy(piv).applyQuaternion(this.wq)); w.position.add(v4.set(0, 0, -kk * .06 * big).applyQuaternion(this.wq)); w.position.y += Math.abs(sway) * .015; w.quaternion.copy(this.wq);
-      const gp = (l, o) => l.clone().add(o).applyQuaternion(this.wq).add(w.position), gr = gp(u.grip, ga.R), fo = gp(u.hold, ga.L).addScaledVector(v4.set(0, 0, 1).applyQuaternion(this.wq), pist ? 0 : -.1 * Math.max(0, pt)); // kad cilja visoko, lijeva šaka klizne bliže
-      this.arm("R", gr, V(-.62, -1, -.35), pist ? .9 : .55); this.arm("L", fo, pist ? V(.8, -.7, -.1) : V(.55, -1, .1), pist ? -.6 : -.95); w.visible = true;
-    } else {
-      if (this.weapon) this.weapon.visible = false;
-      for (const [S, x] of [["L", 1], ["R", -1]]) { const up = dn || s.wave && S === "L"; const swing = Math.sin(ph + (x > 0 ? Math.PI : 0)) * .24 * run, a = R["uparm_" + S]; const T = s.slap !== undefined && S === "L" ? V(lerp(.35, -.12, s.slap), a.y + lerp(.5, -.18, s.slap), lerp(-.12, .5, s.slap)) : up ? V(a.x * 1.7 + Math.sin(beat + x) * .12, a.y + .42 + Math.sin(beat * (dn ? 1 : .8)) * .1, .12) : V(a.x + x * (this.kind === "ruza" ? .19 : .07), a.y - .5, .06 + swing + (s.sad ? .12 : 0)); this.limb("uparm_" + S, "loarm_" + S, "hand_" + S, "clav_" + S, T, V(x * .6, up ? -.6 : 0, -1)); }
+      const w = this.weapon, u = w.userData, run = clamp(this.m.v / 5, 0, 1.5), ph = this.m.u * 6.283, ga = this.ga.update(dt, clamp(s.reload || 0, 0, 1)), rl = ga.env, kk = this.kick * this.kick; pist = u.pistol; const big = pist ? .8 : this.kind === "zamkar" ? 1.5 : 1.15; this.low = lerp(this.low ?? 1, s.aim || this.kick > 0 ? 0 : 1, damp(s.aim ? 14 : 7, dt)); const lo = this.low * (1 - rl), sway = Math.sin(ph) * run * lo;
+      if (pist) this.wq.setFromEuler(new THREE.Euler(-pt * (1 - rl * .6) + lo * (.45 + run * .15) - kk * .2 * big - rl * .3, lo * .35 + rl * .4, -rl * .3 + sway * .06, "YXZ")); else this.wq.setFromEuler(new THREE.Euler(-pt * (1 - rl * .6) + lo * (.36 - run * .05) - kk * .2 * big + rl * (this.kind === "zamkar" ? .12 : -.05) - fz * .3, lo * (.68 + run * .1) + rl * .3 + sway * .07, rl * -.3 - lo * .15, "YXZ"));
+      const piv = pist ? u.grip : V(0, u.grip.y * .4, u.butt); w.position.copy(pist ? C(-.13, hy - .05 - lo * .2 + rl * .02, .42 - lo * .08 - rl * .08) : C(R.uparm_R.x + .055 + lo * .01, hy + .045 - lo * .15 - rl * .05, .085 + lo * .03)).sub(v4.copy(piv).applyQuaternion(this.wq)); w.position.add(v4.set(0, 0, -kk * .06 * big).applyQuaternion(this.wq)); w.position.y += Math.abs(sway) * .02;
+      const wf = O[I.wf]; if (wf > 0) { w.position.lerp(C(O[I.w], hy + O[I.w + 1], O[I.w + 2]), wf); this.wq.slerp(Q().setFromEuler(new THREE.Euler(O[I.w + 3], O[I.w + 4], O[I.w + 5], "YXZ")).premultiply(this.mq.chest), wf); } w.quaternion.copy(this.wq); w.visible = true;
+      const gp = (l, o) => l.clone().add(o).applyQuaternion(this.wq).add(w.position); gr = gp(u.grip, ga.R); fo = gp(u.hold, ga.L).addScaledVector(v4.set(0, 0, 1).applyQuaternion(this.wq), pist ? 0 : -.1 * Math.max(0, pt)); // kad cilja visoko, lijeva šaka klizne bliže
     }
+    for (const [S, i, G, tp, pole, roll] of [["R", I.aR, O[I.gR], gr, V(-.62, -1, -.35), pist ? .9 : .55], ["L", I.aL, O[I.gL], fo, pist ? V(.8, -.7, -.1) : V(.55, -1, .1), pist ? -.6 : -.95]]) { if (G > .99) { this.arm(S, tp, pole, roll); continue; } const [T, q] = free(S, i); if (G > .01) { T.lerp(tp, G); q.lerp(pole, G); } this.arm(S, T, q, roll * G); }
+    this.lasso(dt);
     this.fix();
   }
   muzzle(o = V()) { return this.weapon.localToWorld(o.copy(this.weapon.userData.tip)); }
