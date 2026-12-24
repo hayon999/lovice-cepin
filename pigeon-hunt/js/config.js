@@ -9,10 +9,13 @@ export const HIT_SAFE = 5.5;        // neranjivost nakon pogotka (s)
 export const STARVE = 20;           // toliko sekundi nakon gladi golub gubi život, i tako redom
 export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba, a vjetar ga gura dolje
 export const ALARM_R = 25, ALARM_T = 18, ALARM_GAP = 2.5; // nakon uzetog pisma: krug, trajanje i razmak bljeskova dok golub ne glumi
+export const CHASE_EASE = .4;     // botovi su u potjeri oštriji (manje = opasnije)
 export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih toliko sekundi
 export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
-export const BOT_AIM = { 1: .3, 2: .42, 3: 1.5, 4: 1.9 }; // rasipanje botova po broju lovaca, više je lakše za goluba
-export const botEase = need => 1 + (need - 3) * .45;    // više pisama, sporiji i neprecizniji botovi
+export const BOT_AIM = { 1: .3, 2: .42, 3: 1.7, 4: 2.1 }; // rasipanje botova po broju lovaca, više je lakše za goluba
+export const botEase = need => 1 + (need - 3) * .9;    // više pisama, sporiji i neprecizniji botovi
+export const HOLD_R = 12, HOLD_T = 5; // u potjeri golub mora ovoliko blizu Ruže izdržati toliko sekundi
+export const CLOSE_M = 1.8;       // metak koji prođe ovoliko blizu (m) je „Close call!”
 export const COO = 12;              // svakih toliko sekundi glumac mora zagukati
 export const BOLD_R = 6;            // gluma ovako blizu lovca puni snagu i skill
 // golub zarađuje coine dok glumi, a lovac ga gleda i ne puca: coina u sekundi po lovcu

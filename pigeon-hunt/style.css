@@ -29,3 +29,4 @@ body.tch #map{width:120px;height:120px;left:18px;top:56px;bottom:auto}body.tch #
 
 #clock{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#clock.hot{color:#ff8a6a;font-size:58px;animation:puls .5s infinite alternate}@keyframes puls{to{transform:scale(1.12)}}
 #seen{inset:0;opacity:0;box-shadow:inset 0 0 0 7px #ff8a5a;display:grid;place-items:start center;padding-top:27vh;font:800 34px "Barlow Condensed",sans-serif;color:#ffb394}
+#speed{inset:-6%;opacity:0;background:repeating-conic-gradient(from 3deg at 50% 46%,rgba(255,255,255,.5) 0 .35deg,transparent .5deg 5deg,rgba(255,255,255,.28) 5.1deg 5.3deg,transparent 5.5deg 11deg);-webkit-mask:radial-gradient(closest-side,transparent 66%,#000 118%);mask:radial-gradient(closest-side,transparent 66%,#000 118%)}
