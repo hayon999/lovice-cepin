@@ -95,7 +95,7 @@ export function makePigeon({ simple = false, tint = null } = {}) {
   const folds = [G.fold, G.foldL].map(q => M(q, mats.feat)); const legs = [1, -1].map(s => { const l = new THREE.Group(); l.position.set(s * .036, -.082, -.02); M(G.leg, mats.bits, l); rig.add(l); return l; });
   const env = letterMesh(.8); env.position.set(0, .115, .345); rig.add(env); env.visible = false;
   const S = { ph: 0, amp: 0, fold: 0, brake: 0, bob: 0, pk: 0, act: 0 }; let acc = null;
-  return { group: g, rig, mats, env, uni, setOpacity(a) { for (const k in mats) { mats[k].transparent = a < 1; mats[k].opacity = a; mats[k].depthWrite = a > .5; } env.material.transparent = a < 1; env.material.opacity = a; g.traverse(o => { if (o.isMesh) o.castShadow = a > .5; }); },
+  const white = new THREE.Color("#e6fbff"); let gl = 0; return { group: g, rig, mats, env, uni, glow(a) { if (Math.abs(a - gl) < .01) return; gl = a; for (const k in mats) { mats[k].emissive.copy(white); mats[k].emissiveIntensity = a; } }, setOpacity(a) { for (const k in mats) { mats[k].transparent = a < 1; mats[k].opacity = a; mats[k].depthWrite = a > .5; } env.material.transparent = a < 1; env.material.opacity = a; g.traverse(o => { if (o.isMesh) o.castShadow = a > .5; }); },
     // st: {flap 0..1, glide, dive 0..1, brake 0..1, perched, bank, pitch, walk}
     update(dt, st, t) {
       const flap = st.perched ? 0 : st.flap; S.amp = lerp(S.amp, flap, damp(7, dt)); S.ph += dt * (9 + S.amp * 17 + (st.brake || 0) * 6); S.fold = lerp(S.fold, st.perched ? 1 : 0, damp(st.perched ? 9 : 22, dt)); S.brake = lerp(S.brake, st.brake || 0, damp(8, dt)); const dive = st.dive || 0, f = S.fold > .5;

@@ -11,7 +11,7 @@ export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba
 export const ALARM_R = 25, ALARM_T = 18, ALARM_GAP = 2.5; // nakon uzetog pisma: krug, trajanje i razmak bljeskova dok golub ne glumi
 export const ALARM_HUM = 12;         // uzbuna kad su među lovcima barem dva čovjeka
 export const SHIELD = 12;           // golub je zaštićen do prvog pisma, ali najviše toliko od početka meča
-export const LOST_T = 10, LOST_R = 20; // lovac bez traga nakon toliko sekundi dobije mig: krug ovog polumjera
+export const LOST_T = 6, LOST_R = 20; // lovac bez traga nakon toliko sekundi dobije mig: krug ovog polumjera
 export const HAT_T = 8, HAT_K = 3;  // golub na lovčevoj glavi: najdulje trajanje i množitelj coina
 export const RUN = 3.8;             // brzina jata (i glumca) koje trči prema kruhu
 export const CHASE_EASE = .4;     // botovi su u potjeri oštriji (manje = opasnije)
@@ -19,7 +19,7 @@ export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih 
 export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
 export const BOT_AIM = { 1: .5, 2: 1, 3: 1.6, 4: 2.3 }, BOT_HUM = 3; // razmak hitaca botova po broju lovaca (više je lakše za goluba) i dodatno kad je među lovcima čovjek
 // bot-lovac: vidljivo cilja (s), pa ispali jedan ozbiljan hitac; LOCK prije hica više ne prati goluba, zato skretanje pomaže
-export const WIND = [.6, .9], LOCK = .3, SHOT_R = 1.05, SHOT_GAP = [2.6, 4];
+export const WIND = [.8, 1.1], LOCK = .3, SHOT_R = 1.05, SHOT_GAP = [3.3, 4.9];
 export const DODGE = .75;           // vjerojatnost da bot-golub skrene na znak
 export const botEase = need => 1 + (need - 3) * .9;    // više pisama, sporiji i neprecizniji botovi
 export const HOLD_R = 12, HOLD_T = 5, HOLD_HUM = [0, 0, 11, 8, 6], CHASE_SAFE = [0, 0, 4, 6, 8]; // u potjeri golub mora ovoliko blizu Ruže izdržati toliko sekundi
@@ -35,6 +35,9 @@ export const PRANKS = [
   { id: "kape", name: "Hats for all", cost: 8, time: 12, desc: "Every pigeon wears a mail cap." },
   { id: "ruza", name: "Call Aunt Rose", cost: 12, range: 40, desc: "Aunt Rose swings her handbag at the closest hunter." },
 ];
+export const CAMP_GAP = 15;       // istog lovca Teta Ruža udari najviše jednom u toliko sekundi
+export const EASY_T = 15;         // toliko sekundi na početku sprint troši upola manje snage
+export const POST_R = [32, 40], POST_FAR = 45; // lovci rundu čekaju ovoliko daleko od pisama; tko je dalje od POST_FAR, doleti
 export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 
 export const TYPES = {
@@ -67,15 +70,20 @@ export const SKILLS = {
 export const SKILL_IDS = Object.keys(SKILLS);
 
 export const EVENTS = {
-  magla: { name: "Thick fog", desc: "You can barely see two streets ahead." },
-  oluja: { name: "Storm", desc: "Wind pushes the pigeon and lightning gives it away." },
-  jato: { name: "Flock", desc: "60 pigeons circle the city. Which one is real?" },
-  noc: { name: "Night", desc: "Hunters turn on their flashlights." },
+  magla: { name: "Thick fog", desc: "You can barely see." },
+  oluja: { name: "Storm", desc: "Lightning gives the pigeon away." },
+  jato: { name: "Flock", desc: "Which one is real?" },
+  noc: { name: "Night", desc: "Flashlights on!" },
   mjesec: { name: "Low gravity", desc: "Hunters jump over rooftops." },
-  kruh: { name: "Bread!", desc: "Someone will drop bread. The whole flock runs for it.", al: 1 },
-  macka: { name: "Cat", desc: "A cat stalks the flock. Whoever moves while it stares gets pounced on.", al: 1 },
-  dvije: { name: "Two Roses", desc: "One of them is Buck in a dress. Look for the moustache.", al: 1 },
-  div: { name: "Giant pigeon", desc: "The pigeon is three times bigger. So are its droppings." },
+  kruh: { name: "Bread!", desc: "The flock runs for it.", al: 1 },
+  macka: { name: "Cat", desc: "Freeze when it stares.", al: 1 },
+  dvije: { name: "Two Roses", desc: "Look for the moustache.", al: 1 },
+  div: { name: "Giant pigeon", desc: "So are its droppings." },
+};
+// tajni savjeti na učitavanju i dok se čeka meč; svaki mora odgovarati pravilima u sim.js
+export const TIPS = {
+  golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it."],
+  lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag."],
 };
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };

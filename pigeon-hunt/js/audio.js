@@ -57,6 +57,7 @@ const SND = {
   mjau(p) { tn(p, { f: 520, f2: 860, t: .18, v: .4, type: "sawtooth", ref: 26 }); tn(p, { f: 860, f2: 430, t: .42, v: .45, at: .17, type: "sawtooth", ref: 26, vib: .02 }); },
   gleda(p) { tn(p, { f: 92, f2: 70, t: 1.1, v: .55, type: "sawtooth", ref: 24, vib: .12 }); nz(p, { t: 1, f: 420, f2: 240, v: .5, ref: 22 }); tn(null, { f: 1240, f2: 1180, t: .12, v: .12, type: "square" }); },
   skok(p) { nz(p, { t: .4, f: 6500, f2: 2600, v: 1, type: "highpass", ref: 34 }); tn(p, { f: 1050, f2: 380, t: .32, v: .5, type: "sawtooth", ref: 34, vib: .05 }); },
+  stit(p) { tn(p, { f: 520, f2: 1560, t: .13, v: .4, type: "triangle", ref: 40 }); nz(p, { t: .06, f: 3200, f2: 1200, v: .5, type: "bandpass", at: .1, ref: 40 }); }, stit0(p) { tn(p, { f: 1900, f2: 1500, t: .12, v: .22, ref: 60 }); },
   sesir(p) { tn(p, { f: 240, f2: 980, t: .2, v: .35, ref: 18 }); nz(p, { t: .05, f: 1500, f2: 500, v: .7, type: "bandpass", at: .2, ref: 18 }); for (const [a, f] of [[.3, 784], [.4, 988], [.5, 1175]]) tn(p, { f, t: .13, v: .2, at: a, type: "triangle", ref: 18 }); },
   mig(p) { for (const [a, f] of [[0, 470], [.16, 400], [.32, 520], [.6, 430]]) tn(p, { f, f2: f * .9, t: .22, v: .5, at: a, type: "triangle", ref: 90 }); },
   odaj() { tn(null, { f: 1050, f2: 780, t: .12, v: .22, type: "square" }); }, otkucaj() { tn(null, { f: 1500, f2: 1300, t: .04, v: .16, type: "square" }); },

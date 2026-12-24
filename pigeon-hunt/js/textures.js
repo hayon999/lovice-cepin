@@ -117,7 +117,7 @@ export function roofTiles() {
 export function paving(kind) {
   const S = 512, r = rng(kind.length * 77), [c, g] = canvas(S), [he, hg] = canvas(S);
   if (kind === "asfalt") { g.fillStyle = "#77777a"; g.fillRect(0, 0, S, S); blotch(g, S, S, 24, r, ["#68686c", "#858483"], .4); speckle(g, S, S, 26000, r, .22); hg.fillStyle = "#888"; hg.fillRect(0, 0, S, S); speckle(hg, S, S, 26000, r, .5); }
-  else if (kind === "trava") { g.fillStyle = "#66803f"; g.fillRect(0, 0, S, S); blotch(g, S, S, 40, r, ["#738f48", "#56703a", "#86954f"], .5); for (let i = 0; i < 15000; i++) { const l = 24 + r() * 26; g.strokeStyle = `hsla(${72 + r() * 26},${28 + r() * 18}%,${l}%,.55)`; const x = r() * S, y = r() * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 7, y - 4 - r() * 8); g.stroke(); } hg.fillStyle = "#888"; hg.fillRect(0, 0, S, S); speckle(hg, S, S, 20000, r, .5); }
+  else if (kind === "trava") { g.fillStyle = "#5d833f"; g.fillRect(0, 0, S, S); blotch(g, S, S, 40, r, ["#699448", "#4c733a", "#7d9a4f"], .5); for (let i = 0; i < 15000; i++) { const l = 24 + r() * 26; g.strokeStyle = `hsla(${82 + r() * 26},${28 + r() * 18}%,${l}%,.55)`; const x = r() * S, y = r() * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 7, y - 4 - r() * 8); g.stroke(); } hg.fillStyle = "#888"; hg.fillRect(0, 0, S, S); speckle(hg, S, S, 20000, r, .5); }
   else { // kamene ploče
     const n = kind === "kocka" ? 16 : 4, q = S / n; g.fillStyle = "#7d766c"; g.fillRect(0, 0, S, S); hg.fillStyle = "#333"; hg.fillRect(0, 0, S, S);
     for (let y = 0; y < n; y++) for (let x = -1; x < n; x++) { const px = x * q + (y & 1 ? q / 2 : 0), v = 160 + r() * 46 | 0; g.fillStyle = `rgb(${v},${v - 8 - r() * 6 | 0},${v - 20 - r() * 8 | 0})`; const m = kind === "kocka" ? 2 : 2.5; rr(g, px + m, y * q + m, q - 2 * m, q - 2 * m, kind === "kocka" ? 7 : 4); hg.fillStyle = `rgb(${170 + r() * 60 | 0},0,0)`; rr(hg, px + m, y * q + m, q - 2 * m, q - 2 * m, kind === "kocka" ? 7 : 4); }
@@ -133,7 +133,7 @@ export function wood() {
 }
 export function leafCard(kind, seed) {
   const S = 256, r = rng(seed), [c, g] = canvas(S);
-  const base = { lipa: [92, 42, 34], topola: [82, 38, 32], jesen: [26, 72, 46] }[kind];
+  const base = { lipa: [102, 44, 34], topola: [93, 41, 32], jesen: [26, 72, 46] }[kind];
   for (let i = 0; i < 95; i++) {
     const a = r() * 6.28, d = Math.sqrt(r()) * 104, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, s = 13 + r() * 11;
     g.save(); g.translate(x, y); g.rotate(a + (r() - .5) * 1.6 + 1.57);
@@ -147,7 +147,7 @@ export function leafCard(kind, seed) {
 }
 export function grassCard() {
   const [c, g] = canvas(128, 64), r = rng(3);
-  for (let i = 0; i < 46; i++) { const x = 10 + r() * 108, h = (16 + r() * 46) * (1 - Math.abs(x - 64) / 90); g.strokeStyle = `hsl(${76 + r() * 24},${42 + r() * 14}%,${26 + r() * 22}%)`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + (r() - .5) * 8, 64 - h * .6, x + (r() - .5) * 22, 64 - h); g.stroke(); }
+  for (let i = 0; i < 46; i++) { const x = 10 + r() * 108, h = (16 + r() * 46) * (1 - Math.abs(x - 64) / 90); g.strokeStyle = `hsl(${86 + r() * 24},${44 + r() * 14}%,${26 + r() * 22}%)`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + (r() - .5) * 8, 64 - h * .6, x + (r() - .5) * 22, 64 - h); g.stroke(); }
   return tex(c, { repeat: false });
 }
 export function farTree() {

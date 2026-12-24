@@ -18,7 +18,7 @@ export const quality = () => qual;
 
 const SUN = new THREE.Vector3(-.46, .72, .52).normalize();
 const LOOK = { // boje i jačine po vremenu
-  dan:   { top: "#5f86ab", mid: "#aebfca", low: "#d8dcd8", fog: "#c0ccd3", f0: 170, f1: 760, sun: "#ffeed3", si: 4.6, hi: .85, env: .85, exp: 1.04, cloud: .55, emi: 0, wind: 0 },
+  dan:   { top: "#5f86ab", mid: "#aebfca", low: "#d8dcd8", fog: "#b9cbd0", f0: 230, f1: 860, sun: "#ffe6bd", si: 5.1, hi: .74, env: .8, exp: 1.0, cloud: .55, emi: 0, wind: 0 },
   magla: { top: "#a7b0b4", mid: "#b6bdbf", low: "#bcc2c2", fog: "#b3babb", f0: 6, f1: 82, sun: "#f2eee4", si: 1.3, hi: .9, env: .75, exp: 1.1, cloud: .9, emi: .5, wind: .1 },
   oluja: { top: "#38444f", mid: "#616d76", low: "#838b8d", fog: "#6f7a80", f0: 40, f1: 300, sun: "#c5d2dd", si: 1.0, hi: .8, env: .55, exp: 1.35, cloud: 1, emi: .7, wind: 1 },
   noc:   { top: "#0b1626", mid: "#1c2e44", low: "#354a5e", fog: "#22344a", f0: 30, f1: 330, sun: "#9dbce8", si: .85, hi: .42, env: .28, exp: 1.9, cloud: .45, emi: 1.5, wind: .1 },
@@ -57,7 +57,7 @@ export function initGfx(canvas, q = 2) {
   composer.addPass(new RenderPass(scene, camera));
   gtao = new GTAOPass(scene, camera, 4, 4); gtao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.4, thickness: 1.5, scale: 1.1, samples: 10, distanceFallOff: 1, screenSpaceRadius: false }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1, rings: 2, samples: 8 }); gtao.blendIntensity = .85; composer.addPass(gtao);
   bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass());
-  grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: .98 }, con: { value: 1.2 }, vig: { value: .2 }, hurt: { value: 0 }, grey: { value: 0 }, px: { value: new THREE.Vector2() }, sharp: { value: .22 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+  grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: 1.08 }, con: { value: 1.27 }, vig: { value: .2 }, hurt: { value: 0 }, grey: { value: 0 }, px: { value: new THREE.Vector2() }, sharp: { value: .22 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float sat,con,vig,hurt,grey,sharp; uniform vec2 px;
       void main(){ vec3 c=texture2D(tDiffuse,u).rgb; vec3 b=(texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb)*.25; c+=(c-b)*sharp;
         float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat*(1.-grey)); c=(c-.5)*con+.5; c+=mix(vec3(-.004,.001,.008),vec3(.014,.006,-.012),smoothstep(.15,.8,l));

@@ -94,16 +94,17 @@ export class Replay {
 }
 
 // ---------------- okomita slika s natpisom i snimanje ----------------
+const LOGO = new Image(); LOGO.src = new URL("../img/logo.png", import.meta.url).href;
 const W9 = 720, H16 = 1280, FONT = '"Barlow Condensed","Arial Narrow",sans-serif', v = new THREE.Vector3();
 const wrapText = (g, t, w) => { const out = [""]; for (const q of t.split(" ")) { const n = out.at(-1) ? out.at(-1) + " " + q : q; if (g.measureText(n).width > w && out.at(-1)) out.push(q); else out[out.length - 1] = n; } return out; };
 export function paint(cv, src, rp, cam) {
   if (cv.width !== W9) { cv.width = W9; cv.height = H16; } const g = cv.getContext("2d"), c = rp.c; g.drawImage(src, 0, 0, W9, H16); g.textAlign = "center"; g.lineJoin = "round";
   g.font = `800 62px ${FONT}`; const L = wrapText(g, c.text, W9 - 110), low = 176 + (L.length - (rp.slow ? 0 : 1)) * 66 + 30;
   // strelica iznad pravog goluba, da se šala shvati i bez zvuka
-  const b = rp.f.b; v.set(b.x, b.y + (b.act === 2 ? 1.5 : .95) * (rp.f.s.ev.includes("div") ? 2 : 1), b.z).project(cam); if (v.z < 1 && Math.abs(v.x) < .96 && v.y < .8 && v.y > -.95 && b.op !== 0) { const x = clamp((v.x * .5 + .5) * W9, 90, W9 - 90), y = Math.max((.5 - v.y * .5) * H16, low + 66); g.font = `700 34px ${FONT}`; const n = c.birdName === "Percy Pigeon" ? "The real one" : c.birdName, w = g.measureText(n).width + 28; g.fillStyle = "#e2a93f"; g.beginPath(); g.roundRect(x - w / 2, y - 66, w, 46, 8); g.moveTo(x - 13, y - 21); g.lineTo(x + 13, y - 21); g.lineTo(x, y - 2); g.fill(); g.fillStyle = "#231a0c"; g.fillText(n, x, y - 32); }
+  const b = rp.f.b; v.set(b.x, b.y + (b.act === 2 ? 1.5 : .95) * (rp.f.s.ev.includes("div") ? 2 : 1), b.z).project(cam); if (v.z < 1 && Math.abs(v.x) < .96 && v.y < .8 && v.y > -.95 && b.op !== 0) { const x = clamp((v.x * .5 + .5) * W9, 90, W9 - 90), y = Math.max((.5 - v.y * .5) * H16, low + 66); g.font = `700 34px ${FONT}`; const n = c.birdName === "Percy Pigeon" ? "The real one" : c.birdName, w = g.measureText(n).width + 28; g.fillStyle = "#f7c42e"; g.beginPath(); g.roundRect(x - w / 2, y - 66, w, 46, 8); g.moveTo(x - 13, y - 21); g.lineTo(x + 13, y - 21); g.lineTo(x, y - 2); g.fill(); g.fillStyle = "#231a0c"; g.fillText(n, x, y - 32); }
   g.font = `800 62px ${FONT}`; L.forEach((q, i) => { const y = 176 + i * 66; g.lineWidth = 13; g.strokeStyle = "rgba(16,21,25,.92)"; g.strokeText(q, W9 / 2, y); g.fillStyle = "#fff"; g.fillText(q, W9 / 2, y); });
-  if (rp.slow) { g.font = `700 34px ${FONT}`; g.lineWidth = 7; g.strokeText("Slow motion", W9 / 2, 176 + L.length * 66); g.fillStyle = "#e2a93f"; g.fillText("Slow motion", W9 / 2, 176 + L.length * 66); }
-  g.textAlign = "left"; g.font = `800 32px ${FONT}`; g.lineWidth = 7; g.strokeText("Pigeon Hunt", 36, H16 - 210); g.fillStyle = "#f1ead9"; g.fillText("Pigeon Hunt", 36, H16 - 210);
+  if (rp.slow) { g.font = `700 34px ${FONT}`; g.lineWidth = 7; g.strokeText("Slow motion", W9 / 2, 176 + L.length * 66); g.fillStyle = "#57c785"; g.fillText("Slow motion", W9 / 2, 176 + L.length * 66); }
+  if (LOGO.complete && LOGO.naturalWidth) g.drawImage(LOGO, 32, H16 - 300, 190, 190 * LOGO.naturalHeight / LOGO.naturalWidth);
 }
 const MIME = [["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "mp4"], ["video/mp4;codecs=avc1.4D401F,mp4a.40.2", "mp4"], ["video/mp4;codecs=avc1.42E01F,opus", "mp4"], ["video/mp4;codecs=avc1.42E01F", "mp4"], ["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"], ["video/webm", "webm"]];
 export const videoType = () => { if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null; const q = MIME.find(([m]) => MediaRecorder.isTypeSupported(m)); return q ? { mime: q[0], ext: q[1] } : null; };

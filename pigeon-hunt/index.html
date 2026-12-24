@@ -1,25 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pigeon Hunt</title><meta name="description" content="One carrier pigeon against the hunters. Play in your browser with friends.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2324303a'/><path d='M5 10h22v13H5z' fill='%23f3ead6'/><path d='M5 10l11 8 11-8' fill='none' stroke='%23b8503a' stroke-width='2'/></svg>">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icon.png"><meta name="theme-color" content="#0f2b23">
+<meta property="og:title" content="Pigeon Hunt"><meta property="og:description" content="One carrier pigeon against the hunters. Play in your browser with friends."><meta property="og:type" content="website"><meta property="og:url" content="https://hayon999.github.io/lovice-cepin/pigeon-hunt/"><meta property="og:image" content="https://hayon999.github.io/lovice-cepin/pigeon-hunt/img/logo-dark.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
   <div id="scope"></div><div id="splat"></div><div id="net"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="speed"></div><div id="threat"></div><div id="seen">SPOTTED</div><div id="marks"></div>
-  <div id="top"><div id="mail"></div><div id="round"></div><div id="clock"></div><div id="ev"></div></div>
+  <div id="top"><div id="mail"></div><div id="round"></div><div id="clock"></div><div id="goal"></div></div>
   <div id="lives"></div><div id="feed"></div><div id="banner"><b></b><span></span></div>
   <canvas id="map" width="360" height="360"></canvas>
-  <div id="goal"></div><div id="hint"></div>
+  <div id="hint"></div>
   <div id="br"><div id="pranks" hidden></div><div id="tools"></div><div id="ammo"></div><div id="rest" hidden>Land to rest</div><div id="energy"><div></div></div></div>
 </div>
 <div id="touch" hidden><div id="stick"><i></i></div><button data-k="fire">Fire</button><button data-k="aim">Aim</button><button data-k="jump">Jump</button><button data-k="t1">1</button><button data-k="t2">2</button><button data-k="run">Run</button><button data-k="wheel" hidden>Wheel</button></div>
 <div id="wheel" hidden><div></div></div>
 <div id="ctp" hidden><b>Click to play</b></div>
-<div id="inv" class="scr" hidden><div class="col"><p class="lead">A friend invited you to</p><h1>Pigeon Hunt</h1><label class="f">Your name<input id="iname" maxlength="14" autocomplete="off" placeholder="Player"></label><button id="ijoin" class="big">Join</button><p id="imsg" role="status"></p><button id="imenu" class="ghost" hidden>Open the main menu</button></div></div>
+<div id="inv" class="scr" hidden><div class="col"><p class="lead">A friend invited you to</p><h1 class="logo"><img src="img/logo.svg" alt="Pigeon Hunt" width="823" height="440"></h1><label class="f">Your name<input id="iname" maxlength="14" autocomplete="off" placeholder="Player"></label><button id="ijoin" class="big">Join</button><p id="imsg" role="status"></p><div class="tip" id="itip"></div><button id="imenu" class="ghost" hidden>Open the main menu</button></div></div>
 <div id="menu" class="scr"><div class="col">
-  <h1>Pigeon Hunt</h1><p class="lead">One pigeon carries the mail. Everyone else carries a gun.</p>
+  <h1 class="logo"><img src="img/logo.svg" alt="Pigeon Hunt" width="823" height="440"></h1><p class="lead">One pigeon carries the mail. Everyone else carries a gun.</p>
   <label class="f">Your name<input id="name" maxlength="14" autocomplete="off" placeholder="Player"></label>
   <div class="roles" id="solo"></div>
   <div class="row"><label class="f">Letters<select id="sl"></select></label><label class="f">Hunters<select id="sh"></select></label></div>
@@ -31,11 +32,11 @@
   <h2>Room <span id="lcode"></span></h2><button id="copy">Copy link for friends</button>
   <div id="plist"></div><h3>Your role</h3><div class="roles" id="lrole"></div>
   <div class="row" id="lopt"><label class="f">Letters<select id="ll"></select></label><label class="f">Hunters<select id="lh"></select></label></div>
-  <p class="note" id="lnote"></p><button id="start" class="big">Start</button><button id="lhelp" class="ghost">Controls</button><button id="leave" class="ghost">Leave room</button></div><div class="help" id="help2"></div></div>
+  <p class="note" id="lnote"></p><div class="tip" id="ltip"></div><button id="start" class="big">Start</button><button id="lhelp" class="ghost">Controls</button><button id="leave" class="ghost">Leave room</button></div><div class="help" id="help2"></div></div>
 <div id="pause" class="scr" hidden><div class="col"><h2>Paused</h2><button id="resume" class="big">Keep playing</button>
   <label class="f">Mouse sensitivity<input type="range" id="sens" min="0.2" max="3" step="0.05"></label><label class="f">Effects volume<input type="range" id="vol" min="0" max="1" step="0.05"></label><label class="f">Music volume<input type="range" id="mus" min="0" max="1" step="0.05"></label>
   <label class="f">Graphics<select id="qual"><option value="a">Automatic</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button id="quit" class="ghost">Quit to menu</button></div><div class="help" id="help3"></div></div>
-<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><table id="es" hidden></table><div class="ebot"><div id="clips"><h3>Best moments, ready to share</h3><div id="clist"></div></div><div id="nx" hidden></div></div><div class="row"><button id="again" class="big">Play again</button><button id="same" hidden>Same role again</button><button id="stats">Stats</button><button id="toroom">Back to room</button><button id="tomenu" class="ghost">Menu</button></div><p class="note" id="en"></p></div></div>
+<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><table id="es" hidden></table><div class="ebot"><div id="clips"><h3>Best moments, ready to share</h3><div id="clist"></div></div><div id="nx" hidden></div></div><div class="row"><button id="again" class="big">Play again</button><button id="same" hidden>Same role again</button><button id="stats">Stats</button><button id="toroom">Back to room</button><button id="tomenu" class="ghost">Menu</button></div><p class="note" id="en"></p><p class="note" id="etip"></p></div></div>
 <div id="clip" hidden><canvas id="cv" width="720" height="1280"></canvas><div class="cside"><button id="csave" class="big">Save video</button><button id="cshare" hidden>Share</button><button id="cnext">Next clip</button><button id="cback" class="ghost">Back</button><p class="note" id="cnote"></p></div></div>
-<div id="load" class="scr"><div class="col"><h1>Pigeon Hunt</h1><p class="lead" id="lt">Building the city…</p><div class="bar"><i></i></div></div></div>
+<div id="load" class="scr"><div class="col"><h1 class="logo"><img src="img/logo.svg" alt="Pigeon Hunt" width="823" height="440"></h1><p class="lead" id="lt">Building the city…</p><div class="bar"><i></i></div><div class="tip" id="ttip"></div></div></div>
 <script type="module" src="js/main.js"></script></body></html>
