@@ -7,7 +7,7 @@ const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos, st = (x, a, b) => 
 // držanje: f brzina koraka, lift dizanje noge, lean nagib, low čučanj, up uspravnost, tw protuzakret, toe stopala van, sway gegajući hod
 const STYLE = {
   strijelac: { f: .94, lift: 1, lean: .35, low: 0, up: .1, tw: .45, toe: .16, sway: .5, bob: 1.1 }, zamkar: { f: 1.08, lift: .85, lean: 1.55, low: .055, up: -.02, tw: 1.1, toe: .04, sway: .8, bob: .8 },
-  tehnicar: { f: 1, lift: 1.45, lean: .8, low: .01, up: .02, tw: 1.3, toe: .3, sway: 2, bob: 1.6 }, ruza: { f: 1.15, lift: .7, lean: .5, low: 0, up: .03, tw: .7, toe: .2, sway: 1.6, bob: 1 },
+  tehnicar: { f: 1, lift: 1.45, lean: .8, low: .01, up: .02, tw: 1.3, toe: .3, sway: 2, bob: 1.6 }, pekarica: { f: 1.22, lift: .7, lean: .45, low: 0, up: .05, tw: .9, toe: .28, sway: 2.3, bob: 1.7 }, ruza: { f: 1.15, lift: .7, lean: .5, low: 0, up: .03, tw: .7, toe: .2, sway: 1.6, bob: 1 },
 }, DEF = { f: 1, lift: 1, lean: 1, low: 0, up: 0, tw: 1, toe: .1, sway: 1, bob: 1 };
 const put = (P, i, ...a) => { for (let k = 0; k < a.length; k++) P[i + k] = a[k]; }, add = (P, i, ...a) => { for (let k = 0; k < a.length; k++) P[i + k] += a[k]; };
 // udio vremena u kojem je stopalo na tlu, po brzini
@@ -34,7 +34,7 @@ export function locomotion(P, o, s, dt, t) {
   if (o.kind === "tehnicar" && !s.aim) { const q = win((t * .23 + .3) % 1, 0, .06, .4, .48); add(P, I.hd, .42 * q, -.3 * q, 0); add(P, I.nk, .18 * q, -.12 * q, 0); }
 }
 // puška na leđima, pištolj za pojasom
-function stow(P, o) { P[I.gL] = P[I.gR] = 0; P[I.wf] = 1; if (o.weapon?.userData.pistol) put(P, I.w, -.17, -.3, .05, PI / 2, 0, 0); else put(P, I.w, .03, -.02, -.2, -PI / 2, 0, .55); }
+function stow(P, o) { P[I.gL] = P[I.gR] = 0; P[I.wf] = 1; if (o.kind === "pekarica") put(P, I.w, -.33, -.42, -.02, PI / 2 - .15, 0, .1); else if (o.weapon?.userData.pistol) put(P, I.w, -.17, -.3, .05, PI / 2, 0, 0); else put(P, I.w, .03, -.02, -.2, -PI / 2, 0, .55); }
 const hand = (P, S1, x, y, z, px = 0, py = -1, pz = -.4) => put(P, S1 === "L" ? I.aL : I.aR, x, y, z, px || (S1 === "L" ? .7 : -.7), py, pz);
 function stand(P, o, dy = 0) { for (const [i, k] of [[I.fL, "foot_L"], [I.fR, "foot_R"]]) { const x = o.R[k]; put(P, i, x.x * 1.15, x.y, x.z, 0, Math.sign(x.x) * .15); } put(P, I.hp, 0, -.02 + dy, 0); for (let i = I.h; i < I.fL; i++) P[i] = 0; }
 
@@ -64,6 +64,14 @@ const DANCE = {
     put(P, I.hp, S(a) * .05 * sp, -.03 + Math.abs(S(T * 6.5)) * .03 * sp - wr * .1, 0); put(P, I.h, 0, S(a - .6) * .18 * sp + S(T * 21) * .12 * wr, C(a) * .06 * sp); put(P, I.sp, -.05 * sp + wr * .15, 0, C(a) * .06 * sp + S(T * 19) * .1 * wr); put(P, I.ch, -.12 * sp - thr * .2 + wr * .16, S(a) * .12 * sp + S(T * 23) * .2 * wr, 0); put(P, I.hd, -.2 * sp - thr * .5 + wr * .2, S(T * 17) * .35 * wr, 0);
     hand(P, "R", -.2 + S(a) * .13 * sp - thr * .1, lerp(-.2, .56, Math.max(sp, thr)), .06 + C(a) * .13 * sp + thr * .25, -1, -.4, 0); hand(P, "L", .3, -.18 + sp * .1, .12 + S(T * 6.5) * .06, .9, -.3, -.8); if (wr > 0) { hand(P, "R", lerp(P[I.aR], -.17 + S(T * 24) * .05, wr), lerp(P[I.aR + 1], -.02 + S(T * 20) * .07, wr), lerp(P[I.aR + 2], .24, wr)); hand(P, "L", lerp(P[I.aL], .17 + S(T * 22) * .05, wr), lerp(P[I.aL + 1], -.02 - S(T * 20) * .07, wr), lerp(P[I.aL + 2], .24, wr)); }
     P[I.fR + 1] += Math.max(0, S(T * 20)) * .07 * wr; P[I.fL + 1] += Math.max(0, -S(T * 20)) * .07 * wr; cue("laso", T > .15); cue("ulov", T > 2.02);
+  },
+  // Betty: pljesne brašnjavim rukama, oblak joj sjedne na lice, pa kihne iz sve snage
+  pekarica(P, o, T, t, cue) {
+    stand(P, o); stow(P, o); const hop = win(T, 0, .08, .85, .95), b = Math.abs(S(T * 7.2)) * hop, clap = T < 1 ? .5 + .5 * C(T * 14.4) : 1 - st(T, 1, 1.12) + win(T, 1.12, 1.16, 1.2, 1.4), ah = win(T, 1.45, 2.05, 2.1, 2.18), wig = S(T * 30) * ah, ch = win(T, 2.1, 2.2, 2.45, 2.8), end = st(T, 2.8, 3);
+    put(P, I.hp, S(T * 7.2) * .05 * hop, -.03 + b * .07 - ch * .16, ah * -.05 + ch * .08); put(P, I.h, ah * -.08 + ch * .3, 0, S(T * 7.2) * .08 * hop); put(P, I.sp, ah * -.16 + ch * .4, 0, S(T * 7.2) * -.1 * hop); put(P, I.ch, ah * -.3 + ch * .42 - .05, 0, S(T * 7.2) * .1 * hop); put(P, I.nk, ah * -.25 + ch * .1, 0, 0); put(P, I.hd, ah * -.35 + ch * .35 + win(T, 1.15, 1.25, 1.4, 1.5) * -.15, wig * .06 + win(T, 2.85, 2.95, 3.1, 3.25) * S(T * 24) * .35, S(T * 7.2) * .12 * hop);
+    const w = lerp(.05, .3, 1 - clap) * (1 - ah) + ah * .2, y = lerp(.12, .2, hop) + ah * .15; hand(P, "L", lerp(w, .16, ch), y - ch * .02, .36 - ah * .1 - ch * .12); hand(P, "R", lerp(-w, -.16, ch), y - ch * .02, .36 - ah * .1 - ch * .12); if (end > 0) { hand(P, "L", lerp(P[I.aL], .3, end), lerp(P[I.aL + 1], -.05, end), lerp(P[I.aL + 2], .12, end)); hand(P, "R", lerp(P[I.aR], -.3, end), lerp(P[I.aR + 1], -.05, end), lerp(P[I.aR + 2], .12, end)); }
+    for (const [i, s] of [[I.fL, 1], [I.fR, -1]]) { P[i + 1] += Math.max(0, S(T * 7.2) * s) * .13 * hop; if (ch > .3) { P[i + 1] += ch * .06; P[i + 3] = ch * .5; } }
+    for (let i = 0; i < 2; i++) cue("pljes" + i, T > .43 + i * .435, "pljes"); cue("oblak", T > 1.16); cue("kih", T > 2.12);
   },
   // Steve: robot, svaki pokret stane; antena iskri
   tehnicar(P, o, T, t, cue) {

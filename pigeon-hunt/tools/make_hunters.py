@@ -149,21 +149,21 @@ class Char:
     def write(s, name):
         s.v = s.v; bins, views, acc, prims, mats = [], [], [], [], []; off = 0
         MD = {"skin": (.52, 0), "cloth": (.92, 0), "leather": (.55, 0), "hard": (.45, 0), "metal": (.32, .85), "eye": (.12, 0), "hair": (.7, 0), "glass": (.05, .2)}
-        def put(a, ct, ty, tgt=None, mm=False):
-            nonlocal off; b = a.tobytes(); b += b"\0" * (-len(b) % 4); views.append({"buffer": 0, "byteOffset": off, "byteLength": len(b), **({"target": tgt} if tgt else {})}); off += len(b); bins.append(b); acc.append({"bufferView": len(views) - 1, "componentType": ct, "count": len(a), "type": ty, **({"min": a.min(0).tolist(), "max": a.max(0).tolist()} if mm else {}), **({"normalized": True} if ct in (5121, 5123) and ty in ("VEC4", "VEC3") and mm is None else {})}); return len(acc) - 1
+        def put(a, ct, ty, tgt=None, mm=False, st=0):
+            nonlocal off; b = a.tobytes(); b += b"\0" * (-len(b) % 4); views.append({"buffer": 0, "byteOffset": off, "byteLength": len(b), **({"target": tgt} if tgt else {}), **({"byteStride": st} if st else {})}); off += len(b); bins.append(b); acc.append({"bufferView": len(views) - 1, "componentType": ct, "count": len(a), "type": ty, **({"min": a.min(0).tolist(), "max": a.max(0).tolist()} if mm else {}), **({"normalized": True} if ct in (5120, 5121, 5123) and ty in ("VEC4", "VEC3") and mm is None else {})}); return len(acc) - 1
         tris = 0
         for m, L in s.parts.items():
             P = np.concatenate([p[0] for p in L]); Nn = np.concatenate([p[1] for p in L]); C = np.concatenate([p[2] for p in L]); Wt = np.concatenate([p[4] for p in L]); o = np.cumsum([0] + [len(p[0]) for p in L]); q = np.concatenate([p[3] + o[i] for i, p in enumerate(L)]); t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; ar = np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1); t = t[ar > 1e-10]; tris += len(t)
             ji = np.argsort(-Wt, 1)[:, :4]; jw = np.take_along_axis(Wt, ji, 1); jw = np.round(jw / np.maximum(jw.sum(1, keepdims=True), 1e-9) * 255); jw[:, 0] += 255 - jw.sum(1); ji = np.where(jw > 0, ji, 0)
             uv = np.stack([(np.where(np.abs(Nn[:, 0]) > np.abs(Nn[:, 2]), P[:, 2], P[:, 0])) * 2, P[:, 1] * 2], 1); C4 = np.concatenate([np.clip(C, 0, 1), np.ones((len(C), 1))], 1)
-            at = {"POSITION": put(P.astype("<f4"), 5126, "VEC3", 34962, True), "NORMAL": put(np.round(np.nan_to_num(Nn) * 127).astype("i1") if False else Nn.astype("<f4"), 5126, "VEC3", 34962), "TEXCOORD_0": put(uv.astype("<f4"), 5126, "VEC2", 34962), "COLOR_0": put(np.round(C4 * 255).astype("u1"), 5121, "VEC4", 34962, None), "JOINTS_0": put(ji.astype("u1"), 5121, "VEC4", 34962), "WEIGHTS_0": put(jw.astype("u1"), 5121, "VEC4", 34962, None)}
+            at = {"POSITION": put(P.astype("<f4"), 5126, "VEC3", 34962, True), "NORMAL": put(np.concatenate([np.round(np.nan_to_num(Nn) * 127), np.zeros((len(Nn), 1))], 1).astype("i1"), 5120, "VEC3", 34962, None, 4), "TEXCOORD_0": put(uv.astype("<f4"), 5126, "VEC2", 34962), "COLOR_0": put(np.round(C4 * 255).astype("u1"), 5121, "VEC4", 34962, None), "JOINTS_0": put(ji.astype("u1"), 5121, "VEC4", 34962), "WEIGHTS_0": put(jw.astype("u1"), 5121, "VEC4", 34962, None)}
             r, me = MD[m]; mats.append({"name": m, "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "roughnessFactor": r, "metallicFactor": me}, **({"doubleSided": True} if m in ("cloth", "leather", "hair") else {})}); prims.append({"attributes": at, "indices": put(t.ravel().astype("<u2") if len(P) < 65536 else t.ravel().astype("<u4"), 5123 if len(P) < 65536 else 5125, "SCALAR", 34963), "material": len(mats) - 1})
         ib = np.tile(np.eye(4, dtype="<f4"), (len(BONES), 1, 1))
         for i, b in enumerate(BONES): ib[i, 3, :3] = -s.J[b]
         nodes = [{"name": b.replace(".", "_"), "translation": (s.J[b] - (s.J[PAR[b]] if PAR[b] else 0)).tolist(), "children": [BONES.index(c) for c in BONES if PAR[c] == b]} for b in BONES]
         for n in nodes:
             if not n["children"]: del n["children"]
-        nodes.append({"name": "Tijelo", "mesh": 0, "skin": 0}); j = {"asset": {"version": "2.0", "generator": "Pigeon Hunt make_hunters.py"}, "scene": 0, "scenes": [{"nodes": [0, len(BONES)]}], "nodes": nodes, "meshes": [{"primitives": prims}], "materials": mats, "skins": [{"joints": list(range(len(BONES))), "inverseBindMatrices": put(ib, 5126, "MAT4"), "skeleton": 0}]}
+        nodes.append({"name": "Tijelo", "mesh": 0, "skin": 0}); j = {"asset": {"version": "2.0", "generator": "Pigeon Hunt make_hunters.py"}, "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"], "scene": 0, "scenes": [{"nodes": [0, len(BONES)]}], "nodes": nodes, "meshes": [{"primitives": prims}], "materials": mats, "skins": [{"joints": list(range(len(BONES))), "inverseBindMatrices": put(ib, 5126, "MAT4"), "skeleton": 0}]}
         j |= {"accessors": acc, "bufferViews": views, "buffers": [{"byteLength": off}]}; js = json.dumps(j, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); bb = b"".join(bins)
         with open(f"{OUT}/{name}.glb", "wb") as f: f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(bb)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(bb), b"BIN\0") + bb)
         print(name, "visina", round(s.h, 2), "trokuta", tris, "KB", (28 + len(js) + len(bb)) // 1024)
@@ -299,6 +299,115 @@ def ruza():
     h = c.J["hand.R"] + (c.J["hand.R"] - c.J["loarm.R"]) * .32; c.box("leather", h - np.array([0, .3, 0]), (.04, .085, .12), rgb("#7a2f3f"), "hand.R", .02); c.box("metal", h - np.array([0, .213, 0]), (.012, .012, .03), rgb("#d9b25a"), "hand.R", .005); c.tube("leather", [h + np.array([0, -.215 + .2 * np.sin(t), np.cos(t) * .075]) for t in np.linspace(0, np.pi, 13)], .007, rgb("#5a1f2c"), "hand.R", 6)
     c.brows(c.hc * .75, .0028, .005); return c
 
+# ------------------------------------------------------------------ Betty, pekarica
+def near(P): # najprednja točka odjeće oko (x, y)
+    def f(x, y, ex=0, back=False): q = P[(np.hypot(P[:, 0] - x, P[:, 1] - y) < .045) & ((P[:, 2] < 0) if back else (P[:, 2] > 0))]; return np.array([x, y, ((q[:, 2].min() if back else q[:, 2].max()) if len(q) else (-.1 if back else .1)) + ex])
+    return f
+def belt(c, P, y, col, bone="spine", th=.022, ex=.008, mat="leather"):
+    b = P[np.abs(P[:, 1] - y) < .02]; b = b[np.abs(b[:, 0]) < .32]; a0, a1 = b.min(0), b.max(0); c.grid(mat, lambda u, v: np.array([np.sin(u * 6.2832) * ((a1[0] - a0[0]) / 2 + ex * [0, 1, 1, 0][round(v * 3)]), y + th * [1, 1, -1, -1][round(v * 3)], (a0[2] + a1[2]) / 2 + np.cos(u * 6.2832) * ((a1[2] - a0[2]) / 2 + ex * [0, 1, 1, 0][round(v * 3)])]), 40, 3, col, bone); return a0, a1
+def betty():
+    c = Char(macro("female", {"young": .55, "old": .45}, "average", {"max": .9, "average": .1}, ("min", .1)) + scale("horiz", .15) + [("expression/units/caucasian/mouth-corner-puller", .9), ("cheek/l-cheek-volume-incr", .6), ("cheek/r-cheek-volume-incr", .6), ("nose/nose-scale-vert-decr", .3)])
+    c.hc = rgb("#5a2f1c"); B1, B2, A = rgb("#4f86a8"), rgb("#dfeaf0"), rgb("#f3ede0"); hip, nk = c.J["hips"][1], c.J["neck"][1]
+    c.person(rgb("#e8b79b"), rgb("#bd4a48"), rgb("#5a4028"), lambda p, w: ((torso(w) + arms(w) > .5) & (p[:, 1] < nk - .005) & ~cuff(c, p, .55)) | ((legs(w) > .5) & (p[:, 1] > .42)) | (p[:, 1] < .05), None, lambda P, e: np.clip((P[:, 1] - e[0][1] - .06 + (P[:, 2] < c.J["head"][2] + .03) * .11) / .008, 0, 1) * (P[:, 1] > nk + .07) * ((P[:, 2] < c.J["head"][2] + .02) | (P[:, 1] > e[0][1] + .055)))
+    # prugasta haljina i zavrnuti rukavi
+    st = lambda p, w: B2 if np.sin(np.arctan2(p[0], p[2] + .02) * 26) > .25 else B1
+    c.cloth(TIGHTS, lambda p, w: (torso(w) + arms(w) > .5) & (p[:, 1] < nk + .004) & (p[:, 1] > hip + .06) & ~cuff(c, p, .5), .012, lambda p, w: B2 if (np.sin(p[0] * 210) > .3 if fore(w[None])[0] + B(w[None], "uparm.L", "uparm.R")[0] < .4 else np.sin(p[0] * 150) > .3) else B1, 4, 2, .003, .014)
+    c.cloth(SKIRT, lambda p, w: (p[:, 1] > .4) & (p[:, 1] < hip + .14), lambda P, w: .016 + .15 * np.clip((hip - P[:, 1]) / .6, 0, 1) + .02 * np.clip((hip - P[:, 1]) / .5, 0, 1) * np.sin(np.arctan2(P[:, 0], P[:, 2]) * 13), st, 2, 2, .002)
+    # pregača: prsa i suknja sprijeda, s tragovima brašna
+    fl = lambda p: A * (1 - .13 * np.clip(np.sin(p[0] * 31 + 2) * np.sin(p[1] * 27) - .3, 0, 1))
+    c.cloth(SKIRT, lambda p, w: (p[:, 1] > .46) & (p[:, 1] < hip + .14) & (p[:, 2] > .02), lambda P, w: .03 + .155 * np.clip((hip - P[:, 1]) / .6, 0, 1) + .016 * np.clip((hip - P[:, 1]) / .5, 0, 1) * np.sin(np.arctan2(P[:, 0], P[:, 2]) * 13), lambda p, w: fl(p), 3, 1, .002, .007)
+    c.cloth(TIGHTS, lambda p, w: (torso(w) > .5) & (p[:, 1] < nk - .085) & (p[:, 1] > hip + .06) & (p[:, 2] > .02) & (np.abs(p[:, 0]) < .135), .026, lambda p, w: fl(p), 6, 1, .002, .008)
+    P = np.concatenate([p[0] for p in c.parts["cloth"]]); ch = near(P); belt(c, P, hip + .1, A * .8, "spine", .017, .006, "cloth")
+    for x in (-.1, .1): c.tube("cloth", [ch(x, nk - .1, .002), ch(x * .95, nk - .04, .004), np.array([x * .85, nk + .012, c.J["neck"][2] + .02]), ch(x * .9, nk - .05, -.002, True)], .014, A * .92, "chest", 8, .35)
+    bz = near(P)(0, hip + .1, -.012, True)
+    for s in (-1, 1): c.ell("cloth", bz + [s * .055, .01, -.01], (.055, .03, .016), A, "spine", 14, 10); c.tube("cloth", [bz + [s * .01, 0, -.006], bz + [s * .04, -.12, -.02], bz + [s * .055, -.24, -.045]], .014, A * .9, "hips", 8, .4)
+    # džep s kuhačom i metlicom
+    pk = ch(-.1, hip - .06, .004); c.box("cloth", pk, (.06, .05, .012), A * .86, "hips", .011); c.tube("hard", [pk + [-.02, .01, .008], pk + [-.03, .13, .012]], .006, rgb("#b98a55"), "hips"); c.ell("hard", pk + [-.031, .15, .012], (.018, .026, .007), rgb("#b98a55"), "hips", 12, 8)
+    # košara s bagetama na leđima
+    bk = near(P)(0, nk - .2, 0, True)[2]; ctr = np.array([0, nk - .27, bk - .085]); w0 = rgb("#9c6f3c"); c.grid("cloth", lambda u, v: ctr + np.array([np.sin(u * 6.2832) * (.105 + .03 * v), -.17 + .3 * v, np.cos(u * 6.2832) * (.07 + .018 * v)]), 36, 14, lambda u, v: w0 * (1.15 if (round(u * 36) + round(v * 14)) % 2 else .72), "chest"); c.tube("cloth", [ctr + [np.sin(t) * .137, .132, np.cos(t) * .09] for t in np.linspace(0, 6.2832, 29)], .012, w0 * 1.2, "chest", 8); c.grid("cloth", lambda u, v: ctr + np.array([np.sin(u * 6.2832) * .13 * v, .09, np.cos(u * 6.2832) * .085 * v]), 20, 2, w0 * .3, "chest")
+    cr = rgb("#c98a3f")
+    for i, (x, z, a, b, L) in enumerate([(-.06, .0, -.3, .05, .42), (.0, -.03, -.03, -.12, .5), (.055, .015, .26, -.02, .4), (.02, .035, .1, .1, .34), (-.03, .03, -.12, -.05, .46)]):
+        d = np.array([a, 1, b]); d /= np.linalg.norm(d); p0 = ctr + [x, .04, z]; T = np.linspace(0, 1, 17); c.tube("hard", [p0 + d * L * t for t in T], np.array([.027 * min(1, (1 - t) * 7 + .25) * (1 + .07 * np.sin(t * 40)) for t in T]), lambda u, v, i=i: cr * (1.5 if np.sin(v * 40 + u * 6.28) > .72 else .95 + .1 * (i % 3)), "chest", 12)
+    c.boots(rgb("#e8e2d4"), rgb("#b9a98c"), .1)
+    # punđa, naušnice, pekarska kapa i brašno na nosu
+    o, rx, rz, up = hat_axes(c); hz = c.J["head"][2]
+    for i in range(30): a = 1.25 + (i % 10) / 9 * 3.78; y = c.eye[0][1] + .03 - (i // 10) * .027; c.ell("hair", (np.sin(a) * (rx + .006), y, hz + .02 + np.cos(a) * (rz + .002)), (.024, .021, .024), c.hc * (.85 + .3 * (i * 7 % 5) / 4), "head", 10, 8)
+    c.ell("hair", (0, c.eye[0][1] - .015, hz - rz - .035), (.042, .04, .036), c.hc * 1.1, "head", 16, 12)
+    W0 = rgb("#fbf7ec"); o, R, rx, rz = crown(c, "cloth", [(.008, -.006), (.012, -.006), (.013, .05), (.006, .055)], W0 * .9, -.12, 48); n = 20
+    def puff(u, v): t = v * np.pi; a = u * 6.2832; k = 1 + .075 * np.cos(a * 9) * np.sin(t); r = np.sin(t) ** .7 * .055; b = max(0, np.sin(t)); return o + R @ np.array([np.sin(a) * ((rx + .0) * min(1, b * 3) * .9 + r) * k, .1 - .06 * np.cos(t) + .012 * np.sin(a * 2), -.012 + np.cos(a) * ((rz + .0) * min(1, b * 3) * .9 + r) * k])
+    c.grid("cloth", puff, 72, n, lambda u, v: W0 * (.86 + .14 * np.cos(u * 6.2832 * 9)), "head")
+    f = c.face(.004, c.eye[0][1] - .034, .0); c.ell("hair", f, (.009, .006, .003), rgb("#ffffff"), "head", 10, 6); f = c.face(-.048, c.mouth[1] + .012, .0); c.ell("hair", f, (.014, .006, .003), rgb("#fdfaf4"), "head", 10, 6)
+    c.brows(c.hc * .8, .0034, .006, .002); return c
+
+# ------------------------------------------------------------------ Hank, sokolar
+def hank():
+    c = Char(macro("male", {"old": .75, "young": .25}, "average", {"min": .55, "average": .45}, ("max", .12)) + [("nose/nose-scale-depth-incr", .8), ("nose/nose-scale-vert-incr", .4), ("ears/l-ear-scale-incr", .4), ("ears/r-ear-scale-incr", .4), ("expression/units/caucasian/eyebrows-left-down", .3), ("expression/units/caucasian/eyebrows-right-down", .3)])
+    c.hc = rgb("#b7b1a6"); K, K2, G = rgb("#7a5a3c"), rgb("#94724e"), rgb("#3d4a3a"); hip, nk = c.J["hips"][1], c.J["neck"][1]; L = rgb("#4a2d1a")
+    c.person(rgb("#cf9477"), rgb("#94554a"), rgb("#7a8c94"), lambda p, w: ((torso(w) + arms(w) > .5) & (p[:, 1] < nk + .005) & ~cuff(c, p, .9)) | (legs(w) > .5), rgb("#8d8478"), lambda P, e: ((P[:, 1] > e[0][1] - .03) & (P[:, 2] < c.J["head"][2] + .03) & (P[:, 1] > nk + .06)).astype(float) * (np.abs(P[:, 0]) < .083))
+    c.cloth(TIGHTS, lambda p, w: (legs(w) + torso(w) > .5) & (p[:, 1] < hip + .08) & (p[:, 1] > .3), lambda P, w: .012 + .03 * np.clip((P[:, 1] - .42) / .1, 0, 1) * np.clip((.78 - P[:, 1]) / .16, 0, 1), G, 4, 1, .004)
+    c.boots(rgb("#33261b"), rgb("#17120e"), .42)
+    tw = lambda p, w: K if abs(np.sin(p[1] * 24)) > .12 and abs(np.sin(p[0] * 26)) > .12 else K2
+    c.cloth(TIGHTS, lambda p, w: (torso(w) + arms(w) > .5) & (p[:, 1] < nk + .02) & (p[:, 1] > hip) & ~cuff(c, p, .85), .007, rgb("#d5cbb4"), 3, 0, 0, .006)
+    c.cloth(TIGHTS, lambda p, w: (torso(w) + arms(w) > .5) & (p[:, 1] < nk + .004) & (p[:, 1] > hip + .05) & ~cuff(c, p, .92) & ~((np.abs(p[:, 0]) < .05 * np.clip((p[:, 1] - hip - .12) / .3, .1, 1)) & (p[:, 2] > .02)), .02, tw, 6, 2, .003, .012)
+    c.cloth(SKIRT, lambda p, w: (p[:, 1] > hip - .2) & (p[:, 1] < hip + .12), lambda P, w: .028 + .09 * np.clip(hip + .05 - P[:, 1], 0, 1), tw, 2, 2, .003)
+    P = np.concatenate([p[0] for p in c.parts["cloth"]]); ch = near(P); a0, a1 = belt(c, P, hip + .1, L); c.box("metal", (0, hip + .1, a1[2] + .012), (.026, .024, .006), rgb("#b9975a"), "spine", .004)
+    # zeleni šal, zviždaljka na uzici, torba s kukuruzom
+    for t in np.linspace(-3.1, 3.1, 30): q = np.array([np.sin(t) * .078, nk + .012 - .035 * max(0, np.cos(t)), c.J["neck"][2] + .012 + np.cos(t) * .078]); c.ell("cloth", q, (.026, .024, .026), rgb("#3f7a57") * (.85 + .3 * (round(t * 5) % 2)), "neck", 8, 8)
+    w1 = ch(.0, nk - .17, .012); c.tube("cloth", [ch(-.05, nk - .03, .004), ch(-.03, nk - .1, .006), w1, ch(.03, nk - .1, .006), ch(.05, nk - .03, .004)], .003, rgb("#2a211a"), "chest", 6); c.tube("metal", [w1 + [-.02, -.012, .004], w1 + [.02, -.012, .004]], .008, rgb("#dcdcd6"), "chest", 10); c.ell("metal", w1 + [.016, -.018, .004], (.014, .014, .01), rgb("#dcdcd6"), "chest", 12, 8)
+    c.tube("leather", [ch(.14 - .3 * t, nk - .03 - .42 * t, .006) for t in np.linspace(0, 1, 11)], .015, L * 1.2, "chest", 8, .35); b = np.array([a0[0] - .035, hip - .02, .02]); c.box("leather", b, (.035, .085, .1), L * 1.35, "hips", .02); c.box("leather", b + [-.012, .04, 0], (.032, .05, .104), L, "hips", .02); c.ell("hard", b + [-.045, .02, 0], .01, rgb("#c39a4a"), "hips", 8, 6)
+    for k in range(9): c.ell("hard", b + [(k % 3 - 1) * .018, .098 + .006 * (k % 2), (k // 3 - 1) * .04], .012, rgb("#d6c08a"), "hips", 8, 6)
+    # sokolarska rukavica na lijevoj ruci
+    e, h = c.J["loarm.L"], c.J["hand.L"]; d = h - e; T = np.linspace(.12, 1.02, 14); c.tube("leather", [e + d * t for t in T], np.array([.075 - .028 * (t - .12) / .9 + (.012 if t < .2 else 0) + .0035 * np.sin(t * 40) for t in T]), lambda u, v: rgb("#8a5a30") * (1.25 if v < .1 else .8 if np.sin(v * 30) > .7 else 1), "loarm.L", 20); c.tube("cloth", [e + d * .22 + [.02 * i, -.05 - .05 * i, .055] for i in (0, .5, 1)], .006, L, "loarm.L", 6)
+    u = np.unique(BODY); q = c.v[u]; k = (W[u][:, BONES.index("hand.L")] > .6); hc = q[k].mean(0); c.ell("leather", h * .55 + hc * .45, (.05, .047, .05), rgb("#8a5a30"), "hand.L", 16, 12)
+    # brada: pramenovi
+    my, zc = c.mouth, c.face(0, c.mouth[1] - .03)[2]
+    for j in range(5):
+        for i in range(13): a = (i / 12 - .5) * 2.5; r = .06 + .006 * (j % 2); x0 = np.sin(a) * r; y0 = my[1] - .016 - .012 * j + .03 * (1 - np.cos(a)) * 1.5; z0 = c.J["head"][2] + .035 + np.cos(a) * (zc - c.J["head"][2] - .035); c.tube("hair", [np.array([x0, y0, z0]), np.array([x0 * 1.02, y0 - .025, z0 + .012]), np.array([x0 * .85, y0 - .055 - .012 * np.cos(a), z0 + .008])], [.008, .009, .002], c.hc * (.75 + .4 * ((i * 5 + j * 3) % 7) / 6), "head", 6)
+    for sx in (-1, 1):
+        for k in range(8): hh = k / 7; pts = [np.array([sx * (.002 + .046 * t), my[1] + .016 - hh * .012 - .026 * t, c.face(0, my[1] + .012)[2] + .005 - 5 * (.046 * t) ** 2]) for t in np.linspace(0, 1, 7)]; c.tube("hair", pts, np.array([.004, .0055, .006, .0055, .0045, .003, .001]), c.hc * (.85 + .35 * (k % 3) / 2), "head", 6)
+    c.brows(c.hc * .9, .0068, .001, -.002)
+    # ravna kapa i guščja pera
+    cp = lambda u, v: K * .75 if np.sin(u * 60) * np.sin(v * 22) > .1 else K2 * .8
+    o, R, rx, rz = crown(c, "cloth", [(.006, -.014), (.014, -.012), (.034, .02), (.03, .045), (.008, .066), (-.03, .078), (-.06, .08)], cp, -.1, 48, .1); c.grid("cloth", lambda u, v: o + R @ np.array([(rx + .012 + .035 * v) * np.sin((u - .5) * 2.1) * (1 - .12 * v), -.004 - .022 * v * v, (rz + .014 + .05 * v) * np.cos((u - .5) * 2.1)]), 20, 5, K * .6, "head", False); c.ell("cloth", o + R @ np.array([0, .082, 0]), (.012, .007, .012), K * .6, "head", 10, 6)
+    for i, a in enumerate((-.5, -.2, .15)): f0 = o + R @ np.array([-rx - .02, .02, -.02 + i * .012]); c.tube("hair", [f0 + np.array([-.012 - .02 * t, .16 * t * np.cos(a), .16 * t * np.sin(a) - .05 * t * t]) for t in np.linspace(0, 1, 9)], np.array([.002, .008, .013, .015, .016, .015, .012, .007, .001]), lambda u, v: rgb("#f7f6f1") * (1 if v < .8 else .55), "head", 8, .22)
+    return c
+
+# ------------------------------------------------------------------ Rocco, kaskader
+def rocco():
+    c = Char(macro("male", {"young": 1}, "max", {"average": .8, "min": .2}, ("max", .1)) + [("chin/chin-width-incr", .6), ("chin/chin-cleft-incr", .8), ("expression/units/caucasian/mouth-corner-puller", .6)])
+    c.hc = rgb("#1f1815"); S1, S2, O = rgb("#efeae0"), rgb("#2f6fb0"), rgb("#e07f22"); hip, nk = c.J["hips"][1], c.J["neck"][1]
+    c.person(rgb("#c98d6a"), rgb("#97503f"), rgb("#4a3222"), lambda p, w: ((torso(w) + arms(w) > .5) & (p[:, 1] < nk - .0) & ~cuff(c, p, .92)) | (legs(w) > .5), rgb("#4a342a"), lambda P, e: ((P[:, 1] > e[0][1] - .03) & (P[:, 2] < c.J["head"][2] + .02) & (P[:, 1] > nk + .07)).astype(float) * .95)
+    # kombinezon: bijel, plave pruge niz bokove i rukave, narančasti V na prsima
+    zl, zu = c.J["upleg.L"][2], c.J["uparm.L"]
+    def suit(p, w):
+        if B(w[None], "uparm.L", "uparm.R", "loarm.L", "loarm.R")[0] > .5:
+            s = "L" if p[0] > 0 else "R"; a, b = c.J[f"uparm.{s}"], c.J[f"hand.{s}"]; d = (b - a) / np.linalg.norm(b - a); t = (p - a) @ d; r = p - a - d * t; return S2 if r[1] > .032 else O if r[1] > .024 else S1
+        if p[1] < hip - .02: return S2 if abs(p[0]) > abs(c.J["loleg.L"][0]) + .045 else O if abs(p[0]) > abs(c.J["loleg.L"][0]) + .034 else S1
+        if p[2] > 0: v = nk - .1 - p[1] + abs(p[0]) * .9 - .2; return O if abs(v) < .018 else S2 if .018 <= v < .075 else S1
+        return S1
+    c.cloth(TIGHTS, lambda p, w: (legs(w) + torso(w) + arms(w) > .5) & (p[:, 1] < nk + .008) & (p[:, 1] > .2) & ~cuff(c, p, .9), .012, suit, 4, 2, .0026, .01)
+    c.boots(S2 * .8, rgb("#e8e4da"), .28)
+    P = np.concatenate([p[0] for p in c.parts["cloth"]]); ch = near(P); a0, a1 = belt(c, P, hip + .07, rgb("#20252b"), "hips", .03, .012); c.box("metal", (0, hip + .07, a1[2] + .016), (.045, .032, .008), rgb("#c9ccd0"), "hips", .006); c.box("hard", (0, hip + .07, a1[2] + .025), (.026, .018, .003), O, "hips", .003)
+    # uspravni ovratnik i patentni zatvarač
+    c.grid("cloth", lambda u, v: np.array([np.sin((u - .5) * 5.7) * (.074 + .014 * v), nk - .012 + .062 * v - .012 * np.cos((u - .5) * 5.7), c.J["neck"][2] + .014 + np.cos((u - .5) * 5.7) * (.078 + .012 * v)]), 30, 4, lambda u, v: S2 if v > .7 else S1, "chest", False); c.tube("metal", [ch(0, nk - .05 - .3 * t, .004) for t in np.linspace(0, 1, 9)], .005, rgb("#b9bcc0"), "chest", 6, .5)
+    # štitnici za koljena i laktove, uže na leđima
+    for s, x in (("L", 1), ("R", -1)):
+        k = c.J[f"loleg.{s}"]; c.ell("hard", k + [0, .0, .045], (.058, .075, .034), rgb("#20252b"), f"loleg.{s}", 18, 12); c.ell("hard", k + [0, .005, .064], (.036, .046, .024), O, f"loleg.{s}", 14, 10)
+        e = c.J[f"loarm.{s}"]; c.ell("hard", e + [x * .012, .006, -.03], (.05, .05, .034), rgb("#20252b"), f"loarm.{s}", 16, 10)
+    bk = near(P)(0, nk - .2, 0, True)[2]
+    for r in range(4): c.tube("cloth", [np.array([np.sin(t) * (.1 + .006 * r), nk - .22 + np.cos(t) * (.12 + .006 * r), bk - .022 - .014 * (r % 2)]) for t in np.linspace(0, 6.2832, 33)], .011, [rgb("#c9a86a"), rgb("#b8935a")][r % 2], "chest", 8)
+    pc = np.array([0, nk - .22, bk - .05]); c.ell("hard", pc, (.05, .05, .03), rgb("#c2503a"), "chest", 18, 12); c.tube("hard", [pc, pc + [0, 0, -.06]], .01, rgb("#caa06a"), "chest")
+    # kaciga s prugama, naočale i osmijeh
+    o, rx, rz, up = hat_axes(c); hy = o[1] - .03; hz = o[2] - .004; HR = np.array([rx + .03, up + .055, rz + .03])
+    def helm(u, v): a = (u - .5) * 6.2832; f = np.cos(a); lo = -.62 if f < .25 else -.62 + .74 * min(1, (f - .25) / .3); t = lo + (np.pi / 2 - lo) * v; return np.array([0, hy, hz]) + HR * np.array([np.cos(t) * np.sin(a), np.sin(t), np.cos(t) * np.cos(a)])
+    def hcol(u, v): x = helm(u, v)[0]; return O if abs(x) < .012 else S2 if abs(x) < .034 else S1
+    c.grid("hard", helm, 96, 24, hcol, "head"); c.grid("hard", lambda u, v: np.array([0, hy, hz]) + (helm(u, 0) - [0, hy, hz]) * (1 - .12 * v), 96, 2, rgb("#20252b"), "head")
+    st = [np.array([np.sin(t) * (rx + .012), c.mouth[1] - .045 + (.075 + .0) * (1 - np.cos(t)) , hz + .02 + np.cos(t) * .045]) for t in np.linspace(-1.5, 1.5, 15)]; c.tube("leather", st, .007, rgb("#20252b"), "head", 8, .5)
+    gy = c.eye[0][1] + .062; gz = hz + (rz + .035)
+    for s in (-1, 1): m = np.array([s * .036, gy + .012, gz + .0]); c.ell("hard", m, (.036, .026, .016), rgb("#20252b"), "head", 20, 12); c.ell("glass", m + [0, .001, .007], (.029, .02, .012), rgb("#6fc6d8"), "head", 18, 12)
+    c.tube("leather", [np.array([np.sin(t) * (rx + .034), gy + .01 + .01 * abs(np.sin(t)), hz + np.cos(t) * (rz + .032)]) for t in np.linspace(.35, 6.2832 - .35, 40)], .012, rgb("#20252b"), "head", 8, .4)
+    c.brows(c.hc, .0052, .001, .006); return c
+
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True); want = sys.argv[3:] or ["brko", "zorka", "stef", "ruza"]
+    os.makedirs(OUT, exist_ok=True); want = sys.argv[3:] or ["brko", "zorka", "stef", "ruza", "betty", "hank", "rocco"]
     for n in want: globals()[n]().write(n)

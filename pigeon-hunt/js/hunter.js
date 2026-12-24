@@ -7,10 +7,13 @@ import { fabric, dotTex } from "./textures.js";
 import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
-const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, src = {};
-export async function loadHunters(onStep) {
+const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5 };
+// novi likovi se učitaju u pozadini, tek kad je izbornik već otvoren
+let more = null; export const loadMore = () => more ??= load(MORE).catch(() => { more = null; }), hasAll = kinds => kinds.every(k => !MORE[k] || src[k]);
+export const loadHunters = onStep => load(FILE, onStep);
+async function load(list, onStep) {
   const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); let n = 0;
-  await Promise.all(Object.entries(FILE).map(async ([k, f]) => {
+  await Promise.all(Object.entries(list).map(async ([k, f]) => {
     const g = (await L.loadAsync(new URL(`../models/${f}.glb`, import.meta.url).href)).scene;
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if (m.name === "cloth") { m.normalMap = fab; m.normalScale.set(.35, .35); } if (m.name === "eye") o.castShadow = false; } }); src[k] = g; onStep?.(++n);
   }));
@@ -74,7 +77,7 @@ export class Person {
     const C = (x, y, z) => V(x, y, z).applyQuaternion(this.mq.chest).add(this.mp.chest), hy = R.uparm_R.y - R.chest.y, free = (S, i) => [C(O[i], hy + O[i + 1], O[i + 2]), V(O[i + 3], O[i + 4], O[i + 5]).applyQuaternion(this.mq.chest)];
     let gr = null, fo = null, pist = false; if (this.weapon) {
       // kundak sjedi u jamici ramena, a šake se namještaju na hvatišta; kad ruka ne doseže, pomiče se puška
-      const w = this.weapon, u = w.userData, run = clamp(this.m.v / 5, 0, 1.5), ph = this.m.u * 6.283, ga = this.ga.update(dt, clamp(s.reload || 0, 0, 1)), rl = ga.env, kk = this.kick * this.kick; pist = u.pistol; const big = pist ? .8 : this.kind === "zamkar" ? 1.5 : 1.15; this.low = lerp(this.low ?? 1, s.aim || this.kick > 0 ? 0 : 1, damp(s.aim ? 14 : 7, dt)); const lo = this.low * (1 - rl), sway = Math.sin(ph) * run * lo;
+      const w = this.weapon, u = w.userData, run = clamp(this.m.v / 5, 0, 1.5), ph = this.m.u * 6.283, ga = this.ga.update(dt, clamp(s.reload || 0, 0, 1)), rl = ga.env, kk = this.kick * this.kick; pist = u.pistol; const big = pist ? .8 : BIG[this.kind] || 1.15; this.low = lerp(this.low ?? 1, s.aim || this.kick > 0 ? 0 : 1, damp(s.aim ? 14 : 7, dt)); const lo = this.low * (1 - rl), sway = Math.sin(ph) * run * lo;
       if (pist) this.wq.setFromEuler(new THREE.Euler(-pt * (1 - rl * .6) + lo * (.45 + run * .15) - kk * .2 * big - rl * .3, lo * .35 + rl * .4, -rl * .3 + sway * .06, "YXZ")); else this.wq.setFromEuler(new THREE.Euler(-pt * (1 - rl * .6) + lo * (.36 - run * .05) - kk * .2 * big + rl * (this.kind === "zamkar" ? .12 : -.05) - fz * .3, lo * (.68 + run * .1) + rl * .3 + sway * .07, rl * -.3 - lo * .15, "YXZ"));
       const piv = pist ? u.grip : V(0, u.grip.y * .4, u.butt); w.position.copy(pist ? C(-.13, hy - .05 - lo * .2 + rl * .02, .42 - lo * .08 - rl * .08) : C(R.uparm_R.x + .055 + lo * .01, hy + .045 - lo * .15 - rl * .05, .085 + lo * .03)).sub(v4.copy(piv).applyQuaternion(this.wq)); w.position.add(v4.set(0, 0, -kk * .06 * big).applyQuaternion(this.wq)); w.position.y += Math.abs(sway) * .02;
       const wf = O[I.wf]; if (wf > 0) { w.position.lerp(C(O[I.w], hy + O[I.w + 1], O[I.w + 2]), wf); this.wq.slerp(Q().setFromEuler(new THREE.Euler(O[I.w + 3], O[I.w + 4], O[I.w + 5], "YXZ")).premultiply(this.mq.chest), wf); } w.quaternion.copy(this.wq); w.visible = true;
@@ -89,7 +92,7 @@ export class Person {
 const PARENT = { spine: "hips", chest: "spine", neck: "chest", head: "neck" }; for (const s of ["L", "R"]) Object.assign(PARENT, { ["clav_" + s]: "chest", ["uparm_" + s]: "clav_" + s, ["loarm_" + s]: "uparm_" + s, ["hand_" + s]: "loarm_" + s, ["upleg_" + s]: "hips", ["loleg_" + s]: "upleg_" + s, ["foot_" + s]: "loleg_" + s });
 
 // ---------------- pogled iz prvog lica ----------------
-const SLEEVE = { strijelac: "#4d5a38", zamkar: "#a4482f", tehnicar: "#4b5560" }, GLOVE = { strijelac: "#4a3424", zamkar: "#6a4a2c", tehnicar: "#26292d" };
+const SLEEVE = { pekarica: "#8fb4cc", strijelac: "#4d5a38", zamkar: "#a4482f", tehnicar: "#4b5560" }, GLOVE = { pekarica: "#e9dfc9", strijelac: "#4a3424", zamkar: "#6a4a2c", tehnicar: "#26292d" };
 // Šaka drži zamišljenu šipku uzduž Z: dlan je ispod nje, prsti idu uz jednu stranu i preko vrha, palac uz drugu.
 // a, b: pola širine i visine onoga što drži; f: kutovi triju članaka; idx: kutovi kažiprsta
 class Hand {
@@ -109,11 +112,12 @@ class Hand {
   // open: 0 stisnuta, 1 otvorena; lakat u prostoru puške
   pose(open, elbow) { for (const J of this.fing) for (const [j, r] of J) j.rotation.z = r * (1 - open * .75) + this.s * open * .16; for (const [j, r] of this.th) j.rotation.z = r * (1 - open * .6); eq.copy(this.g.quaternion).invert(); v1.copy(elbow).sub(this.g.position).applyQuaternion(eq).sub(this.wr).normalize(); this.arm.quaternion.setFromUnitVectors(FWD, v1); }
 }
-const FWD = V(0, 0, 1), eq = Q(), SKIN = { strijelac: "#d39c7e", zamkar: "#c98f6c", tehnicar: "#e0ae8e" }, NAIL = new THREE.MeshStandardMaterial({ color: "#efc6b2", roughness: .35 }), RUB = new THREE.MeshStandardMaterial({ color: "#15171a", roughness: .7 }), LED = new THREE.MeshBasicMaterial({ color: "#5dff7a", toneMapped: false }), STR = new THREE.MeshStandardMaterial({ color: "#d9b25a", roughness: .8 });
+const FWD = V(0, 0, 1), eq = Q(), SKIN = { pekarica: "#e3ae90", strijelac: "#d39c7e", zamkar: "#c98f6c", tehnicar: "#e0ae8e" }, NAIL = new THREE.MeshStandardMaterial({ color: "#efc6b2", roughness: .35 }), RUB = new THREE.MeshStandardMaterial({ color: "#15171a", roughness: .7 }), LED = new THREE.MeshBasicMaterial({ color: "#5dff7a", toneMapped: false }), STR = new THREE.MeshStandardMaterial({ color: "#d9b25a", roughness: .8 });
 // kako koji lik drži svoju pušku: šaka [a, b, kutovi prstiju], nagib rukohvata, laktovi; položaj pri punjenju i trku; snaga trzaja
 const HOLD = {
   strijelac: { R: { a: .021, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .021, b: .02, f: [-.05, .55, .5] }, tilt: .62, eR: V(-.2, -.36, -.5), eL: V(.22, -.42, -.2), rl: { p: [-.05, .035, .05], r: [.1, .28, .42] }, run: { p: [-.03, -.05, .03], r: [-.18, .62, .25] }, kick: [.085, .12, .012, 90, 13] },
   zamkar: { R: { a: .02, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .026, b: .025, f: [-.05, .5, .5] }, tilt: .5, eR: V(-.2, -.36, -.5), eL: V(.24, -.42, -.24), rl: { p: [-.03, .0, .06], r: [-.12, .2, .16] }, run: { p: [-.02, -.05, .03], r: [-.24, .58, .3] }, kick: [.105, .2, .02, 80, 12] },
+  pekarica: { R: { a: .021, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .028, b: .028, f: [-.05, .75, .5] }, tilt: .5, eR: V(-.2, -.36, -.5), eL: V(.24, -.42, -.24), rl: { p: [-.05, -.03, .02], r: [.1, .3, .22] }, run: { p: [-.02, -.05, .03], r: [-.24, .58, .3] }, kick: [.12, .16, .02, 62, 10] },
   tehnicar: { R: { a: .021, b: .0165, f: [.05, 1.4, .8], idx: [-.3, .95, .7] }, L: { a: .026, b: .025, f: [0, 1.2, .6], thumb: [.2, -.5, .9] }, tilt: .16, eR: V(-.17, -.4, -.42), eL: V(.26, -.36, -.4), rl: { p: [-.045, .035, .04], r: [.3, .32, .4] }, run: { p: [.0, -.06, .03], r: [-.42, .25, .1] }, kick: [.035, .14, .004, 190, 19] },
 };
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } up(dt) { for (let n = Math.ceil(dt / .012), h = dt / n; n > 0; n--) { this.v += (-this.k * this.x - this.c * this.v) * h; this.x += this.v * h; } return this.x; } }

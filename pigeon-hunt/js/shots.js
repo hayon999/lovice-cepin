@@ -33,5 +33,10 @@ export function renderShots(sr) {
     const w = seed => { const o = new Buf(sr, .5, seed).tone(.5, 4200, 1150, .075, .016, .06, .02).tone(.24, 6300, 1720, .06, .016, .06, .03).tone(.2, 2300, 2900, .045, .15, .03); const e = echo(s, sr, .5, [[.06, .3, 1500]], [], seed).d; for (let i = 0; i < e.length; i++) o.d[i] += e[i]; return o.norm(.34); }, a = w(41);
     out.tehnicar = { dry: s, tail: [a, a], v: .72, vt: 1, ref: 34, rt: 55 };
   }
+  { // Betty: pneumatski "tump" i pucanj čepa, pa siktaj zraka
+    const s = new Buf(sr, .6, 14).tone(1.5, 240, 92, .075, .001, .045).tone(.55, 480, 190, .04, .001, .03).noise(1.1, 620, 2.2, .05, .001, 330, .002).noise(.7, 2600, 1.6, .006).tone(.4, 1500, 520, .012, .012, .01).noise(.4, 3800, .8, .1, .05, 1800, .02).drive(1.35).norm(1);
+    const w = seed => echo(s, sr, .8, [[.07, .32, 900], [.16, .16, 600]], [[.1, 4200, .7, .16, .08, 2400]], seed).norm(.4);
+    out.pekarica = { dry: s, tail: [w(51), w(52)], v: .95, vt: .8, ref: 36, rt: 60 };
+  }
   return out;
 }

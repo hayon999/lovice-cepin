@@ -80,6 +80,24 @@ const make = {
     u.sh = [-1, 1].map(s => { const o = grp(b, s * .0172, .026 - P.y, .092 - P.z, cyl(.0118, .0118, .052, red(), 0, 0, .034), cyl(.0122, .0122, .013, brass(), 0, 0, .003), cyl(.0136, .0136, .002, brass(), 0, 0, -.003), at(new THREE.Mesh(new THREE.CircleGeometry(.003, 10), bright()), 0, 0, -.0045, 0, PI)); return o; });
     Object.assign(u, { grip: V(0, -.03, -.082), fore: V(0, -.038, .2), breech: V(0, .05, .07), tip: V(0, .026, .575), port: V(0, .06, .07), view: V(.135, -.15, -.38), ads: V(0, -.06, -.24) });
   },
+  // Betty: limena cijev od pećnice, valjak za tijesto kao predkundak i sanduk s bagetama
+  pekarica(g, u) {
+    const a = (...o) => g.add(...o), W = woodMat("bukva", "#c08a52", "#6b3d1c", [[.66, .82]]), en = mat("emajl", () => Phy({ color: "#dfe8e6", roughness: .28, clearcoat: .8, clearcoatRoughness: .15 })), cr = mat("korica", () => Std({ color: "#c98a3f", roughness: .75 })), cut = mat("rez", () => Std({ color: "#f0d9a4", roughness: .9 }));
+    a(loft([[-.362, .012, -.12, .021], [-.32, .015, -.112, .0235], [-.24, .016, -.092, .0235], [-.17, .012, -.068, .02], [-.12, .009, -.056, .0175], [-.08, .013, -.062, .0175], [-.05, .02, -.056, .019], [-.0, .026, -.04, .021]], W), loft([[-.374, .01, -.122, .0195], [-.362, .012, -.12, .0213]], rubber()), guard(brass()), trig(.008, bright()));
+    // kuhinjska krpa vezana oko kundaka
+    { const kr = mat("krpa", () => { const [c, q] = canvas(128); q.fillStyle = "#f4efe2"; q.fillRect(0, 0, 128, 128); q.fillStyle = "rgba(63,120,168,.55)"; for (let i = 0; i < 4; i++) { q.fillRect(i * 32, 0, 16, 128); q.fillRect(0, i * 32, 128, 16); } const t = tx(c); t.repeat.set(1, 3); return Std({ map: t, roughness: .95, side: THREE.DoubleSide }); }); a(at(loft([[-.03, .0205, -.103, .0262], [-.012, .021, -.1, .028], [.014, .0205, -.095, .0275], [.03, .02, -.09, .026]], kr), 0, 0, -.27), at(new THREE.Mesh(new THREE.ConeGeometry(.022, .07, 6, 1, true), kr), -.036, -.09, -.262, .3, 0, -.5), at(new THREE.Mesh(new THREE.ConeGeometry(.018, .06, 6, 1, true), kr), -.036, -.085, -.285, -.4, 0, -.35)); }
+    const Y = .03; a(turn([[.02, -.03], [.046, -.028], [.05, -.018], [.05, .3], [.0535, .304], [.0535, .322], [.05, .326], [.05, .46], [.056, .49], [.07, .525], [.0735, .532], [.0735, .54], [.066, .538], [.052, .5], [.045, .46], [.045, .2]], en, 0, Y, 0, 36)); for (const z of [.02, .19, .44]) a(turn([[.05, z - .008], [.0535, z - .006], [.0535, z + .006], [.05, z + .008]], brass(), 0, Y, 0, 36)); a(disc(.045, hole(), 0, Y, .21));
+    a(turn([[.0, .06], [.008, .062], [.011, .07], [.008, .084], [.023, .09], [.026, .1], [.026, .275], [.023, .285], [.008, .291], [.011, .305], [.008, .313], [0, .315]], W, 0, -.052, 0, 24)); for (const z of [.105, .27]) a(turn([[.0262, z - .004], [.028, z], [.0262, z + .004]], brass(), 0, -.052, 0), bx(.008, .034, .012, blued(), 0, -.022, z));
+    // kuhinjski sat kao tlakomjer i cijev za zrak
+    a(at(new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, .018, 28), red()), .058, .048, .07, 0, 0, PI / 2), at(new THREE.Mesh(new THREE.CircleGeometry(.021, 24), mat("sat", () => { const [c, q] = canvas(128); q.fillStyle = "#fbf7ec"; q.beginPath(); q.arc(64, 64, 64, 0, 7); q.fill(); q.strokeStyle = "#222"; q.lineWidth = 5; for (let i = 0; i < 12; i++) { const w = i * .5236; q.beginPath(); q.moveTo(64 + Math.cos(w) * 46, 64 + Math.sin(w) * 46); q.lineTo(64 + Math.cos(w) * 58, 64 + Math.sin(w) * 58); q.stroke(); } q.strokeStyle = "#e07f22"; q.lineWidth = 9; q.beginPath(); q.moveTo(64, 64); q.lineTo(94, 34); q.stroke(); return Std({ map: tx(c), roughness: .4 }); })), .0675, .048, .07, 0, PI / 2), tube([[.05, .02, .0], [.066, -.01, -.02], [.05, -.035, -.05], [.02, -.03, -.06]], .006, rubber()));
+    // sanduk s poklopcem; pereca je nišan
+    a(bx(.074, .006, .17, W, 0, .082, .1)); for (const s of [-1, 1]) for (const y of [.094, .112]) a(bx(.005, .013, .17, W, s * .036, y, .1)); for (const z of [.017, .183]) a(bx(.074, .034, .005, W, 0, .1, z));
+    const bag = (x, y, z, l, r) => { const q = at(new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 14).rotateX(PI / 2), cr), x, y, z); return [q, ...[-.32, 0, .32].map(k => at(new THREE.Mesh(new THREE.CapsuleGeometry(r * .22, r * 1.1, 3, 6).rotateZ(PI / 2), cut), x, y + r * .88, z + k * l, 0, .6))]; };
+    u.mag = grp(g, 0, 0, .1, ...bag(-.017, .104, 0, .115, .0165), ...bag(.017, .104, 0, .115, .0165)); u.lid = grp(g, .036, .122, .1, bx(.076, .005, .172, W, -.036, .003, 0), bx(.016, .01, .02, brass(), -.074, .004, 0));
+    u.load = grp(g, 0, Y, .4, ...bag(0, 0, 0, .3, .034));
+    a(at(new THREE.Mesh(new THREE.TorusGeometry(.0125, .0038, 8, 20), cr), -.0085, .118, .528), at(new THREE.Mesh(new THREE.TorusGeometry(.0125, .0038, 8, 20), cr), .0085, .118, .528), bx(.007, .012, .007, brass(), 0, .1, .53));
+    Object.assign(u, { grip: V(0, -.03, -.082), fore: V(0, -.052, .19), breech: V(-.012, .15, .09), tip: V(0, Y, .6), port: V(0, .1, .1), view: V(.2, -.265, -.42), ads: V(0, -.135, -.24) });
+  },
   tehnicar(g, u) {
     const a = (...o) => g.add(...o), ex = (pts, th, m, bev) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); return new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: th - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 4 }).translate(0, 0, -(th - 2 * bev) / 2).rotateY(-PI / 2), m); };
     a(ex([[-.062, -.11], [-.07, -.045], [-.078, -.018], [-.086, .004], [-.08, .01], [.108, .01], [.108, -.004], [.05, -.008], [.012, -.01], [-.004, -.03], [-.018, -.112]], .029, poly(), .006)); for (const s of [-1, 1]) { a(at(ex([[-.052, -.1], [-.058, -.035], [-.02, -.03], [-.028, -.102]], .004, rubber(), .0012), s * .0148, 0, 0)); for (let i = 0; i < 5; i++) a(bx(.0022, .0026, .026, poly(), s * .0168, -.045 - i * .011, -.041 + i * .001)); a(bx(.002, .004, .05, orange(), s * .0148, .002, .062), bx(.0022, .005, .012, blued(), s * .0152, .003, -.012)); }
@@ -96,8 +114,9 @@ const make = {
     Object.assign(u, { grip: V(0, -.05, -.045), fore: V(.006, -.062, -.036), well: V(0, -.12, -.05), rack: V(0, .045, -.066), tip: V(0, .032, .15), port: V(-.012, .05, .02), view: V(.105, -.115, -.4), ads: V(0, -.069, -.33), pistol: true });
   }
 };
-export function makeWeapon(type, full) { const g = new THREE.Group(); make[type](g, g.userData, full); bake(g); const u = g.userData; u.type = type; u.butt = { strijelac: -.385, zamkar: -.365 }[type]; u.hold = type === "strijelac" ? V(0, -.034, .17) : type === "zamkar" ? V(0, -.036, .16) : V(.022, -.062, -.036); return g; }
+export function makeWeapon(type, full) { const g = new THREE.Group(); make[type](g, g.userData, full); bake(g); const u = g.userData; u.type = type; u.butt = { strijelac: -.385, zamkar: -.365, pekarica: -.365 }[type]; u.hold = type === "pekarica" ? V(0, -.05, .16) : type === "strijelac" ? V(0, -.034, .17) : type === "zamkar" ? V(0, -.036, .16) : V(.022, -.062, -.036); return g; }
 
+const win2 = (x, a, b, c, d) => step(x, a, b) * (1 - step(x, c, d));
 // ---------------- animacija puške: pucanj, zatvarač i punjenje ----------------
 // L i R: pomak ruke od svog mjesta (u prostoru puške), Lo i Ro: koliko je šaka otvorena
 export class GunAnim {
@@ -116,6 +135,10 @@ export class GunAnim {
       const inn = S(.5, .6), h = rl ? S(.2, .42) - S(.62, .78) : 0; u.sh.forEach((o, i) => { o.visible = !(rl > .17 && rl < .4); o.position.copy(o.p0); if (rl > .17 && rl < .62) o.position.z -= (1 - inn) * .075; if (rl > .17 && rl < .5) { const k = 1 - S(.4, .5); o.position.y -= k * .1; o.position.x -= k * .12; } });
       if (h > 0) { const dip = Math.sin(clamp((rl - .2) / .22, 0, 1) * PI); go(R, u.grip, u.breech, S(.3, .46) - S(.62, .78)); R.y -= dip * .16; R.x -= dip * .08; R.z -= (1 - inn) * .05 * h; R.y += .012 * h; this.Ro = h * .45; }
       if (rl) L.y -= Math.sin(u.brl.rotation.x) * (u.fore.z - .088);
+    } else if (this.type === "pekarica") {
+      // hitac isprazni cijev, nova bageta sklizne naprijed; punjenje: poklopac, pregršt bageta, poklopac
+      const nx = rl ? step(rl, .8, .92) : step(T, .3, .62); u.load.visible = rl ? rl > .8 : T > .3; u.load.position.z = u.load.p0.z - (1 - nx) * .3; if (!rl && T < 2) this.once("n", T > .34, "ubaci"); const op = rl ? S(.06, .17) - S(.74, .82) : 0; u.lid.rotation.z = -op * 2; u.mag.visible = !(rl > 0 && rl < .56);
+      if (rl) { this.once("a", rl > .07, "poklopac"); this.once("b", rl > .55, "loaf"); this.once("c", rl > .79, "poklopac"); const h = S(.14, .26) - S(.66, .8), dn = win2(rl, .24, .36, .44, .54); go(R, u.grip, u.breech, h); R.y -= dn * .34; R.x -= dn * .16; R.z -= dn * .08; R.y -= win2(rl, .52, .58, .6, .68) * .03; this.Ro = h * .5; }
     } else {
       const k = T < .1 ? Math.sin(T / .1 * PI) : 0, lock = rl ? S(0, .03) - S(.76, .8) : 0; u.slide.position.z = -Math.max(k * .036, lock * .034); if (!rl) this.once("e", T < .5 && T > .02, "caura", 1);
       const m = u.mag, drop = clamp((rl - .06) / .16, 0, 1), inn = S(.36, .56); m.position.copy(m.p0); m.visible = !(rl > .22 && rl < .34); m.rotation.x = 0; if (rl) { const f = rl < .3 ? drop * drop * .42 : (1 - inn) * .15; m.position.y -= f; m.position.z -= f * .16; if (rl < .3) m.rotation.x = drop * .5; else m.position.x += (1 - inn) * .05;
@@ -126,7 +149,7 @@ export class GunAnim {
 }
 
 // ---------------- bljesak iz cijevi ----------------
-export const FLASH = { strijelac: { s: .34, c: "#ffd9a0", rays: 4, l: 3, w: .75, a: .06 }, zamkar: { s: .78, c: "#ffb765", rays: 9, l: 1.2, w: 1.1, a: .5 }, tehnicar: { s: .27, c: "#ffe7b8", rays: 5, l: .8, w: .6, a: .25 } }, ftex = {};
+export const FLASH = { pekarica: { s: .5, c: "#fff6e6", rays: 9, l: .5, w: .9, a: .6 }, strijelac: { s: .34, c: "#ffd9a0", rays: 4, l: 3, w: .75, a: .06 }, zamkar: { s: .78, c: "#ffb765", rays: 9, l: 1.2, w: 1.1, a: .5 }, tehnicar: { s: .27, c: "#ffe7b8", rays: 5, l: .8, w: .6, a: .25 } }, ftex = {};
 export function flashMesh(type) {
   const F = FLASH[type], t = ftex[type] ??= (() => { const S = 256, [c, g] = canvas(S), r = rng(F.rays * 7); g.translate(S / 2, S / 2); const h = g.createRadialGradient(0, 0, 0, 0, 0, 62); h.addColorStop(0, "rgba(255,255,255,1)"); h.addColorStop(.35, "rgba(255,236,190,.85)"); h.addColorStop(1, "rgba(255,150,40,0)"); for (let i = 0; i < F.rays; i++) { g.save(); g.rotate(i / F.rays * 6.283 + (r() - .5) * .5); const l = 70 + r() * 54, w = 9 + r() * 15, q = g.createLinearGradient(0, 0, l, 0); q.addColorStop(0, "rgba(255,245,215,1)"); q.addColorStop(.5, "rgba(255,190,90,.75)"); q.addColorStop(1, "rgba(255,110,20,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(0, -w); g.quadraticCurveTo(l * .5, -w * .7, l, 0); g.quadraticCurveTo(l * .5, w * .7, 0, w); g.fill(); g.restore(); } g.fillStyle = h; g.fillRect(-S / 2, -S / 2, S, S); return tx(c); })();
   const side = ftex[type + "2"] ??= (() => { // jezik plamena iz cijevi, gledan sa strane: a = širina lepeze

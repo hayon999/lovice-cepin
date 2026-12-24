@@ -13,6 +13,8 @@ export const ALARM_HUM = 10;         // uzbuna kad su među lovcima barem dva č
 export const SHIELD = 12;           // golub je zaštićen do prvog pisma, ali najviše toliko od početka meča
 export const LOST_T = 6, LOST_R = 20; // lovac bez traga nakon toliko sekundi dobije mig: krug ovog polumjera
 export const HAT_T = 8, HAT_K = 3;  // golub na lovčevoj glavi: najdulje trajanje i množitelj coina
+export const LOAF_R = 15, LOAF_T = 5, LOAF_W = 1; // Bettyn kruh: dokle ga jato čuje, koliko dugo kljuca i koliko golub ima vremena prije nego što jato krene (s)
+export const FLOUR_R = 4.5, FLOUR_L = 9, FLOUR_T = 5; // oblak brašna: polumjer, trajanje i koliko dugo golub ostavlja trag
 export const RUN = 3.8;             // brzina jata (i glumca) koje trči prema kruhu
 export const CHASE_EASE = .4;     // botovi su u potjeri oštriji (manje = opasnije)
 export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih toliko sekundi
@@ -54,7 +56,7 @@ export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 
 export const TYPES = {
   strijelac: {
-    name: "Buck", role: "Sharpshooter", color: "#4f8a3c",
+    name: "Buck", role: "Sniper", color: "#4f8a3c",
     ic: "🎯", gain: "Hits from far away.",
     weapon: { name: "Rifle", mag: 5, reload: 2.4, gap: .95, speed: 230, spread: .0015, hip: .02, pellets: 1, range: 260, zoom: 22, kick: .05 },
     tools: [{ id: "raketa", name: "Flare", cd: 22, d: "Shows the pigeon. If it hides, shows a circle." }],
@@ -70,6 +72,12 @@ export const TYPES = {
     ic: "📡", gain: "Finds a hidden pigeon.",
     weapon: { name: "Pistol", mag: 12, reload: 1.5, gap: .17, speed: 170, spread: .008, hip: .02, pellets: 1, range: 110, zoom: 45, kick: .025 },
     tools: [{ id: "radar", name: "Radar", cd: 18, max: 2, d: "Points toward the pigeon, even a hidden one. Two radars cross." }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 2, d: "Blows the pigeon's cover when it comes close." }],
+  },
+  pekarica: {
+    name: "Betty", role: "Baker", color: "#8fb8d6",
+    ic: "🥖", gain: "The flock runs. The fake hesitates.",
+    weapon: { name: "Baguette launcher", mag: 3, reload: 2.3, gap: .95, speed: 75, spread: .012, hip: .03, pellets: 1, range: 55, zoom: 52, kick: .09, fat: .55 },
+    tools: [{ id: "kruh", name: "Bread", cd: 13, d: "Pigeons near it run to eat. Shoot the one that doesn't." }, { id: "brasno", name: "Flour", cd: 12, max: 2, d: "A pigeon that moves through it leaves a white trail." }],
   },
 };
 export const TYPE_IDS = Object.keys(TYPES);
@@ -94,8 +102,8 @@ export const EVENTS = {
 };
 // tajni savjeti na učitavanju i dok se čeka meč; svaki mora odgovarati pravilima u sim.js
 export const TIPS = {
-  golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it.", "Take a nap in the crowd. Sleeping pigeons don't coo.", "Drop your “mail” on a radar. It starts to lie."],
-  lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Two radars cross where the pigeon sits.", "Bullets that almost hit the pigeon pay coins too."],
+  golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it.", "Flour in the air? Stand still until it settles.", "Take a nap in the crowd. Sleeping pigeons don't coo.", "Drop your “mail” on a radar. It starts to lie."],
+  lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Two radars cross where the pigeon sits.", "Throw bread and look for the one that isn't hungry.", "Bullets that almost hit the pigeon pay coins too."],
 };
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
