@@ -99,8 +99,9 @@ export const TIPS = {
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
 
-// gluma: 1 = običan golub bez kape, 2 do 5 = poze
-export const POSES = ["Statue", "Dead", "Hat", "Plushie"], POSE_IC = ["🗿", "💀", "🎩", "🧸"];
+// gluma: 1 = običan golub bez kape, 2 spava, 3 sunča se, 4 šešir na lovčevoj glavi, 5 pleše. Sve osim šešira radi i jato.
+export const POSES = ["Sleep", "Sunbathe", "Hat", "Dance"], POSE_IC = ["😴", "☀️", "🎩", "💃"], WAKE = 1;
+export const POSE_D = ["You don't coo, but need 1 s to wake up.", "Coins x1.5 while hunters look.", "Jump on that hunter's head. Coins x3.", "Pigeons gather around you. It's loud."], POSE_H = ["Asleep. No cooing.", "Sunbathing. Coins x1.5", "You're a hat.", "Dancing! Company is coming."];
 export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop" };
 
 export const ANIMALS = {

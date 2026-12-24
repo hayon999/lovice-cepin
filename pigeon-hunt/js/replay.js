@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { clamp, lerp, wrap, TYPES } from "./config.js";
 import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
 const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4, pre = type => type === "kriva" ? 2.8 : PRE;
-const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt", "bread", "two", "lim"];
+const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt", "bread", "two", "lim", "po", "fan"];
 
 // ---------------- pamćenje ----------------
 let snaps = [], evs = [], best = {}, pend = {}, light = null, lightAt = 0, names = {}, birdName = "Pigeon";
@@ -32,7 +32,7 @@ export function recEvent(e, S) {
   else if (e.k === "kraj") offer("kraj", t, e.ch ? .9 : .66, { win: e.win, id: e.by, ch: e.ch });
 }
 export function recBest() { for (const k in pend) settle(k); return Object.values(best).sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.tm - b.tm); }
-const POZA = { 2: "is a statue", 3: "plays dead", 4: "is a hat", 5: "is a plushie" };
+const POZA = { 2: "is fast asleep", 3: "is sunbathing", 4: "is a hat", 5: "is dancing" };
 export const TITLE = { gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Flock attack", tik: "Close call", bum: "Boom", pad: "Hunter down", kraj: "The ending", sesir: "Hat of the day", kruh: "Bread!", macka: "Cat attack", dvije: "Wrong Rose" };
 function caption(c) {
   const m = c.meta, n = c.names[m.id] || "Hunter";
