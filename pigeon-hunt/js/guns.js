@@ -98,6 +98,15 @@ const make = {
     a(at(new THREE.Mesh(new THREE.TorusGeometry(.0125, .0038, 8, 20), cr), -.0085, .118, .528), at(new THREE.Mesh(new THREE.TorusGeometry(.0125, .0038, 8, 20), cr), .0085, .118, .528), bx(.007, .012, .007, brass(), 0, .1, .53));
     Object.assign(u, { grip: V(0, -.03, -.082), fore: V(0, -.052, .19), breech: V(-.012, .15, .09), tip: V(0, Y, .6), port: V(0, .1, .1), view: V(.2, -.265, -.42), ads: V(0, -.135, -.24) });
   },
+  // Rocco: veliki revolver s dugom cijevi i bubnjem na 6 metaka
+  kaskader(g, u) {
+    const a = (...o) => g.add(...o), St = mat("revolver", () => Std({ color: "#c3c7cc", metalness: .9, roughness: .26 })), Dk = blued(), Wd = woodMat("orah4", "#7a4424", "#2c180a", [[.3, .8]]), Y = .034;
+    a(bx(.027, .088, .036, Wd, 0, -.066, -.052, .26), bx(.029, .014, .04, St, 0, -.112, -.064, .26), bx(.02, .046, .05, St, 0, .008, -.042), bx(.018, .012, .1, St, 0, .053, -.004), bx(.016, .012, .06, St, 0, .006, .01), bx(.012, .02, .016, St, 0, .028, -.06));
+    a(cyl(.0088, .0088, .14, St, 0, Y, .1), bx(.009, .013, .11, St, 0, Y - .013, .088), bx(.0034, .009, .012, Dk, 0, Y + .0125, .16), bx(.008, .005, .012, Dk, 0, .0615, -.045), disc(.0056, hole(), 0, Y, .1705), tube([[0, -.012, .028], [0, -.03, .026], [0, -.036, .006], [0, -.02, -.014]], .0028, St), tube([[0, -.006, .01], [0, -.017, .014], [0, -.024, .01]], .0024, Dk));
+    u.cyl = grp(g, 0, Y - .004, .002, turn([[0, -.024], [.0195, -.024], [.021, -.02], [.021, .02], [.0195, .024], [0, .024]], St, 0, 0, 0, 24)); for (let i = 0; i < 6; i++) { const an = i * PI / 3; u.cyl.add(at(new THREE.Mesh(new THREE.BoxGeometry(.008, .006, .03), Dk), Math.cos(an) * .0195, Math.sin(an) * .0195, .006, 0, 0, an + PI / 2), disc(.0042, brass(), Math.cos(an + .52) * .013, Math.sin(an + .52) * .013, -.0245)); }
+    u.ham = grp(g, 0, .034, -.066, bx(.006, .024, .008, Dk, 0, .014, -.002, -.3), bx(.009, .005, .012, Dk, 0, .027, -.008));
+    Object.assign(u, { grip: V(0, -.05, -.045), fore: V(.006, -.062, -.036), well: V(-.03, Y - .01, .0), rack: V(0, .045, -.066), tip: V(0, Y, .175), port: V(-.02, .03, 0), view: V(.105, -.115, -.4), ads: V(0, -.07, -.33), pistol: true });
+  },
   // Hank: mušketa s trubom, kremen, mjedeni lav i šipka za nabijanje
   sokolar(g, u) {
     const a = (...o) => g.add(...o), W = woodMat("orah2", "#6b4322", "#2c180a", [[.66, .82]]), W2 = woodMat("orah3", "#6b4322", "#2c180a", [[.2, .85]]), Y = .028, st2 = mat("staroZeljezo", () => Std({ color: "#59554e", metalness: .8, roughness: .42 }));
@@ -155,6 +164,10 @@ export class GunAnim {
       const ck = rl ? 1 - S(.86, .93) : 1 - step(-T, -.02, 0); u.cock.rotation.x = -.55 + ck * 1.0; u.fz.rotation.x = -ck * .9; const horn = rl ? win2(rl, .08, .16, .36, .43) : 0; u.horn.visible = horn > .15; u.horn.position.set(0, u.horn.p0.y + (1 - horn) * .06, u.horn.p0.z); u.horn.rotation.z = Math.sin(rl * 90) * .16 * horn;
       const pull = S(.42, .5), back = S(.8, .87), k = pull * (1 - back), pump = rl > .5 && rl < .8 ? .5 + .5 * Math.cos((rl - .5) / .3 * PI * 4) : 1, m = u.ram; m.position.copy(m.p0); if (rl) { m.position.z += k * (.3 - (1 - pump) * .19); m.position.y += step(rl, .47, .52) * (1 - step(rl, .79, .83)) * .062; }
       if (rl) { this.once("a", rl > .14, "puni"); this.once("b", rl > .57, "nabij"); this.once("c", rl > .72, "nabij"); this.once("d", rl > .88, "kokot"); const h = S(.02, .12) * (1 - S(.88, .98)), tgt = V(0, horn > 0 && rl < .4 ? .1 : m.position.y + .0, horn > 0 && rl < .4 ? .47 : m.position.z + .1); go(L, u.fore, tgt, h); this.Lo = h * .25; }
+    } else if (this.type === "kaskader") {
+      // bubanj se okrene za jedno mjesto, kokot padne; punjenje: bubanj van, čahure, bubanj unutra
+      const tk = clamp(T / .14, 0, 1), c = u.cyl, out = rl ? S(.08, .2) - S(.74, .86) : 0; c.position.copy(c.p0); c.position.x -= out * .034; c.position.y -= out * .012; c.rotation.z = rl ? rl * PI * 5 : -tk * PI / 3; u.ham.rotation.x = rl ? -.55 : T < .05 ? 0 : -.55 * clamp((T - .05) / .16, 0, 1);
+      if (rl) { this.once("a", rl > .09, "pmag1"); this.once("b", rl > .5, "pmag2"); this.once("c", rl > .8, "kokot"); const w = S(.14, .28) * (1 - S(.7, .82)); go(L, u.fore, u.well, w); L.y += Math.sin(rl * 40) * .006 * w; this.Lo = w * .35; }
     } else if (this.type === "pekarica") {
       // hitac isprazni cijev, nova bageta sklizne naprijed; punjenje: poklopac, pregršt bageta, poklopac
       const nx = rl ? step(rl, .8, .92) : step(T, .3, .62); u.load.visible = rl ? rl > .8 : T > .3; u.load.position.z = u.load.p0.z - (1 - nx) * .3; if (!rl && T < 2) this.once("n", T > .34, "ubaci"); const op = rl ? S(.06, .17) - S(.74, .82) : 0; u.lid.rotation.z = -op * 2; u.mag.visible = !(rl > 0 && rl < .56);
@@ -169,7 +182,7 @@ export class GunAnim {
 }
 
 // ---------------- bljesak iz cijevi ----------------
-export const FLASH = { sokolar: { s: 1.05, c: "#ffb25a", rays: 11, l: 1.5, w: 1.25, a: .55 }, pekarica: { s: .5, c: "#fff6e6", rays: 9, l: .5, w: .9, a: .6 }, strijelac: { s: .34, c: "#ffd9a0", rays: 4, l: 3, w: .75, a: .06 }, zamkar: { s: .78, c: "#ffb765", rays: 9, l: 1.2, w: 1.1, a: .5 }, tehnicar: { s: .27, c: "#ffe7b8", rays: 5, l: .8, w: .6, a: .25 } }, ftex = {};
+export const FLASH = { kaskader: { s: .5, c: "#ffd08a", rays: 6, l: 1.3, w: .8, a: .3 }, sokolar: { s: 1.05, c: "#ffb25a", rays: 11, l: 1.5, w: 1.25, a: .55 }, pekarica: { s: .5, c: "#fff6e6", rays: 9, l: .5, w: .9, a: .6 }, strijelac: { s: .34, c: "#ffd9a0", rays: 4, l: 3, w: .75, a: .06 }, zamkar: { s: .78, c: "#ffb765", rays: 9, l: 1.2, w: 1.1, a: .5 }, tehnicar: { s: .27, c: "#ffe7b8", rays: 5, l: .8, w: .6, a: .25 } }, ftex = {};
 export function flashMesh(type) {
   const F = FLASH[type], t = ftex[type] ??= (() => { const S = 256, [c, g] = canvas(S), r = rng(F.rays * 7); g.translate(S / 2, S / 2); const h = g.createRadialGradient(0, 0, 0, 0, 0, 62); h.addColorStop(0, "rgba(255,255,255,1)"); h.addColorStop(.35, "rgba(255,236,190,.85)"); h.addColorStop(1, "rgba(255,150,40,0)"); for (let i = 0; i < F.rays; i++) { g.save(); g.rotate(i / F.rays * 6.283 + (r() - .5) * .5); const l = 70 + r() * 54, w = 9 + r() * 15, q = g.createLinearGradient(0, 0, l, 0); q.addColorStop(0, "rgba(255,245,215,1)"); q.addColorStop(.5, "rgba(255,190,90,.75)"); q.addColorStop(1, "rgba(255,110,20,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(0, -w); g.quadraticCurveTo(l * .5, -w * .7, l, 0); g.quadraticCurveTo(l * .5, w * .7, 0, w); g.fill(); g.restore(); } g.fillStyle = h; g.fillRect(-S / 2, -S / 2, S, S); return tx(c); })();
   const side = ftex[type + "2"] ??= (() => { // jezik plamena iz cijevi, gledan sa strane: a = širina lepeze

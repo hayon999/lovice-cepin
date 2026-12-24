@@ -7,7 +7,7 @@ const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos, st = (x, a, b) => 
 // držanje: f brzina koraka, lift dizanje noge, lean nagib, low čučanj, up uspravnost, tw protuzakret, toe stopala van, sway gegajući hod
 const STYLE = {
   strijelac: { f: .94, lift: 1, lean: .35, low: 0, up: .1, tw: .45, toe: .16, sway: .5, bob: 1.1 }, zamkar: { f: 1.08, lift: .85, lean: 1.55, low: .055, up: -.02, tw: 1.1, toe: .04, sway: .8, bob: .8 },
-  tehnicar: { f: 1, lift: 1.45, lean: .8, low: .01, up: .02, tw: 1.3, toe: .3, sway: 2, bob: 1.6 }, sokolar: { f: .9, lift: 1.05, lean: .25, low: .01, up: .08, tw: .45, toe: .3, sway: 1.3, bob: 1.2 }, pekarica: { f: 1.22, lift: .7, lean: .45, low: 0, up: .05, tw: .9, toe: .28, sway: 2.3, bob: 1.7 }, ruza: { f: 1.15, lift: .7, lean: .5, low: 0, up: .03, tw: .7, toe: .2, sway: 1.6, bob: 1 },
+  tehnicar: { f: 1, lift: 1.45, lean: .8, low: .01, up: .02, tw: 1.3, toe: .3, sway: 2, bob: 1.6 }, kaskader: { f: 1.12, lift: 1.3, lean: 1.1, low: .02, up: 0, tw: 1.5, toe: .35, sway: 1.1, bob: 2 }, sokolar: { f: .9, lift: 1.05, lean: .25, low: .01, up: .08, tw: .45, toe: .3, sway: 1.3, bob: 1.2 }, pekarica: { f: 1.22, lift: .7, lean: .45, low: 0, up: .05, tw: .9, toe: .28, sway: 2.3, bob: 1.7 }, ruza: { f: 1.15, lift: .7, lean: .5, low: 0, up: .03, tw: .7, toe: .2, sway: 1.6, bob: 1 },
 }, DEF = { f: 1, lift: 1, lean: 1, low: 0, up: 0, tw: 1, toe: .1, sway: 1, bob: 1 };
 const put = (P, i, ...a) => { for (let k = 0; k < a.length; k++) P[i + k] = a[k]; }, add = (P, i, ...a) => { for (let k = 0; k < a.length; k++) P[i + k] += a[k]; };
 // udio vremena u kojem je stopalo na tlu, po brzini
@@ -74,6 +74,14 @@ const DANCE = {
     for (let i = 0; i < 2; i++) cue("pljes" + i, T > .43 + i * .435, "pljes"); cue("oblak", T > 1.16); cue("kih", T > 2.12);
   },
   // Hank: digne rukavicu, zvizne i ponosno čeka. Gary stigne s krive strane
+  // Rocco: skok s rukama u zrak, doskok "superjunaka" na šaku, pa pokaže mišiće
+  kaskader(P, o, T, t, cue) {
+    const pre = win(T, .08, .22, .28, .36), air = S(clamp((T - .32) / .62, 0, 1) * PI), dn = win(T, .94, 1.06, 1.85, 2.05), fx = st(T, 2.05, 2.3), pump = fx * S(T * 14) * .04, tw = fx * S(T * 6.5);
+    stand(P, o, -.02); stow(P, o); put(P, I.hp, 0, -.02 + air * .45 - dn * .4 - pre * .2, dn * .05); for (const i of [I.fL, I.fR]) P[i + 1] += air * .43; P[I.fL + 2] += dn * .3 + air * .1; P[I.fR + 2] -= dn * .34;
+    put(P, I.h, 0, tw * .12, 0); put(P, I.sp, dn * .35 - air * .15 + pre * .2, tw * .15, 0); put(P, I.ch, dn * .3 - air * .22 - fx * .12 + pre * .15, tw * .25, 0); put(P, I.nk, 0, 0, 0); put(P, I.hd, -dn * .5 - fx * .1 - air * .1, tw * -.25, 0);
+    if (fx > 0) { hand(P, "L", .44, .4 + pump, .02, 1, .1, .4); hand(P, "R", -.44, .4 - pump, .02, -1, .1, .4); } else { hand(P, "L", lerp(.3 + air * .08, .14, dn), lerp(-.22 + air * .85 - pre * .1, -.6, dn), lerp(.08, .26, dn), 1, .1, .4); hand(P, "R", -(.3 + air * .08) - dn * .26, lerp(-.22 + air * .85 - pre * .1, .34, dn), .06 - dn * .22, -1, .1, .4); }
+    cue("skok", T > .3); cue("spot", T > 1.02);
+  },
   sokolar(P, o, T, t, cue) {
     stand(P, o); stow(P, o); const up = win(T, 0, .3, 1.72, 1.8), wh = win(T, .3, .42, .8, .95), wait = win(T, .95, 1.1, 1.6, 1.7), look = win(T, 1.5, 1.6, 1.74, 1.8), duck = win(T, 1.74, 1.88, 2.5, 2.75), end = st(T, 2.7, 2.95), a = S(T * 25) * duck;
     put(P, I.hp, 0, -.02 - duck * .3, -duck * .1); put(P, I.h, duck * .3, look * .5, 0); put(P, I.sp, -.08 * up + duck * .45, look * .3 + a * .1, 0); put(P, I.ch, -.16 * up + duck * .3 - wh * .06, look * .3 - up * .12, a * .06); put(P, I.nk, -.06 * up, look * .4, 0); put(P, I.hd, -.22 * wait - .1 * up + duck * .25, look * .8 + wait * S(T * 5) * .25 - end * S(T * 17) * .22, 0);

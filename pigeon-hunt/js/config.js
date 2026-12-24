@@ -85,9 +85,17 @@ export const TYPES = {
     weapon: { name: "Blunderbuss", mag: 1, reload: 2.2, gap: .4, speed: 150, spread: .055, hip: .062, pellets: 12, range: 50, zoom: 54, kick: .13 },
     tools: [{ id: "gary", name: "Gary", cd: 17, d: "Your goose chases a flying pigeon. It drops the letter." }, { id: "zvizduk", name: "Whistle", cd: 11, d: "Aim at a roof. Gary guards it and honks at the pigeon." }],
   },
+  kaskader: {
+    name: "Rocco", role: "Stuntman", color: "#6a78d9",
+    ic: "🤸", gain: "Goes wherever the pigeon goes.",
+    weapon: { name: "Revolver", mag: 6, reload: 2.1, gap: .34, speed: 175, spread: .011, hip: .028, pellets: 1, range: 75, zoom: 46, kick: .075 },
+    tools: [{ id: "klip", name: "Plunger", cd: 9, d: "Aim at a roof edge. The rope pulls you up there." }, { id: "trampolin", name: "Trampoline", cd: 16, max: 1, d: "Bounces hunters high. Pigeons can't land on it." }],
+  },
 };
+// Rocco: domet i brzina užeta, trajanje i visina trampolina
+export const ROPE_R = 30, ROPE_V = 24, TRAMP_T = 45, TRAMP_H = 11, TRAMP_GAP = 4;
 // guska Gary: brzina i trajanje lova, domet ugriza, polumjer i trajanje straže
-export const GARY_V = 23.5, GARY_T = 6, GARY_R = 1.6, GUARD_R = 15, GUARD_T = 30;
+export const GARY_V = 23.5, GARY_T = 5, GARY_R = 1.6, GUARD_R = 15, GUARD_T = 30;
 export const TYPE_IDS = Object.keys(TYPES);
 
 export const SKILLS = {
@@ -119,7 +127,7 @@ export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "
 // gluma: 1 = običan golub bez kape, 2 spava, 3 sunča se, 4 šešir na lovčevoj glavi, 5 pleše. Sve osim šešira radi i jato.
 export const POSES = ["Sleep", "Sunbathe", "Hat", "Dance"], POSE_IC = ["😴", "☀️", "🎩", "💃"], WAKE = 1;
 export const POSE_D = ["You don't coo, but need 1 s to wake up.", "Coins x1.5 while hunters look.", "Jump on that hunter's head. Coins x3.", "Pigeons gather around you. It's loud."], POSE_H = ["Asleep. No cooing.", "Sunbathing. Coins x1.5", "You're a hat.", "Dancing! Company is coming."];
-export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose" };
+export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose", zid: "aimed for the roof and hit the wall" };
 
 export const ANIMALS = {
   zec: { name: "Rabbit", coins: 5, r: .45 },

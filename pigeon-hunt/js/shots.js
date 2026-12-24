@@ -41,6 +41,10 @@ export function renderShots(sr) {
   { // Hank: stari top iz kojeg pukne pol dućana, najglasniji i najdublji
     const s = new Buf(sr, 1.1, 15).noise(.9, 3400, .8, .004).noise(1.9, 760, .9, .09, .001, 330, .002).noise(1.5, 210, .9, .16, .003, 120, .004).tone(1.35, 120, 36, .19, .001, .07).noise(.6, 1900, 1.2, .05, .02).noise(.3, 5200, 2, .012, .055).noise(.24, 4600, 2, .012, .1).drive(1.7).norm(1);
     const w = (g, seed) => echo(s, sr, 2.4, [[.1 + g, .5, 900], [.21 - g, .42, 700], [.36 + g, .4, 600], [.58 - g, .28, 500], [.95 + g, .18, 420]], [[.3, 420, .6, .5, .04, 180]], seed).norm(.7);
+    out.kaskader = (() => { // Rocco: revolver, suh i oštar pucanj s kratkom jekom
+      const s = new Buf(sr, .7, 21).noise(1.2, 4200, .8, .003).noise(1.6, 1500, .9, .035, .001, 700, .002).noise(.9, 420, .9, .07, .002, 200, .003).tone(.9, 210, 70, .09, .001, .04).noise(.3, 6000, 2, .01, .03).drive(1.5).norm(1);
+      const w = (g, seed) => echo(s, sr, 1.8, [[.09 + g, .45, 1400], [.19 - g, .36, 1100], [.33 + g, .3, 900], [.52 - g, .2, 700]], [[.25, 700, .6, .4, .03, 300]], seed).norm(.6);
+      return { dry: s, tail: [w(.004, 71), w(-.005, 72)], v: 1, vt: .8, ref: 44, rt: 110 }; })();
     out.sokolar = { dry: s, tail: [w(.005, 61), w(-.006, 62)], v: 1.15, vt: .95, ref: 50, rt: 130 };
   }
   return out;
