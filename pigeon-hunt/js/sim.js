@@ -1,5 +1,5 @@
 // Pravila igre, kretanje i botovi. Ništa odavde ne crta; domaćin sobe vodi cijelu partiju.
-import { HALF, PIGEON_LIVES, ROUND_TIME, START_DELAY, HIT_SAFE, STARVE, HIGH, HINT_R, BOT_AIM, botEase, COO, BOLD_R, PICK_R, DROP_R, RUZA_R, TYPES, TYPE_IDS, SKILLS, SKILL_IDS, EVENT_IDS, ANIMALS, rng, clamp, lerp, damp, wrap } from "./config.js";
+import { HALF, PIGEON_LIVES, ROUND_TIME, START_DELAY, HIT_SAFE, STARVE, HIGH, HINT_R, WATCH, WATCH_FOV, POSE_BONUS, PRANKS, BOT_AIM, botEase, COO, BOLD_R, PICK_R, DROP_R, RUZA_R, TYPES, TYPE_IDS, SKILLS, SKILL_IDS, EVENT_IDS, ANIMALS, rng, clamp, lerp, damp, wrap } from "./config.js";
 import * as W from "./world.js";
 
 const HR = .36, HH = 1.78, STEP = .58, EDGE = HALF - 2;
@@ -100,7 +100,7 @@ export function findPath(ax, az, bx, bz) {
 // ---------------- partija (računa je domaćin) ----------------
 export class Game {
   constructor(players, opt, emit) { // players: [{id,name,role,bot}]
-    this.emit = emit; this.R = rng(opt.seed); this.P = {}; this.poops = []; this.br = {}; const S = this.S = { seed: opt.seed, t: 0, need: opt.letters, done: 0, lives: PIGEON_LIVES, carry: 0, round: 1, roundT: 0, zones: [], letter: 0, ruza: 0, drop: null, ev: [], gad: [], dead: {}, dec: null, inv: 0, reveal: 0, tool: 0, circ: null, safe: 0, wait: START_DELAY, skill: opt.skill || SKILL_IDS[this.R() * SKILL_IDS.length | 0], skillAt: 0, players: {}, end: null, gid: 1, away: {}, slip: [], fake: 0, dud: 0, cooAt: 0, bold: 0, boldT: 0 }; this.pun = {}; this.fell = {};
+    this.emit = emit; this.R = rng(opt.seed); this.P = {}; this.poops = []; this.br = {}; const S = this.S = { seed: opt.seed, t: 0, need: opt.letters, done: 0, lives: PIGEON_LIVES, carry: 0, round: 1, roundT: 0, zones: [], letter: 0, ruza: 0, drop: null, ev: [], gad: [], dead: {}, dec: null, inv: 0, reveal: 0, tool: 0, circ: null, safe: 0, wait: START_DELAY, skill: opt.skill || SKILL_IDS[this.R() * SKILL_IDS.length | 0], skillAt: 0, players: {}, end: null, gid: 1, away: {}, slip: [], fake: 0, dud: 0, cooAt: 0, bold: 0, boldT: 0, coin: 0, watch: [], caps: 0, prank: 0 }; this.pun = {}; this.fell = {};
     let h = 0; for (const p of players) { S.players[p.id] = { name: p.name, role: p.role, bot: !!p.bot, coins: 0, hits: 0, poop: 0, krivo: 0, pad: 0, cd: {} }; if (p.role === "golub") { this.pid = p.id; this.P[p.id] = { x: 118, y: 24, z: 126, yaw: .75, pitch: 0, vx: 0, vy: 0, vz: 0, sp: 10, en: 100 }; } else { const [x, z] = W.hunterSpawns[h++ % 4]; this.P[p.id] = { x, y: .15, z, yaw: Math.PI * .8, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }; } if (p.bot) this.br[p.id] = { n: 0, path: [], next: 0, see: 0, mag: 99, cool: 0, ax: 0, ay: 0, cds: {} }; }
     this.pickLetter(); this.pickRuza();
   }
@@ -120,10 +120,10 @@ export class Game {
     // glad: kad runda predugo traje, golub je stalno vidljiv
     if (S.roundT > ROUND_TIME) { if (!S.hungry) { S.hungry = 1; this.emit({ k: "gladan" }); } S.reveal = Math.max(S.reveal, t + .5); if (S.roundT > ROUND_TIME + STARVE * S.hungry) { S.hungry++; this.hurt(null, "glad"); if (S.end) return; } }
     if (b.y > HIGH && t > S.inv) S.reveal = Math.max(S.reveal, t + .4);
-    this.acting(b, dt); this.trips();
+    this.acting(b, dt); if (this.br[this.pid]) this.botPrank(); this.trips();
     if (S.ev.includes("oluja")) { this.bolt = (this.bolt ?? 5) - dt; if (this.bolt < 0) { this.bolt = 6 + this.R() * 5; S.reveal = Math.max(S.reveal, t + 1); this.emit({ k: "munja" }); } }
     // radar i raketa: glumca ne označe točno, nego krugom koji se ne pomiče dok je golub u njemu
-    if (t < S.tool) { if (!(b.act && b.perched)) S.reveal = Math.max(S.reveal, Math.min(S.tool, t + .3)); else { if (!S.circ || Math.hypot(b.x - S.circ.x, b.z - S.circ.z) > HINT_R - 1) { const a = this.R() * 6.283, d = Math.sqrt(this.R()) * (HINT_R - 2); S.circ = { x: b.x + Math.cos(a) * d, y: b.y, z: b.z + Math.sin(a) * d }; } S.circ.u = Math.max(S.circ.u || 0, S.tool + 3); } }
+    if (t < S.tool) { if (!(b.act && b.perched)) S.reveal = Math.max(S.reveal, Math.min(S.tool, t + .3)); else if (!(S.circ?.f && t < S.circ.u)) { if (!S.circ || S.circ.f || Math.hypot(b.x - S.circ.x, b.z - S.circ.z) > HINT_R - 1) { const a = this.R() * 6.283, d = Math.sqrt(this.R()) * (HINT_R - 2); S.circ = { x: b.x + Math.cos(a) * d, y: b.y, z: b.z + Math.sin(a) * d }; } S.circ.u = Math.max(S.circ.u || 0, S.tool + 3); } }
     // oprema
     for (const g of [...S.gad]) {
       const d = Math.hypot(b.x - g.x, b.y - g.y - .6, b.z - g.z), hid = t < S.inv;
@@ -142,9 +142,23 @@ export class Game {
   // lovac pada: botove ruši domaćin, igrača njegov vlastiti ekran
   trip(id, how, s, fk, vx, vy, vz, by, force) { const S = this.S, p = this.P[id], x = this.fell[id] || 0; if (p.launch || !force && S.t < x) return false; this.fell[id] = S.t + s + 1.5; S.players[id].pad++; const a = { k: "pad", id, how, s, fk, vx, vy, vz, by, x: p.x, y: p.y, z: p.z }; if (this.br[id]) applyFall(p, a); this.emit(a); return true; }
   trips() { const S = this.S; for (const id in this.P) if (id !== this.pid) { const p = this.P[id]; if (!p.ground || p.fall || Math.hypot(p.vx, p.vz) < 5) continue; const q = S.slip.find(q => S.t < q.t && Math.hypot(q.x - p.x, q.z - p.z) < q.r + .15 && Math.abs(q.y - p.y) < .8); if (q && this.trip(id, "izmet", 1.6, 1, p.vx * 1.15, 2.5, p.vz * 1.15)) S.slip.splice(S.slip.indexOf(q), 1); } }
+  // dok ga lovac gleda i ne puca, glumac zarađuje; što bliže, to više
+  watched(b, dt) {
+    const S = this.S, t = S.t; if (!b.act || !b.perched || t < S.inv || S.wait) { if (S.watch.length) S.watch = []; return; }
+    if (t > (this.wt || 0) || t < (this.wt || 0) - 1) { this.wt = t + .15; const L = []; this.rate = 0; for (const id in this.P) if (id !== this.pid) { const h = this.P[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z), r = WATCH.find(q => d < q[0]); if (!r || h.fall || t < (this.br[id]?.blind || 0) || Math.abs(wrap(Math.atan2(-(b.x - h.x), -(b.z - h.z)) - h.yaw)) > WATCH_FOV || !W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b)) continue; L.push(id); this.rate += r[1]; } S.watch = L; }
+    if (S.watch.length) { const c = this.rate * (b.act > 1 ? POSE_BONUS : 1) * dt; S.coin += c; S.players[this.pid].coins += c; }
+  }
+  // podvale koje golub kupuje usred partije
+  prank(i) {
+    const S = this.S, t = S.t, q = PRANKS[i], b = this.bird(); if (!q || S.wait || S.coin < q.cost || t < S.prank) return; let to = null;
+    if (q.id === "ruza") { let m = q.range; for (const id in this.P) if (id !== this.pid) { const h = this.P[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z); if (d < m && !h.fall && !h.launch) { m = d; to = id; } } if (!to) return this.emit({ k: "nema" }); setTimeout2(this, .6, () => { const h = this.P[to]; if (S.end || !h) return; this.emit({ k: "torba", id: to, x: h.x, y: h.y, z: h.z, g: r1(h.yaw) }); this.push(to, -Math.sin(h.yaw), -Math.cos(h.yaw), 9, "torba", this.pid); }); }
+    else if (q.id === "kape") S.caps = t + q.time;
+    else { const L = []; for (let k = 0; k < COMMON_N; k++) { const h = homeOf(k); if (Math.hypot(h.x - b.x, h.z - b.z) > 50) L.push(h); } const h = L[this.R() * L.length | 0]; S.circ = { x: h.x + (this.R() - .5) * 12, y: h.y + .4, z: h.z + (this.R() - .5) * 12, u: t + q.time, f: 1 }; }
+    S.coin -= q.cost; S.prank = t + 1.5; this.emit({ k: "podvala", p: i, id: to });
+  }
   // gluma: gukanje odaje, blizina lovca nagrađuje
   acting(b, dt) {
-    const S = this.S, t = S.t; S.bold = 0; if (!b.act || !b.perched) { this.wasAct = 0; return; } if (!this.wasAct) { this.wasAct = 1; if (S.cooAt < t) S.cooAt = t + (S.cooAt && t - S.cooAt < COO ? 5 : COO); }
+    const S = this.S, t = S.t; S.bold = 0; this.watched(b, dt); if (!b.act || !b.perched) { this.wasAct = 0; return; } if (!this.wasAct) { this.wasAct = 1; if (S.cooAt < t) S.cooAt = t + (S.cooAt && t - S.cooAt < COO ? 5 : COO); }
     if (t > S.cooAt) { S.cooAt = t + COO; this.emit({ k: "guk", x: b.x, y: b.y, z: b.z }); for (const id in this.br) if (id !== this.pid) { const h = this.P[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z); if (d < 22) this.br[id].sus = (this.br[id].sus || 0) + (d < 10 ? .75 : .45); } }
     for (const id in this.P) if (id !== this.pid) { const h = this.P[id]; if (!h.fall && Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z) < BOLD_R && Math.abs(wrap(Math.atan2(-(b.x - h.x), -(b.z - h.z)) - h.yaw)) < 1.2 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b)) S.bold = 1; }
     if (S.bold) { S.boldT += dt; S.skillAt -= dt * 2; if (this.br[this.pid]) b.en = Math.min(100, b.en + dt * 36); }
@@ -175,6 +189,7 @@ export class Game {
     if (a.a === "alat" && me.role !== "golub") { const T = TYPES[me.role].tools.find(q => q.id === a.id); if (!T || t < (me.cd[T.id] || 0) - .4 || S.wait > 0 && 0) return; me.cd[T.id] = t + T.cd; if (T.id === "raketa") { if (t > S.inv) S.tool = Math.max(S.tool, t + 3); return this.emit({ k: "raketa", id, x: a.x, y: a.y, z: a.z }); } if (T.id === "mamac") { if (S.carry || S.drop || S.dud || S.fake) { me.cd[T.id] = 0; return; } S.fake = id; return this.emit({ k: "postavio", id, w: T.id, x: this.P[id].x, y: this.P[id].y, z: this.P[id].z }); } const own = S.gad.filter(g => g.o === id && g.k === T.id); if (own.length >= T.max) this.rm(own[0]); S.gad.push({ g: S.gid++, k: T.id, x: a.x, y: a.y, z: a.z, o: id, t }); return this.emit({ k: "postavio", id, w: T.id, x: a.x, y: a.y, z: a.z }); }
     if (a.a === "pao" && me.role !== "golub") { me.pad++; this.fell[id] = t + 3; return this.emit({ k: "pad", id, how: "visina", s: 0, x: this.P[id].x, y: this.P[id].y, z: this.P[id].z }); }
     if (id !== this.pid) return;
+    if (a.a === "podvala") return this.prank(a.i);
     if (a.a === "skill" && t >= S.skillAt) { const k = SKILLS[S.skill], b = this.bird(); S.skillAt = t + k.cd + k.time; if (S.skill === "nevidljiv") { S.inv = t + k.time; S.reveal = Math.min(S.reveal, t); S.tool = 0; S.circ = null; } else if (S.skill === "dvojnik") S.dec = { t, x: b.x, y: b.y, z: b.z, yaw: b.yaw, pop: [], u: t + k.time }; else if (this.br[id]) b.turbo = k.time; this.emit({ k: "skill", s: S.skill, x: b.x, y: b.y, z: b.z }); }
     if (a.a === "izmet" && t > (this.pt || 0)) { this.pt = t + 1; const q = { x: a.x, y: a.y, z: a.z, vx: a.vx, vy: a.vy, vz: a.vz }; this.poops.push(q); this.emit({ k: "izmet", ...q }); }
   }
@@ -188,8 +203,8 @@ export class Game {
     const tgt = B.fake || b, D = Math.hypot(tgt.x - eye.x, tgt.y - eye.y, tgt.z - eye.z), can = B.vis && B.see > .75 * ease && D < w.range * (S.players[id].role === "strijelac" ? .6 : .85); let f = 0, yaw = p.yaw, pitch = 0, r = 0;
     if (B.path.length) { const [x, z] = B.path[0]; if (Math.hypot(x - p.x, z - p.z) < 1.5) B.path.shift(); yaw = Math.atan2(-(x - p.x), -(z - p.z)); f = 1; }
     // zastane kod golubova, zagleda se i ode; ponekad puca u krivog
-    if (B.gl && (B.vis || t > B.gl.u || p.fall)) { const q = B.gl; B.gl = null; if (!B.vis && !p.fall) { B.next = 0; if (q.i !== undefined && R() < .16 && !S.away[q.i]) { const o = {}; commonAt(q.i, t, S.away, o); const X = o.x - eye.x, Y = o.y + .3 - eye.y, Z = o.z - eye.z, l = Math.hypot(X, Y, Z); this.emit({ k: "pucanj", id, w: S.players[id].role, o: [eye.x + X / l * .7, eye.y - .1, eye.z + Z / l * .7], d: [X / l, Y / l, Z / l] }); this.wrongBird(id, q.i); } } }
-    if (!B.gl && !B.vis && !p.fall && t > (B.gn || 0)) { B.gn = t + 1; const da = b.act && b.perched ? Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z) : 99, o = {}; let i; if (da < 8 && R() < .6) B.gl = { u: t + 1.8 + R() * 1.6, x: b.x, y: b.y, z: b.z }; else { i = R() * COMMON_N | 0; for (let k = 0; k < COMMON_N && !B.gl; k++) { const j = (i + k) % COMMON_N; if (commonAt(j, t, S.away, o) === 0 && Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < 7 && R() < .3) B.gl = { u: t + 1.6 + R() * 1.4, x: o.x, y: o.y + .3, z: o.z, i: j }; } } if (B.gl) B.gn = t + 9 + R() * 9; }
+    if (B.gl && (B.vis || t > B.gl.u || p.fall)) { const q = B.gl; B.gl = null; if (!B.vis && !p.fall) { B.next = 0; if (q.i !== undefined && R() < (t < S.caps ? .7 : .16) && !S.away[q.i]) { const o = {}; commonAt(q.i, t, S.away, o); const X = o.x - eye.x, Y = o.y + .3 - eye.y, Z = o.z - eye.z, l = Math.hypot(X, Y, Z); this.emit({ k: "pucanj", id, w: S.players[id].role, o: [eye.x + X / l * .7, eye.y - .1, eye.z + Z / l * .7], d: [X / l, Y / l, Z / l] }); this.wrongBird(id, q.i); } } }
+    if (!B.gl && !B.vis && !p.fall && t > (B.gn || 0)) { B.gn = t + 1; const da = b.act && b.perched ? Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z) : 99, o = {}; let i; if (da < 8 && R() < .6) B.gl = { u: t + 1.8 + R() * 1.6, x: b.x, y: b.y, z: b.z }; else { i = R() * COMMON_N | 0; for (let k = 0; k < COMMON_N && !B.gl; k++) { const j = (i + k) % COMMON_N; if (commonAt(j, t, S.away, o) === 0 && Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < 7 && R() < .3) B.gl = { u: t + 1.6 + R() * 1.4, x: o.x, y: o.y + .3, z: o.z, i: j }; } } if (B.gl) B.gn = t + (t < S.caps ? 3 : 9) + R() * (t < S.caps ? 3 : 9); }
     if (B.gl) f = 0; p.q = B.gl ? 1 : 0;
     const mv = yaw; B.aim = 0; if (B.gl) { yaw = Math.atan2(-(B.gl.x - eye.x), -(B.gl.z - eye.z)); pitch = Math.atan2(B.gl.y - eye.y, Math.hypot(B.gl.x - eye.x, B.gl.z - eye.z)); } if (B.vis) { const tt = D / w.speed, lx = tgt.x + (tgt.vx || 0) * tt, ly = tgt.y + (tgt.vy || 0) * tt, lz = tgt.z + (tgt.vz || 0) * tt; yaw = Math.atan2(-(lx - eye.x), -(lz - eye.z)); pitch = Math.atan2(ly - eye.y, Math.hypot(lx - eye.x, lz - eye.z)); if (can) B.aim = 1; }
     p.yaw = wrap(p.yaw + wrap(yaw - p.yaw) * damp(7, dt)); p.pitch = lerp(p.pitch, pitch, damp(7, dt)); const df = wrap(mv - p.yaw); const inp = { yaw: p.yaw, f: f * Math.cos(df), r: -f * Math.sin(df), sprint: !B.aim, aim: B.aim, jump: false }; const x0 = p.x, z0 = p.z; if (B.jump > 0) { B.jump -= dt; inp.jump = true; inp.r = B.side; } stepHunter(p, inp, dt, S.ev); if (p.high) { p.high = 0; this.act(id, { a: "pao" }); } if (p.fall) return; if (f && !p.launch && !p.stun) { B.st = (B.st || 0) + (Math.hypot(p.x - x0, p.z - z0) < 1.2 * dt ? dt : -dt * 2); if (B.st < 0) B.st = 0; if (B.st > .5) { B.st = 0; B.jump = .4; B.side = R() < .5 ? 1 : -1; if ((B.stk = (B.stk || 0) + 1) % 3 === 0) B.next = 0; } }
@@ -216,6 +231,7 @@ export class Game {
     }
     p.noland = !B.rest; stepBird(p, I, dt, S.ev);
   }
+  botPrank() { const S = this.S; if (S.t < (this.bp || 0)) return; this.bp = S.t + 4; const L = PRANKS.map((q, i) => i).filter(i => S.coin >= PRANKS[i].cost); if (L.length && Math.random() < .5) this.prank(L[Math.random() * L.length | 0]); }
 }
 // odgoda u vremenu igre, da radi i kad je igra pauzirana
 function setTimeout2(g, d, f) { (g.q ??= []).push([g.S.t + d, f]); if (!g.wrapped) { g.wrapped = 1; const u = g.update.bind(g); g.update = dt => { u(dt); g.q = g.q.filter(([t, f]) => t > g.S.t || (f(), false)); }; } }

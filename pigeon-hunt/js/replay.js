@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { clamp, lerp, wrap, TYPES } from "./config.js";
 import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
 const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4;
-const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round"];
+const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps"];
 
 // ---------------- pamćenje ----------------
 let snaps = [], evs = [], best = {}, pend = {}, light = null, lightAt = 0, names = {}, birdName = "Golub";
@@ -32,7 +32,7 @@ function caption(c) {
   if (c.type === "gluma") return POZA[m.act] ? `${n} traži goluba. Golub ${POZA[m.act]}.` : `${n} traži goluba. ${m.away ? "Golub je iza leđa." : m.d < 1.5 ? "Golub je pred nosom." : `Golub je na ${Math.round(m.d)} m.`}`;
   if (c.type === "promasaj") return `Metak prolazi ${Math.max(10, Math.round((m.m - .3) * 10) * 10)} cm od goluba.`;
   if (c.type === "kriva") return `${n} puca u krivog goluba.`;
-  if (c.type === "pad") return { mreza: m.by === m.id ? `${n} upada u vlastitu mrežu.` : `${n} upada u mrežu svoje ekipe.`, izmet: `${n} staje u golublju poštu.`, bomba: m.by === m.id ? `${n} i vlastita bomba.` : `${n} stoji preblizu bombi.`, torba: `Teta Ruža ne voli kad joj stojiš na vratima.`, visina: `${n} otkriva gravitaciju.` }[m.how];
+  if (c.type === "pad") return { mreza: m.by === m.id ? `${n} upada u vlastitu mrežu.` : `${n} upada u mrežu svoje ekipe.`, izmet: `${n} staje u golublju poštu.`, bomba: m.by === m.id ? `${n} i vlastita bomba.` : `${n} stoji preblizu bombi.`, torba: m.by ? `Golub je platio Teti Ruži. ${n} je saznao zašto.` : `Teta Ruža ne voli kad joj stojiš na vratima.`, visina: `${n} otkriva gravitaciju.` }[m.how];
   return m.win === "golub" ? "Zadnje pismo stiže. Lovci ne." : m.id ? `Golub ima jedan život. ${n} ima metak.` : "Golub nije stigao jesti.";
 }
 

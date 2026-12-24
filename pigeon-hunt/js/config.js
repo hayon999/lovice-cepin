@@ -13,6 +13,13 @@ export const BOT_AIM = { 1: .3, 2: .4, 3: .8, 4: 1.2 }; // rasipanje botova po b
 export const botEase = need => 1 + (need - 3) * .45;    // više pisama, sporiji i neprecizniji botovi
 export const COO = 12;              // svakih toliko sekundi glumac mora zagukati
 export const BOLD_R = 6;            // gluma ovako blizu lovca puni snagu i skill
+// golub zarađuje coine dok glumi, a lovac ga gleda i ne puca: coina u sekundi po lovcu
+export const WATCH = [[6, 2], [12, 1], [30, .4]], WATCH_FOV = .5, POSE_BONUS = 1.5;
+export const PRANKS = [
+  { id: "dojava", name: "Lažna dojava", cost: 8, time: 9, desc: "Lovci dobiju krug na krivom mjestu." },
+  { id: "kape", name: "Kape za sve", cost: 15, time: 12, desc: "Svi golubovi nose poštarsku kapu." },
+  { id: "ruza", name: "Pozovi Ružu", cost: 20, range: 40, desc: "Teta Ruža opali torbicom najbližeg lovca." },
+];
 export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 
 export const TYPES = {

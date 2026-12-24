@@ -68,15 +68,15 @@ function accessories(g, rig) {
 export class Commons {
   constructor(scene, n) {
     makePigeon(); const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, ...o }), body = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, iridescence: .55, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420], sheen: .3 }), feat = std({ side: THREE.DoubleSide }), bits = std({ roughness: .5 });
-    this.p = [[G.body, body], [G.face, bits], [G.tail, feat], [G.fold, feat], [G.foldL, feat], [G.leg, bits], [G.leg, bits]].map(([g, m]) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = g === G.body || g === G.leg; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }); this.k = new Float32Array(n);
+    this.p = [[G.body, body], [G.face, bits], [G.tail, feat], [G.fold, feat], [G.foldL, feat], [G.leg, bits], [G.leg, bits], [G.uni, bits]].map(([g, m]) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = g === G.body || g === G.leg; o.receiveShadow = true; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }); this.k = new Float32Array(n);
   }
-  begin() { this.n = 0; }
+  begin(caps) { this.n = 0; this.caps = caps; }
   put(i, o, dt, t) { // o: {x, y (tlo), z, yaw, walk, peck, coo}
     const n = this.n++, w = t + i * .37; this.k[i] = lerp(this.k[i], o.peck ? 1 : 0, damp(12, dt)); const tilt = peckTilt(this.k[i], w), bob = Math.max(0, Math.sin(w * (o.walk ? 13 : 2.4))) * (o.walk ? .025 : .008);
-    cB.compose(cP.set(o.x, o.y + .33 + bob * SIZE, o.z), cQ.setFromEuler(cE.set(tilt, o.yaw + Math.PI, 0)), cS.setScalar(SIZE)); const P = this.p; if (o.coo) P[0].setMatrixAt(n, cM.copy(cB).scale(cS.setScalar(1.1))); else P[0].setMatrixAt(n, cB); P[1].setMatrixAt(n, cB); P[2].setMatrixAt(n, cM.copy(cB).multiply(tailM)); P[3].setMatrixAt(n, cB); P[4].setMatrixAt(n, cB);
+    cB.compose(cP.set(o.x, o.y + .33 + bob * SIZE, o.z), cQ.setFromEuler(cE.set(tilt, o.yaw + Math.PI, 0)), cS.setScalar(SIZE)); const P = this.p; if (o.coo) P[0].setMatrixAt(n, cM.copy(cB).scale(cS.setScalar(1.1))); else P[0].setMatrixAt(n, cB); P[1].setMatrixAt(n, cB); P[2].setMatrixAt(n, cM.copy(cB).multiply(tailM)); P[3].setMatrixAt(n, cB); P[4].setMatrixAt(n, cB); if (this.caps) P[7].setMatrixAt(n, cB);
     for (const s of [1, -1]) P[s > 0 ? 5 : 6].setMatrixAt(n, cM.makeRotationX((o.walk ? Math.sin(w * 13 + (s > 0 ? 0 : Math.PI)) * .55 : 0) - tilt).setPosition(s * .036, -.082, -.02).premultiply(cB));
   }
-  end() { for (const o of this.p) { o.count = this.n; o.visible = this.n > 0; o.instanceMatrix.needsUpdate = true; } }
+  end() { for (const o of this.p) { o.count = this.n; o.visible = this.n > 0 && (o !== this.p[7] || this.caps); o.instanceMatrix.needsUpdate = true; } }
 }
 const cB = new THREE.Matrix4(), cM = new THREE.Matrix4(), tailM = new THREE.Matrix4().makeTranslation(0, .043, -.23), cP = new THREE.Vector3(), cS = new THREE.Vector3(), cQ = new THREE.Quaternion(), cE = new THREE.Euler(0, 0, 0, "YXZ");
 export const SIZE = 2.1; // golub je dvostruko veći od pravog da ga se vidi
@@ -100,7 +100,7 @@ export function makePigeon({ simple = false, tint = null } = {}) {
       for (const { s, w, o } of wings) { w.visible = !f; const up = .1 + S.brake * .25 + sn * (.95 * S.amp + .03) + (1 - S.amp) * .08; w.rotation.set(-S.brake * .55 + Math.cos(S.ph) * .22 * S.amp, s * (dive * 1.0 + Math.max(0, sn) * .1 * S.amp), s * up * (1 - dive * .75)); o.rotation.set(0, s * (dive * .95 + .12), s * (lag * .8 * S.amp - .1 + S.brake * .1)); }
       tail.rotation.set(S.brake * -.75 + (st.pitch || 0) * .3, 0, (st.bank || 0) * -.4); tm.scale.set(1 + S.brake * 1.3 + Math.abs(st.bank || 0) * .35, 1, 1);
       legs.forEach((l, i) => { const land = Math.max(S.fold, S.brake); l.rotation.set(lerp(1.35, 0, land) + (st.walk ? Math.sin(t * 13 + i * Math.PI) * .55 : 0), 0, 0); });
-      S.bob = st.perched ? Math.max(0, Math.sin(t * (st.walk ? 13 : 2.4))) * (st.walk ? .025 : .008) : 0; rig.position.y = S.bob * SIZE - (st.perched ? 0 : sn * -.02 * S.amp); const act = st.perched ? st.act || 0 : 0; S.pk = lerp(S.pk, st.peck ? 1 : 0, damp(12, dt)); const tilt = peckTilt(S.pk, t); rig.rotation.set(tilt, 0, 0); if (tilt) legs.forEach(l => l.rotation.x -= tilt); body.scale.setScalar(1 + (st.coo ? .1 : 0)); env.visible = !!st.letter && !act; uni.visible = !act;
+      S.bob = st.perched ? Math.max(0, Math.sin(t * (st.walk ? 13 : 2.4))) * (st.walk ? .025 : .008) : 0; rig.position.y = S.bob * SIZE - (st.perched ? 0 : sn * -.02 * S.amp); const act = st.perched ? st.act || 0 : 0; S.pk = lerp(S.pk, st.peck ? 1 : 0, damp(12, dt)); const tilt = peckTilt(S.pk, t); rig.rotation.set(tilt, 0, 0); if (tilt) legs.forEach(l => l.rotation.x -= tilt); body.scale.setScalar(1 + (st.coo ? .1 : 0)); env.visible = !!st.letter && !act; uni.visible = !act || act === 1 && !!st.caps;
       if (act !== S.act) { S.act = act; acc ??= accessories(g, rig); acc.forEach((a, i) => a.visible = act === i + 2); tail.visible = true; legs.forEach(l => l.scale.setScalar(1)); g.traverse(o => { if (!o.isMesh || o.userData.acc) return; o.userData.m ??= o.material; o.material = act === 2 ? stone() : act === 5 && o.userData.m === mats.body ? plush() : o.userData.m; }); rig.scale.setScalar(SIZE); rig.position.z = 0; }
       if (act < 2) return; const [L, R] = legs, wing = (i, x, y, z) => { folds[i].visible = false; wings[i].w.visible = true; wings[i].w.rotation.set(x, y, z); wings[i].o.rotation.set(0, wings[i].s * .1, 0); };
       if (act === 2) { rig.position.y = .4; wing(0, -.3, .5, 1.05); }
