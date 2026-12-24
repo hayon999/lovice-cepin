@@ -31,10 +31,17 @@ export const BOLD_R = 6;            // gluma ovako blizu lovca puni snagu i skil
 // golub zarađuje coine dok glumi, a lovac ga gleda i ne puca: coina u sekundi po lovcu
 export const WATCH = [[6, 2], [12, 1], [30, .4]], WATCH_FOV = .5, POSE_BONUS = 1.5;
 export const PRANKS = [
-  { id: "dojava", name: "False tip", cost: 5, time: 6, desc: "Hunters get a circle in the wrong place." },
-  { id: "kape", name: "Hats for all", cost: 8, time: 12, desc: "Every pigeon wears a mail cap." },
-  { id: "ruza", name: "Call Aunt Rose", cost: 12, range: 40, desc: "Aunt Rose swings her handbag at the closest hunter." },
+  { id: "dojava", name: "False tip", ic: "📍", cost: 5, time: 6, desc: "Sends hunters to the wrong place." },
+  { id: "kape", name: "Hats for all", ic: "🧢", cost: 8, time: 12, desc: "Every pigeon wears a mail cap." },
+  { id: "ruza", name: "Call Aunt Rose", ic: "👜", cost: 12, range: 40, desc: "She hits the closest hunter with her handbag." },
 ];
+// lovčev kotač: coine dobiva od životinja i od metka koji prođe tik uz goluba
+export const BUYS = [
+  { id: "mig", name: "Hot tip", ic: "🔍", cost: 6, r: 12, desc: "Shows a small circle around the pigeon." },
+  { id: "punjenje", name: "Quick reload", ic: "⚡", cost: 5, desc: "Full magazine and gadgets ready now." },
+  { id: "kava", name: "Coffee", ic: "☕", cost: 4, time: 5, desc: "Run faster for 5 seconds." },
+];
+export const NEAR_C = 2;          // coina za metak koji prođe tik uz goluba
 export const CAMP_GAP = 15;       // istog lovca Teta Ruža udari najviše jednom u toliko sekundi
 export const EASY_T = 15;         // toliko sekundi na početku sprint troši upola manje snage
 export const POST_R = [32, 40], POST_FAR = 45; // lovci rundu čekaju ovoliko daleko od pisama; tko je dalje od POST_FAR, doleti
@@ -83,13 +90,13 @@ export const EVENTS = {
 // tajni savjeti na učitavanju i dok se čeka meč; svaki mora odgovarati pravilima u sim.js
 export const TIPS = {
   golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it."],
-  lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag."],
+  lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Bullets that almost hit the pigeon pay coins too."],
 };
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
 
 // gluma: 1 = običan golub bez kape, 2 do 5 = poze
-export const POSES = ["Statue", "Dead", "Hat", "Plushie"];
+export const POSES = ["Statue", "Dead", "Hat", "Plushie"], POSE_IC = ["🗿", "💀", "🎩", "🧸"];
 export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop" };
 
 export const ANIMALS = {
