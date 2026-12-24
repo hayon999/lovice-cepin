@@ -1,75 +1,77 @@
 // Pravila i podaci igre. Ovdje se najlakše mijenja balans.
 export const HALF = 160;            // pola širine mape u metrima
 export const PIGEON_LIVES = 3;
-export const LETTERS = { min: 3, max: 7, def: 3 };
+export const LETTERS = { min: 3, max: 7, def: 5 };
 export const HUNTERS = { min: 2, max: 4, def: 3 };
-export const ROUND_TIME = 120;      // nakon toga golub ogladni i lovci ga vide
-export const START_DELAY = 6;       // prednost goluba na početku (s)
+export const ROUND_TIME = 55;       // nakon toga golub ogladni i lovci ga vide
+export const START_DELAY = 4;       // prednost goluba na početku (s)
 export const HIT_SAFE = 5.5;        // neranjivost nakon pogotka (s)
-export const STARVE = 30;           // toliko sekundi nakon gladi golub gubi život, i tako redom
+export const STARVE = 20;           // toliko sekundi nakon gladi golub gubi život, i tako redom
 export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba, a vjetar ga gura dolje
+export const ALARM_R = 25, ALARM_T = 18, ALARM_GAP = 2.5; // nakon uzetog pisma: krug, trajanje i razmak bljeskova dok golub ne glumi
+export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih toliko sekundi
 export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
-export const BOT_AIM = { 1: .3, 2: .4, 3: .8, 4: 1.2 }; // rasipanje botova po broju lovaca, više je lakše za goluba
+export const BOT_AIM = { 1: .3, 2: .42, 3: 1.5, 4: 1.9 }; // rasipanje botova po broju lovaca, više je lakše za goluba
 export const botEase = need => 1 + (need - 3) * .45;    // više pisama, sporiji i neprecizniji botovi
 export const COO = 12;              // svakih toliko sekundi glumac mora zagukati
 export const BOLD_R = 6;            // gluma ovako blizu lovca puni snagu i skill
 // golub zarađuje coine dok glumi, a lovac ga gleda i ne puca: coina u sekundi po lovcu
 export const WATCH = [[6, 2], [12, 1], [30, .4]], WATCH_FOV = .5, POSE_BONUS = 1.5;
 export const PRANKS = [
-  { id: "dojava", name: "Lažna dojava", cost: 5, time: 6, desc: "Lovci dobiju krug na krivom mjestu." },
-  { id: "kape", name: "Kape za sve", cost: 8, time: 12, desc: "Svi golubovi nose poštarsku kapu." },
-  { id: "ruza", name: "Pozovi Ružu", cost: 12, range: 40, desc: "Teta Ruža opali torbicom najbližeg lovca." },
+  { id: "dojava", name: "False tip", cost: 5, time: 6, desc: "Hunters get a circle in the wrong place." },
+  { id: "kape", name: "Hats for all", cost: 8, time: 12, desc: "Every pigeon wears a mail cap." },
+  { id: "ruza", name: "Call Aunt Rose", cost: 12, range: 40, desc: "Aunt Rose swings her handbag at the closest hunter." },
 ];
 export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 
 export const TYPES = {
   strijelac: {
-    name: "Brko", role: "Strijelac", color: "#4f8a3c",
-    desc: "Precizna puška s nišanom. Signalna raketa na trenutak otkrije goluba.",
-    weapon: { name: "Puška", mag: 5, reload: 2.4, gap: .95, speed: 230, spread: .0015, hip: .02, pellets: 1, range: 260, zoom: 22, kick: .05 },
-    tools: [{ id: "raketa", name: "Signalna raketa", cd: 22 }],
+    name: "Buck", role: "Sharpshooter", color: "#4f8a3c",
+    desc: "Scoped rifle, one clean shot. The flare shows the pigeon for a moment.",
+    weapon: { name: "Rifle", mag: 5, reload: 2.4, gap: .95, speed: 230, spread: .0015, hip: .02, pellets: 1, range: 260, zoom: 22, kick: .05 },
+    tools: [{ id: "raketa", name: "Flare", cd: 22 }],
   },
   zamkar: {
-    name: "Zorka", role: "Zamkarica", color: "#c7702b",
-    desc: "Sačmarica izbliza. Postavlja mreže, a krivo od dva pisma pretvara u zamku.",
-    weapon: { name: "Sačmarica", mag: 2, reload: 1.9, gap: .4, speed: 130, spread: .045, hip: .055, pellets: 9, range: 55, zoom: 52, kick: .08 },
-    tools: [{ id: "mreza", name: "Mreža", cd: 14, max: 3 }, { id: "mamac", name: "Lažno pismo", cd: 26 }],
+    name: "Zora", role: "Trapper", color: "#c7702b",
+    desc: "Shotgun up close. Sets nets and turns the wrong letter into a trap.",
+    weapon: { name: "Shotgun", mag: 2, reload: 1.9, gap: .4, speed: 130, spread: .045, hip: .055, pellets: 9, range: 55, zoom: 52, kick: .08 },
+    tools: [{ id: "mreza", name: "Net", cd: 14, max: 3 }, { id: "mamac", name: "Fake letter", cd: 26 }],
   },
   tehnicar: {
-    name: "Štef", role: "Tehničar", color: "#2f7fb8",
-    desc: "Brzi pištolj. Radar otkriva goluba u blizini, a senzorna bomba eksplodira kad proleti.",
-    weapon: { name: "Pištolj", mag: 12, reload: 1.5, gap: .17, speed: 170, spread: .008, hip: .02, pellets: 1, range: 110, zoom: 45, kick: .025 },
-    tools: [{ id: "radar", name: "Radar", cd: 18, max: 2 }, { id: "bomba", name: "Senzorna bomba", cd: 20, max: 2 }],
+    name: "Steve", role: "Techie", color: "#2f7fb8",
+    desc: "Fast pistol. The radar spots a nearby pigeon, the sensor bomb goes off when it flies by.",
+    weapon: { name: "Pistol", mag: 12, reload: 1.5, gap: .17, speed: 170, spread: .008, hip: .02, pellets: 1, range: 110, zoom: 45, kick: .025 },
+    tools: [{ id: "radar", name: "Radar", cd: 18, max: 2 }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 2 }],
   },
 };
 export const TYPE_IDS = Object.keys(TYPES);
 
 export const SKILLS = {
-  nevidljiv: { name: "Nevidljivost", time: 5, cd: 24, desc: "5 sekundi te lovci ne vide." },
-  dvojnik: { name: "Dvojnici", time: 9, cd: 20, desc: "Tri lažna goluba odlete na razne strane." },
-  turbo: { name: "Turbo let", time: 2.6, cd: 15, desc: "Nakratko letiš gotovo dvostruko brže." },
+  nevidljiv: { name: "Invisibility", time: 5, cd: 24, desc: "Hunters can't see you for 5 seconds." },
+  dvojnik: { name: "Decoys", time: 9, cd: 20, desc: "Three fake pigeons fly off in different directions." },
+  turbo: { name: "Turbo", time: 2.6, cd: 15, desc: "Fly almost twice as fast for a moment." },
 };
 export const SKILL_IDS = Object.keys(SKILLS);
 
 export const EVENTS = {
-  magla: { name: "Gusta magla", desc: "Vidi se jedva dvije ulice daleko." },
-  oluja: { name: "Oluja", desc: "Vjetar nosi goluba, a munje ga osvijetle." },
-  jato: { name: "Jato", desc: "Gradom kruži 60 golubova. Koji je pravi?" },
-  noc: { name: "Noć", desc: "Lovci pale svjetiljke." },
-  mjesec: { name: "Slaba gravitacija", desc: "Lovci skaču po krovovima." },
-  div: { name: "Divovski golub", desc: "Golub je tri puta veći. I ono što ispusti." },
+  magla: { name: "Thick fog", desc: "You can barely see two streets ahead." },
+  oluja: { name: "Storm", desc: "Wind pushes the pigeon and lightning gives it away." },
+  jato: { name: "Flock", desc: "60 pigeons circle the city. Which one is real?" },
+  noc: { name: "Night", desc: "Hunters turn on their flashlights." },
+  mjesec: { name: "Low gravity", desc: "Hunters jump over rooftops." },
+  div: { name: "Giant pigeon", desc: "The pigeon is three times bigger. So are its droppings." },
 };
 export const EVENT_IDS = Object.keys(EVENTS);
 
 // gluma: 1 = običan golub bez kape, 2 do 5 = poze
-export const POSES = ["Kip", "Mrtav", "Šešir", "Pliš"];
-export const FALLS = { mreza: "u mreži", izmet: "na izmetu", torba: "od torbice", bomba: "od bombe", visina: "s visine" };
+export const POSES = ["Statue", "Dead", "Hat", "Plushie"];
+export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop" };
 
 export const ANIMALS = {
-  zec: { name: "Zec", coins: 5, r: .45 },
-  patka: { name: "Patka", coins: 8, r: .5 },
-  vrana: { name: "Vrana", coins: 10, r: .5 },
-  fazan: { name: "Zlatni fazan", coins: 25, r: .6 },
+  zec: { name: "Rabbit", coins: 5, r: .45 },
+  patka: { name: "Duck", coins: 8, r: .5 },
+  vrana: { name: "Crow", coins: 10, r: .5 },
+  fazan: { name: "Golden pheasant", coins: 25, r: .6 },
 };
 
 export function rng(seed) {

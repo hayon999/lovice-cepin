@@ -3,10 +3,10 @@ import * as THREE from "three";
 import { clamp, lerp, wrap, TYPES } from "./config.js";
 import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
 const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4;
-const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps"];
+const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt"];
 
 // ---------------- pamćenje ----------------
-let snaps = [], evs = [], best = {}, pend = {}, light = null, lightAt = 0, names = {}, birdName = "Golub";
+let snaps = [], evs = [], best = {}, pend = {}, light = null, lightAt = 0, names = {}, birdName = "Pigeon";
 export function recStart(S, pid) { snaps = []; evs = []; best = {}; pend = {}; light = null; names = {}; for (const id in S.players) names[id] = S.players[id].name; birdName = names[pid]; }
 export function recSnap(S, b, H) { // b: ptica, H: {id: lovac}
   const t = S.t, last = snaps.at(-1); if (last && t - last.t < GAP) return; if (last && t < last.t) { snaps = []; evs = []; }
@@ -25,15 +25,15 @@ export function recEvent(e, S) {
   else if (e.k === "kraj") offer("kraj", t, .66, { win: e.win, id: e.by });
 }
 export function recBest() { for (const k in pend) settle(k); return Object.values(best).sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.tm - b.tm); }
-const POZA = { 2: "glumi kip", 3: "glumi mrtvaca", 4: "glumi šešir", 5: "glumi plišanca" };
-export const TITLE = { gluma: "Najdrskija gluma", promasaj: "Najbliži promašaj", kriva: "Kriva meta", pad: "Pad lovca", kraj: "Završetak" };
+const POZA = { 2: "is a statue", 3: "plays dead", 4: "is a hat", 5: "is a plushie" };
+export const TITLE = { gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Wrong pigeon", pad: "Hunter down", kraj: "The ending" };
 function caption(c) {
-  const m = c.meta, n = c.names[m.id] || "Lovac";
-  if (c.type === "gluma") return POZA[m.act] ? `${n} traži goluba. Golub ${POZA[m.act]}.` : `${n} traži goluba. ${m.away ? "Golub je iza leđa." : m.d < 1.5 ? "Golub je pred nosom." : `Golub je na ${Math.round(m.d)} m.`}`;
-  if (c.type === "promasaj") return `Metak prolazi ${Math.max(10, Math.round((m.m - .3) * 10) * 10)} cm od goluba.`;
-  if (c.type === "kriva") return `${n} puca u krivog goluba.`;
-  if (c.type === "pad") return { mreza: m.by === m.id ? `${n} upada u vlastitu mrežu.` : `${n} upada u mrežu svoje ekipe.`, izmet: `${n} staje u golublju poštu.`, bomba: m.by === m.id ? `${n} i vlastita bomba.` : `${n} stoji preblizu bombi.`, torba: m.by ? `Golub je platio Teti Ruži. ${n} je saznao zašto.` : `Teta Ruža ne voli kad joj stojiš na vratima.`, visina: `${n} otkriva gravitaciju.` }[m.how];
-  return m.win === "golub" ? "Zadnje pismo stiže. Lovci ne." : m.id ? `Golub ima jedan život. ${n} ima metak.` : "Golub nije stigao jesti.";
+  const m = c.meta, n = c.names[m.id] || "Hunter";
+  if (c.type === "gluma") return POZA[m.act] ? `${n} is looking for the pigeon. The pigeon ${POZA[m.act]}.` : `${n} is looking for the pigeon. ${m.away ? "It's right behind." : m.d < 1.5 ? "It's right there." : `It's ${Math.round(m.d)} m away.`}`;
+  if (c.type === "promasaj") return `The bullet missed by ${Math.max(10, Math.round((m.m - .3) * 10) * 10)} cm.`;
+  if (c.type === "kriva") return `${n} shot the wrong pigeon.`;
+  if (c.type === "pad") return { mreza: m.by === m.id ? `${n} walked into their own net.` : `${n} walked into a teammate's net.`, izmet: `${n} stepped in the pigeon's mail.`, bomba: m.by === m.id ? `${n} vs. their own bomb.` : `${n} stood too close to the bomb.`, torba: m.by ? `The pigeon paid Aunt Rose. ${n} found out why.` : `Aunt Rose hates it when you camp at her door.`, visina: `${n} discovers gravity.` }[m.how];
+  return m.win === "golub" ? "The last letter made it. The hunters didn't." : m.id ? `One life left. ${n} has one bullet.` : "The pigeon never got to eat.";
 }
 
 // ---------------- ponavljanje ----------------
@@ -77,9 +77,9 @@ export function paint(cv, src, rp, cam) {
   if (cv.width !== W9) { cv.width = W9; cv.height = H16; } const g = cv.getContext("2d"), c = rp.c; g.drawImage(src, 0, 0, W9, H16); g.textAlign = "center"; g.lineJoin = "round";
   g.font = `800 62px ${FONT}`; const L = wrapText(g, c.text, W9 - 110), low = 176 + (L.length - (rp.slow ? 0 : 1)) * 66 + 30;
   // strelica iznad pravog goluba, da se šala shvati i bez zvuka
-  const b = rp.f.b; v.set(b.x, b.y + (b.act === 2 ? 1.5 : .95) * (rp.f.s.ev.includes("div") ? 2 : 1), b.z).project(cam); if (v.z < 1 && Math.abs(v.x) < .96 && v.y < .8 && v.y > -.95 && b.op !== 0) { const x = clamp((v.x * .5 + .5) * W9, 90, W9 - 90), y = Math.max((.5 - v.y * .5) * H16, low + 66); g.font = `700 34px ${FONT}`; const n = c.birdName === "Golub Pero" ? "Pravi golub" : c.birdName, w = g.measureText(n).width + 28; g.fillStyle = "#e2a93f"; g.beginPath(); g.roundRect(x - w / 2, y - 66, w, 46, 8); g.moveTo(x - 13, y - 21); g.lineTo(x + 13, y - 21); g.lineTo(x, y - 2); g.fill(); g.fillStyle = "#231a0c"; g.fillText(n, x, y - 32); }
+  const b = rp.f.b; v.set(b.x, b.y + (b.act === 2 ? 1.5 : .95) * (rp.f.s.ev.includes("div") ? 2 : 1), b.z).project(cam); if (v.z < 1 && Math.abs(v.x) < .96 && v.y < .8 && v.y > -.95 && b.op !== 0) { const x = clamp((v.x * .5 + .5) * W9, 90, W9 - 90), y = Math.max((.5 - v.y * .5) * H16, low + 66); g.font = `700 34px ${FONT}`; const n = c.birdName === "Percy Pigeon" ? "The real one" : c.birdName, w = g.measureText(n).width + 28; g.fillStyle = "#e2a93f"; g.beginPath(); g.roundRect(x - w / 2, y - 66, w, 46, 8); g.moveTo(x - 13, y - 21); g.lineTo(x + 13, y - 21); g.lineTo(x, y - 2); g.fill(); g.fillStyle = "#231a0c"; g.fillText(n, x, y - 32); }
   g.font = `800 62px ${FONT}`; L.forEach((q, i) => { const y = 176 + i * 66; g.lineWidth = 13; g.strokeStyle = "rgba(16,21,25,.92)"; g.strokeText(q, W9 / 2, y); g.fillStyle = "#fff"; g.fillText(q, W9 / 2, y); });
-  if (rp.slow) { g.font = `700 34px ${FONT}`; g.lineWidth = 7; g.strokeText("Usporeno", W9 / 2, 176 + L.length * 66); g.fillStyle = "#e2a93f"; g.fillText("Usporeno", W9 / 2, 176 + L.length * 66); }
+  if (rp.slow) { g.font = `700 34px ${FONT}`; g.lineWidth = 7; g.strokeText("Slow motion", W9 / 2, 176 + L.length * 66); g.fillStyle = "#e2a93f"; g.fillText("Slow motion", W9 / 2, 176 + L.length * 66); }
   g.textAlign = "left"; g.font = `800 32px ${FONT}`; g.lineWidth = 7; g.strokeText("Pigeon Hunt", 36, H16 - 210); g.fillStyle = "#f1ead9"; g.fillText("Pigeon Hunt", 36, H16 - 210);
 }
 const MIME = [["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "mp4"], ["video/mp4;codecs=avc1.4D401F,mp4a.40.2", "mp4"], ["video/mp4;codecs=avc1.42E01F,opus", "mp4"], ["video/mp4;codecs=avc1.42E01F", "mp4"], ["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"], ["video/webm", "webm"]];

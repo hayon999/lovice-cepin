@@ -6,7 +6,7 @@ import { feathers, firework, puff, decal } from "./fx.js";
 import { play } from "./audio.js";
 import { clamp } from "./config.js";
 const X = 22, Z = 0, CONF = ["#e8b44a", "#d9566b", "#6fae8a", "#5f8fc4", "#f3ead6"], ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
-export const ENDINGS = { golub: [["SPOMENIK HEROJU", "Grad je golubu podigao zlatni kip. Lovci ga moraju čistiti svaki dan."], ["POŠTA UVIJEK STIŽE", "Teta Ruža je dobila sva pisma. Lovci su dobili ono drugo."]], lovci: [["VEČERA JE SERVIRANA", "Barem tako misle lovci. Golub je pao ravno u fontanu."], ["OTIŠAO JE NA NEBO", "Ali prvo je morao obaviti još jednu dostavu."]] };
+export const ENDINGS = { golub: [["A HERO'S STATUE", "The city built the pigeon a golden statue. The hunters have to clean it every day."], ["THE MAIL ALWAYS ARRIVES", "Aunt Rose got all her letters. The hunters got the other thing."]], lovci: [["DINNER IS SERVED", "Or so the hunters think. The pigeon fell right into the fountain."], ["GONE TO HEAVEN", "But there was one more delivery to make first."]] };
 export class EndScene {
   constructor(scene, cam, end, types) {
     this.sc = scene; this.cam = cam; this.end = end; this.g = new THREE.Group(); scene.add(this.g); this.t = 0; this.next = 0; this.who = []; const w = end.win === "golub", n = types.length;

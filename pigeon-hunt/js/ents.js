@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { letterSpots, ruzaSpots } from "./world.js";
-import { FAUNA, faunaAt, FLOCK_N, flockAt, decoyAt, COMMON_N, commonAt } from "./sim.js";
+import { FAUNA, faunaAt, FLOCK_N, flockAt, decoyAt, COMMON_N, commonAt, setQ } from "./sim.js";
 import { play } from "./audio.js";
 import { makePigeon, letterMesh, Commons } from "./pigeon.js";
 import { Person } from "./hunter.js";
@@ -36,13 +36,13 @@ function hidden(o, cam, S, own) {
   if (own) { const X = own.x - cam.x, Y = own.y - cam.y, Z = own.z - cam.z, L = Math.hypot(X, Y, Z) || 1, k = (x * X + y * Y + z * Z) / L; if (k > 0 && k < L - .5 && Math.hypot(x - X / L * k, y - Y / L * k, z - Z / L * k) < .85) return true; }
   if (d < 25) return false; sph.center.set(o.x, o.y + .4, o.z); return !fr.intersectsSphere(sph);
 }
-export function updateEnts(dt, t, S, my, cam, own = null, camera = null) { // own: moj golub dok glumi
+export function updateEnts(dt, t, S, my, cam, own = null, camera = null) { setQ(S); // own: moj golub dok glumi
   if (camera) { camera.updateMatrixWorld(); fr.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); } // my: "golub" | tip lovca | null
   beamU.value = t; const bird = my === "golub", spin = l => { l.rotation.y = t * 1.6; };
   const rz = ruzaSpots[S.ruza]; if (ruza.at !== S.ruza) { ruza.at = S.ruza; ruza.group.position.set(rz.x, rz.y, rz.z); } ruza.group.visible = !S.scene; const dx = cam.x - rz.x, dz = cam.z - rz.z; if (Math.hypot(dx, dz) < 90) { ruza.group.rotation.y = bird && S.carry ? Math.atan2(dx, dz) : Math.sin(t * .2) * 1.5; ruza.update(dt, { vx: 0, vz: 0, wave: S.carry ? 1 : 0, dance: ruzaT > t ? 1 : 0 }, t); }
   letters.forEach((l, i) => { const z = S.zones[i], sp = letterSpots[z]; l.visible = !S.scene && !S.carry && !S.drop && !!sp && (!S.dud || z === S.letter); if (l.visible) { l.position.set(sp.x, sp.y + 1 + Math.sin(t * 2 + i) * .12, sp.z); spin(l); } }); drop.visible = !!S.drop && !S.scene; if (S.drop) { drop.position.set(S.drop.x, S.drop.y + .8 + Math.sin(t * 2) * .12, S.drop.z); spin(drop); }
   const goal = !bird || S.scene ? [] : S.carry ? [rz] : S.drop ? [S.drop] : S.zones.filter(z => !S.dud || z === S.letter).map(z => letterSpots[z]); beams.forEach((b, i) => { const g = goal[i]; b.visible = !!g; if (g) { b.position.set(g.x, g.y + (S.carry ? 2 : 1.6), g.z); b.material.uniforms.c.value.set(S.carry ? "#ff9fb0" : "#ffd27a"); } });
-  if (!ring) { ring = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 2.4, 72, 1, true).translate(0, 1.2, 0), new THREE.MeshBasicMaterial({ color: "#ff8a5a", transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, fog: false })); scene.add(ring); } ring.visible = !!S.circ && my !== "golub" && !S.clip && !S.scene && S.t < S.circ.u; if (ring.visible) ring.position.set(S.circ.x, S.circ.y - .5, S.circ.z);
+  if (!ring) { ring = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 2.4, 72, 1, true).translate(0, 1.2, 0), new THREE.MeshBasicMaterial({ color: "#ff8a5a", transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, fog: false })); scene.add(ring); } ring.visible = !!S.circ && my !== "golub" && !S.clip && !S.scene && S.t < S.circ.u; if (ring.visible) { ring.position.set(S.circ.x, S.circ.y - .5, S.circ.z); const k = (S.circ.r || 15) / 15; ring.scale.set(k, S.circ.al ? 1.8 + Math.sin(t * 7) * .5 : 1, k); }
   const live = new Set(); for (const g of S.gad) { live.add(g.g); let n = gad.get(g.g); if (!n) { n = gadget(g.k); n.k = g.k; n.position.set(g.x, g.y, g.z); scene.add(n); gad.set(g.g, n); } n.visible = !(bird && g.k === "mreza" && Math.hypot(cam.x - g.x, cam.z - g.z) > 45); if (n.dish) n.dish.rotation.y = t * 2.2; if (n.led) n.led.material.emissiveIntensity = g.a ? (Math.sin(t * 40) > 0 ? 6 : 0) : Math.sin(t * 5) > .8 ? 3 : .3; } for (const [k, n] of gad) if (!live.has(k)) { scene.remove(n); gad.delete(k); }
   fauna.forEach((g, i) => { faunaAt(i, S.t, o); g.visible = !S.dead[i] && !S.scene; if (!g.visible) return; g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw; if (g.w) g.w.forEach((w, j) => w.rotation.z = (j ? -1 : 1) * Math.sin(t * 9 + i) * .6); });
   flock.visible = S.ev.includes("jato") || S.scene === "jato"; if (flock.visible) { for (let i = 0; i < FLOCK_N; i++) { flockAt(i, S.t, o); m.compose(v.set(o.x, o.y, o.z), q.setFromEuler(e.set(0, o.yaw, 0)), s1); flock.setMatrixAt(i, m); } flock.instanceMatrix.needsUpdate = true; }
