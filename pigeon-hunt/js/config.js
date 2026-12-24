@@ -1,4 +1,7 @@
 // Pravila i podaci igre. Ovdje se najlakše mijenja balans.
+// mapa: ?map=snow|city u adresi, inače spremljeni izbor; oko Božića je početna snježna
+const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
+export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
 export const HALF = 160;            // pola širine mape u metrima
 export const PIGEON_LIVES = 3;
 export const LETTERS = { min: 3, max: 7, def: 5, solo: 3 }; // solo: kad čovjek sam igra goluba
@@ -93,6 +96,7 @@ export const TYPES = {
   },
 };
 // Rocco: domet i brzina užeta, trajanje i visina trampolina
+export const TRACK_T = 8, ICE_K = 2.2; // trag u snijegu traje 8 s; trenje lovca na ledu (inače 13)
 export const ROPE_R = 30, ROPE_V = 24, TRAMP_T = 45, TRAMP_H = 11, TRAMP_GAP = 4;
 // guska Gary: brzina i trajanje lova, domet ugriza, polumjer i trajanje straže
 export const GARY_V = 23.5, GARY_T = 5, GARY_R = 1.6, GUARD_R = 15, GUARD_T = 30;

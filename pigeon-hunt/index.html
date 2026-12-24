@@ -23,14 +23,14 @@
   <h1 class="logo"><img src="img/logo.svg" alt="Pigeon Hunt" width="823" height="440"></h1><p class="lead">One pigeon carries the mail. Everyone else carries a gun.</p>
   <label class="f">Your name<input id="name" maxlength="14" autocomplete="off" placeholder="Player"></label>
   <div class="roles" id="solo"></div>
-  <div class="row"><label class="f">Letters<select id="sl"></select></label><label class="f">Hunters<select id="sh"></select></label></div>
+  <div class="row"><label class="f">Letters<select id="sl"></select></label><label class="f">Hunters<select id="sh"></select></label><label class="f">Map<select id="sm"></select></label></div>
   <button id="play" class="big">Play now with bots</button>
   <div class="row"><button id="host">Create room</button><input id="code" maxlength="5" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join">Join</button></div>
   <button class="oset ghost">Settings</button>
   <p id="msg" role="status"></p>
 </div><div class="help" id="help"></div></div>
 <div id="lobby" class="scr" hidden><div id="lnames"></div><div class="col">
-  <h2>Room <span id="lcode"></span></h2><button id="copy">Copy link for friends</button>
+  <h2>Room <span id="lcode"></span></h2><button id="copy">Copy link for friends</button><div id="lmap"></div>
   <div id="plist"></div><h3>Your role</h3><div class="roles" id="lrole"></div>
   <div class="row" id="lopt"><label class="f">Letters<select id="ll"></select></label><label class="f">Hunters<select id="lh"></select></label></div>
   <p class="note" id="lnote"></p><div class="tip" id="ltip"></div><button id="start" class="big">Start</button><button id="lhelp" class="ghost">Controls</button><button class="oset ghost">Settings</button><button id="leave" class="ghost">Leave room</button></div><div class="help" id="help2"></div></div>

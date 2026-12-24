@@ -10,7 +10,7 @@ import { SMAAPass } from "../vendor/addons/postprocessing/SMAAPass.js";
 import { GTAOPass } from "../vendor/addons/postprocessing/GTAOPass.js";
 import { W } from "./world.js";
 import { setAniso } from "./textures.js";
-import { clamp, damp } from "./config.js";
+import { clamp, damp, SNOW } from "./config.js";
 
 export let renderer, scene, camera, sun, hemi, composer, sky;
 let gtao, bloom, smaa, grade, env, pm, qual = 2, slow = 0, quick = 0, autoQ = true, frameT = 0;
@@ -23,6 +23,10 @@ const LOOK = { // boje i jačine po vremenu
   oluja: { top: "#38444f", mid: "#616d76", low: "#838b8d", fog: "#6f7a80", f0: 40, f1: 300, sun: "#c5d2dd", si: 1.0, hi: .8, env: .55, exp: 1.35, cloud: 1, emi: .7, wind: 1 },
   noc:   { top: "#0b1626", mid: "#1c2e44", low: "#354a5e", fog: "#22344a", f0: 30, f1: 330, sun: "#9dbce8", si: .85, hi: .42, env: .28, exp: 1.9, cloud: .45, emi: 1.5, wind: .1 },
 };
+if (SNOW) { // plavi sat: ružičasto-plavo nebo, topla svjetla, snijeg nosi svjetlinu
+  Object.assign(LOOK.dan, { top: "#22386a", mid: "#6f6a9c", low: "#e2a59c", fog: "#8794b8", f0: 130, f1: 620, sun: "#ffc8a6", si: 1.5, hi: .78, env: .62, exp: 1.02, cloud: .5, emi: 2, wind: .1 });
+  Object.assign(LOOK.magla, { top: "#b9c2cf", mid: "#c5ccd6", low: "#d0d5dc", fog: "#c9d0da", emi: 1.3 }); Object.assign(LOOK.noc, { hi: .6, exp: 1.6 });
+}
 const cur = {}, goal = {}, KC = ["top", "mid", "low", "fog", "sun"], KN = ["f0", "f1", "si", "hi", "env", "exp", "cloud", "emi", "wind"];
 for (const k of KC) { cur[k] = new THREE.Color(LOOK.dan[k]); goal[k] = new THREE.Color(LOOK.dan[k]); } for (const k of KN) cur[k] = goal[k] = LOOK.dan[k];
 export function setWeather(list, now = false) {

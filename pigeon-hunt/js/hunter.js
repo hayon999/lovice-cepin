@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "../vendor/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "../vendor/addons/utils/SkeletonUtils.js";
-import { clamp, damp, lerp, wrap } from "./config.js";
+import { clamp, damp, lerp, wrap, SNOW } from "./config.js";
 import { fabric, dotTex } from "./textures.js";
 import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
@@ -15,9 +15,10 @@ async function load(list, onStep) {
   const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); let n = 0;
   await Promise.all(Object.entries(list).map(async ([k, f]) => {
     const g = (await L.loadAsync(new URL(`../models/${f}.glb`, import.meta.url).href)).scene;
-    g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if (m.name === "cloth") { m.normalMap = fab; m.normalScale.set(.35, .35); } if (m.name === "eye") o.castShadow = false; } }); src[k] = g; onStep?.(++n);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if (m.name === "cloth") { m.normalMap = fab; m.normalScale.set(.35, .35); } if (m.name === "eye") o.castShadow = false; if (SNOW && m.name === "cloth" && DARK[k]) { const c = o.geometry.attributes.color, d = new THREE.Color(DARK[k]); for (let i = 0; i < c.count; i++) if (Math.min(c.getX(i), c.getY(i), c.getZ(i)) > .55) c.setXYZ(i, d.r, d.g, d.b); c.needsUpdate = true; } } }); src[k] = g; onStep?.(++n);
   }));
 }
+const DARK = { kaskader: "#1d3a6e", pekarica: "#2c6a4c" }; // na snijegu bijela odjeća postaje tamna
 const ORDER = ["hips", "spine", "chest", "neck", "head", "clav_L", "uparm_L", "loarm_L", "hand_L", "clav_R", "uparm_R", "loarm_R", "hand_R", "upleg_L", "loleg_L", "foot_L", "upleg_R", "loleg_R", "foot_R"];
 
 const mt = {}; const mat = (k, o) => mt[k] ??= new THREE.MeshStandardMaterial(o);

@@ -2,7 +2,7 @@
 // Raspored je isti kod svih igrača jer dolazi iz istog sjemena.
 import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
-import { HALF, rng, clamp } from "./config.js";
+import { HALF, rng, clamp, lerp, SNOW } from "./config.js";
 import * as T from "./textures.js";
 
 export const boxes = [];      // sudari: {x0,y0,z0,x1,y1,z1}
@@ -13,7 +13,9 @@ export const ruzaSpots = [];
 export const hunterSpawns = [];
 export const QUARTERS = [];    // {name, x, z, r, letters: [indeksi], ruza: [indeksi]}; runda se igra u jednoj četvrti
 export const lampPos = [];
-export const RIVER = { x0: 84, x1: 114, bed: -2.6, water: -1.35 };
+export const RIVER = SNOW ? { x0: 9000, x1: 9001, bed: -2.6, water: -1.35 } : { x0: 84, x1: 114, bed: -2.6, water: -1.35 };
+export const ICE = { x: 0, z: 0, r: 0 }, TROD = []; // zaleđeno jezero i ugaženi snijeg (samo snježna mapa)
+export const onIce = (x, z) => ICE.r > 0 && Math.hypot(x - ICE.x, z - ICE.z) < ICE.r, freshSnow = (x, z) => SNOW && !onIce(x, z) && !TROD.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
 const G = 8, grid = new Map();
 const key = (i, j) => i * 1000 + j;
 function box(x0, y0, z0, x1, y1, z1, tag) {
@@ -102,11 +104,13 @@ export function buildWorld({ grass = 9000 } = {}) {
   // ---- tlo ----
   const H = HALF, R = RIVER;
   const flat = (k, x0, z0, x1, z1, y, s, col = WHITE) => M.quad(k, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [[x0 * s, -z1 * s], [x1 * s, -z1 * s], [x1 * s, -z0 * s], [x0 * s, -z0 * s]], col);
+  if (!SNOW) {
   flat("cesta", -H - 30, -H - 30, R.x0, H + 30, 0, .16); flat("trava", R.x1, -H - 260, H + 300, H + 260, 0, .16);
   flat("trava", -H - 300, -H - 260, -H - 30, H + 260, 0, .16); flat("trava", -H - 30, -H - 260, R.x0, -H - 30, 0, .16); flat("trava", -H - 30, H + 30, R.x0, H + 260, 0, .16);
   M.quad("kocka", [R.x0, R.bed, H + 260], [R.x1, R.bed, H + 260], [R.x1, R.bed, -H - 260], [R.x0, R.bed, -H - 260], [[0, 0], [8, 0], [8, 80], [0, 80]], C("#5a5a48"));
   // obala s kamenim zidom
   M.quad("kocka", [R.x0, R.bed, -H - 260], [R.x0, R.bed, H + 260], [R.x0, 0, H + 260], [R.x0, 0, -H - 260], [[0, 0], [150, 0], [150, .8], [0, .8]], C("#b9ad97")); M.quad("kocka", [R.x1, R.bed, H + 260], [R.x1, R.bed, -H - 260], [R.x1, 0, -H - 260], [R.x1, 0, H + 260], [[0, 0], [150, 0], [150, .8], [0, .8]], C("#b9ad97"));
+  }
 
   // ---- pomoćne funkcije za kuće ----
   const SM = {}, signMat = (n, b) => SM[n] ??= new THREE.MeshStandardMaterial({ map: T.sign(n, b, "#f3e6c8", 512, 88), roughness: .6 });
@@ -162,6 +166,105 @@ export function buildWorld({ grass = 9000 } = {}) {
   const bench = (x, z, rot) => { const m = new THREE.Matrix4().makeRotationY(rot).setPosition(x, 0, z); const p = (w, h, d, X, Y, Z, k, c) => M.geo(k, new THREE.BoxGeometry(w, h, d), c, m.clone().multiply(new THREE.Matrix4().makeTranslation(X, Y, Z))); for (let i = 0; i < 3; i++) p(1.9, .05, .13, 0, .48, -.17 + i * .16, "drvo", C("#a5754a")); for (let i = 0; i < 2; i++) p(1.9, .13, .05, 0, .7 + i * .18, -.28 - i * .03, "drvo", C("#a5754a")); for (const s of [-.8, .8]) { p(.06, .48, .5, s, .24, 0, "metal", C("#333")); p(.06, .5, .06, s, .72, -.28, "metal", C("#333")); } box(x - .8, 0, z - .8, x + .8, .5, z + .8, "sitno"); };
   const billboard = (x, y, z, w, h, text, bg, fg, ry) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, .2), [0, 0, 0, 0, 1, 1].map(q => q ? new THREE.MeshStandardMaterial({ map: T.sign(text, bg, fg, 512, 512 * h / w | 0), roughness: .6 }) : mats.metal)); me.position.set(x, y + h / 2 + 1.4, z); me.rotation.y = ry; me.castShadow = true; root.add(me); for (const s of [-w * .35, w * .35]) M.box("metal", x + Math.cos(ry) * s - .08, y, z - Math.sin(ry) * s - .08, x + Math.cos(ry) * s + .08, y + 1.5, z - Math.sin(ry) * s + .08, C("#555")); };
 
+  const vent = (x, z, t) => { const to = { x: t[0] + (t[2] - t[0]) * .5, y: t[4], z: t[1] + (t[3] - t[1]) * .5 }; vents.push({ x, y: groundY(x, z) === 0 ? .1 : 0, z, to }); M.cyl("metal", x, .02, z, 1.6, 1.5, .28, C("#d9a02c"), 24); M.cyl("metal", x, .3, z, 1.25, 1.25, .03, C("#2a2d30"), 24); for (let q = -4; q <= 4; q++) M.box("metal", x - 1.15, .32, z + q * .26 - .03, x + 1.15, .37, z + q * .26 + .03, C("#8b8f93")); };
+  const L = (x, y, z, snap) => { let i = letterSpots.findIndex(s => Math.hypot(s.x - x, s.z - z) < 4); if (i < 0) { if (snap) { y = 0; near(x, z, .5, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) y = Math.max(y, b.y1); }); } i = letterSpots.push({ x, y, z }) - 1; } return i; }, Z = (x, y, z) => { let i = ruzaSpots.findIndex(s => Math.hypot(s.x - x, s.z - z) < 4); return i < 0 ? ruzaSpots.push({ x, y, z }) - 1 : i; }, Q = (name, x, z, r, letters, ruza) => QUARTERS.push({ name, x, z, r, letters, ruza });
+  const free = (x, z) => { let k = 0; for (; k < 40; k++) { let ok = true; near(x + k, z, 2.5, b => { if (b.y1 > .5 && b.y0 < 2 && x + k + 2 > b.x0 && x + k - 2 < b.x1 && z + 2 > b.z0 && z - 2 < b.z1) ok = false; }); if (ok) break; } return x + k; };
+  const finish = (tops, onPath, clear) => {
+  // svako visoko mjesto ima svoj otvor: na tlu blizu zgrade, a baca nekoliko metara od cilja, s pogledom na njega
+  {
+    const top = (x, z) => { let y = groundY(x, z); near(x, z, 1, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) y = Math.max(y, b.y1); }); return y; };
+    const clear2 = (x, z, r, y0, y1) => { let ok = true; near(x, z, r, b => { if (b.y1 > y0 && b.y0 < y1 && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) ok = false; }); return ok; };
+    const lands = (s, w = 1) => { let best = null; for (let d = w < 1 ? 3 : 5; d <= 26; d++) for (let a = 0; a < 24; a++) { const x = s.x + Math.cos(a * .2618) * d, z = s.z + Math.sin(a * .2618) * d, y = top(x, z); if (y < 3 || y < s.y - 7 || y > s.y + 9 || Math.abs(x) > 150 || Math.abs(z) > 150) continue; if ([[w, w], [w, -w], [-w, w], [-w, -w]].some(([i, j]) => Math.abs(top(x + i, z + j) - y) > .05)) continue; const ex = s.x - x, ey = s.y + .6 - y - 1.6, ez = s.z - z, l = Math.hypot(ex, ey, ez); if (ray(x, y + 1.6, z, ex / l, ey / l, ez / l, l) < l - .3) continue; const c = (d < 8 ? 8 - d : d > 12 ? d - 12 : 0) + Math.abs(y - s.y) * .3; if (!best || c < best.c) best = { x, y, z, c }; }
+      return best || (w === 1 ? lands(s, .4) : top(s.x, s.z) > s.y + 4 ? { x: s.x + 2.4, y: s.y, z: s.z + 2.4, h: 3 } : null); }; // ravan krov, pa sljeme, pa zvonik iznutra
+    const grounds = s => { let best = null; for (let d = 6; d <= 40; d += 1.5) for (let a = 0; a < 32; a++) { const x = s.x + Math.cos(a * .19635) * d, z = s.z + Math.sin(a * .19635) * d; if (groundY(x, z) < 0 || Math.abs(x) > 145 || Math.abs(z) > 145 || !clear2(x, z, 2.6, .5, 4)) continue; if (tree.some(t => Math.hypot(t.x - x, t.z - z) < 3) || lampPos.some(p => Math.hypot((p.x ?? p[0]) - x, (p.z ?? p[1]) - z) < 2.4) || [...letterSpots, ...ruzaSpots].some(p => p.y < 3 && Math.hypot(p.x - x, p.z - z) < 7) || vents.some(v => Math.hypot(v.x - x, v.z - z) < 7)) continue; if (!best || d < best.d) best = { x, z, d }; if (best && d > best.d) return best; } return best; };
+    const high = [...new Set(QUARTERS.flatMap(q => [...q.letters.map(i => letterSpots[i]), ...q.ruza.map(i => ruzaSpots[i])]))].filter(s => s.y > 7);
+    for (const s of high) { const to = lands(s); if (!to) { (W.noVent ??= []).push(["krov", s.x, s.z]); continue; } let v = vents.find(v => !v.up && Math.hypot(v.x - s.x, v.z - s.z) < 34 && Math.hypot(v.to.x - s.x, v.to.z - s.z) < 9); if (!v) { const g = grounds(s); if (!g) { (W.noVent ??= []).push(["tlo", s.x, s.z]); continue; } vent(g.x, g.z, [to.x, to.z, to.x, to.z, to.y]); v = vents.at(-1); } v.to = { x: to.x, y: to.y, z: to.z, h: to.h }; v.up = s; }
+  }
+  // rubovi mape
+  W.treePos = tree.map(t => [t.x, t.z]); M.build(mats, root); buildTrees(tree, root, r); if (!SNOW) buildWater(root); buildBackdrop(root, r); if (grass && !SNOW) buildGrass(root, r, grass, onPath, clear);
+  root.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = o.parent === W.blades || o === W.blades; if (o.isMesh && !o.matrixAutoUpdate) o.updateMatrix(); }); if (W.blades) W.blades.children.forEach(c => c.matrixAutoUpdate = true);
+  W.tops = tops; return root;
+  };
+  // ================= Snowy Village: druga mapa =================
+  if (SNOW) {
+    const tops = [], SN = C("#f3f6fb"), TR = C("#bfc5cc"), GR = [C("#2f5a3c"), C("#27503a"), C("#3a6644")], TRM = new THREE.Matrix4(), tr4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+    mats.snijeg = std({ roughness: .93, normalMap: tr.normalMap }); mats.led = std({ roughness: .07, metalness: .35 }); mats.crijep = std({ roughness: .92, color: C("#eef3f9") }); mats.krov = std({ roughness: .95, emissive: C("#9aa6b5"), emissiveIntensity: .45 });
+    flat("snijeg", -H - 300, -H - 260, H + 300, H + 260, 0, .08, SN);
+    const trod = (x0, z0, x1, z1, col = TR) => { flat("kocka", x0, z0, x1, z1, .03, .3, col); TROD.push([x0, z0, x1, z1]); };
+    const hasBox = (x, z, pad) => { let hit = false; near(x, z, pad, b => { if (b.y1 > .3 && x + pad > b.x0 && x - pad < b.x1 && z + pad > b.z0 && z - pad < b.z1) hit = true; }); return hit; };
+    const pines = [], pine = (x, z, s = 1) => {
+      pines.push([x, z]); M.cyl("drvo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#5d4636"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
+      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (1.5 + i * 1.95) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); }
+    };
+    // ---- 1. Christmas Market: veliki bor, kućice u krugu ----
+    trod(-34, -34, 34, 34, C("#c9c4bd"));
+    { M.cyl("drvo", 0, 0, 0, 1.3, .7, 9, C("#4f3b2e"), 12); box(-1.1, 0, -1.1, 1.1, 27, 1.1, "deblo"); const og = ["#d8402f", "#f0a52a", "#3f7fd6", "#f6efdc"].map(C);
+      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("glatko", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("glatko", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 });
+        for (let k = 0; k < 9; k++) { const a = k * .7 + i * 1.3, q = .25 + (k % 3) * .22, rr = R * (1 - q) + .15; M.geo(k % 2 ? "zuto" : "glatko", new THREE.IcosahedronGeometry(k % 2 ? .22 : .38, 1), k % 2 ? C("#fff1cf") : og[(k + i) % 4], tr4(Math.cos(a) * rr, y0 + h * q, Math.sin(a) * rr)); } }
+      M.geo("zuto", new THREE.OctahedronGeometry(1.25, 0), C("#ffe27a"), tr4(0, 31.6, 0)); M.cyl("glatko", 0, 0, 0, 2.6, 2.4, .5, C("#8a4b3a"), 16); box(-2.3, 0, -2.3, 2.3, .5, 2.3, "sitno"); }
+    for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4, x = Math.cos(a) * 24, z = Math.sin(a) * 24, al = k % 4 === 1 || k % 4 === 2; house(x - (al ? 3 : 2.4), z - (al ? 2.4 : 3), x + (al ? 3 : 2.4), z + (al ? 2.4 : 3), 1, [C("#b5654a"), C("#8c5a3c"), C("#a8743c"), C("#7d4a3a")][k % 4], al);
+      for (let q = 1; q < 9; q++) { const t = q / 9, bx = lerp(x * .86, x * .18, t), bz = lerp(z * .86, z * .18, t), by = lerp(6.4, 13, t) - Math.sin(t * Math.PI) * 1.6; M.geo("zuto", new THREE.SphereGeometry(.16, 6, 5), C(["#fff1cf", "#ffd08a", "#ffe9a8"][q % 3]), tr4(bx, by, bz)); }
+      const la = k * Math.PI / 4 + (k % 2 ? .12 : -.12); if (k !== 0 && k !== 4) lamp(Math.cos(la) * 32.5, Math.sin(la) * 32.5); }
+    for (const [x, z, a] of [[-10, 10, .8], [10, 10, -.8], [-10, -10, 2.3], [10, -10, -2.3]]) bench(x, z, a);
+    hunterSpawns.push([-8, 14], [-3, 17], [3, 17], [8, 14]);
+    // ---- 2. Old Village: uske uličice i zvonik ----
+    trod(-44, -152, 44, -68);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) { const x = -35 + i * 14, z = -146 + j * 15; if ((i * 7 + j * 3) % 11 === 0 && !(i === 3 && j === 1)) { pine(x, z, 1.2); continue; } const f = 1 + ((i + j * 2) % 3 ? 1 : 2), ax = (i + j) % 2 === 0; tops.push([x - 5, z - 4.5, x + 5, z + 4.5, house(x - 5, z - 4.5, x + 5, z + 4.5, f, pal[(i * 3 + j) % pal.length], ax)]); }
+    { const x0 = 47, z0 = -112, x1 = 55, z1 = -104; M.box("zbuka", x0, 0, z0, x1, 24, z1, C("#e9dcc6"), 1 / 6.4, { fit: 3.2 }); M.geo("glatko", new THREE.ConeGeometry(6.4, 9, 4).rotateY(Math.PI / 4), C("#7d4a3a"), tr4(51, 28.5, -108)); M.geo("glatko", new THREE.ConeGeometry(4.2, 5.2, 4).rotateY(Math.PI / 4), SN, tr4(51, 31, -108)); M.geo("zuto", new THREE.CylinderGeometry(1.5, 1.5, .2, 20).rotateX(Math.PI / 2), C("#fff1cf"), tr4(51, 18, -103.85)); box(x0, 0, z0, x1, 24, z1, "zgrada"); tops.push([x0, z0, x1, z1, 24]); house(55, -116, 75, -100, 2, C("#e8d9c0"), true); }
+    for (const [x, z] of [[0, -123.5], [-28, -108.5], [28, -93.5], [14, -138.5], [-14, -93.5]]) lamp(x + 6.2, z);
+    // ---- 3. Frozen Lake: klizalište ----
+    { const x = ICE.x = 100, z = ICE.z = 8, R = ICE.r = 38; M.cyl("led", x, .02, z, R, R, .04, C("#9fcfe6"), 56); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, s = .5 + r() * .5; M.geo("snijeg", new THREE.IcosahedronGeometry(s, 0), SN, tr4(x + Math.cos(a) * (R + .4), .1, z + Math.sin(a) * (R + .4))); }
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + .2; bench(x + Math.cos(a) * 41.5, z + Math.sin(a) * 41.5, -a + Math.PI / 2); if (k % 2 === 0) lamp(x + Math.cos(a + .25) * 43, z + Math.sin(a + .25) * 43); }
+      house(50, -24, 60, -15, 1, C("#8c5a3c"), true); M.box("drvo", 62, 0, 6.6, 74, .34, 9.4, C("#a5754a"), .4); box(62, 0, 6.6, 74, .34, 9.4, "sitno"); trod(44, -30, 64, -8);
+      { // zaklon na ledu: zaleđeni brod, dvije ribarske kućice, snježna utvrda
+        const H1 = C("#5b3d2c"), H2 = C("#7d5238"); M.box("drvo", 78, 0, -13, 93, 2.6, -8, H1, .4); M.box("drvo", 76, 1.4, -12.3, 78, 3, -8.7, H1, .4); M.box("drvo", 93, 1.4, -12.3, 95.5, 3.2, -8.7, H1, .4); M.box("drvo", 84, 2.6, -12.4, 90, 5, -8.6, H2, .4); M.box("snijeg", 83.8, 5, -12.6, 90.2, 5.3, -8.4, SN, .08); M.box("snijeg", 78, 2.6, -13, 84, 2.85, -8, SN, .08); M.cyl("drvo", 81, 2.6, -10.5, .16, .12, 9, H1, 7); M.box("drvo", 78.6, 9.6, -10.6, 83.4, 9.8, -10.4, H1, .4); M.box("staklence", 85, 3.4, -8.58, 89, 4.3, -8.55, C("#ffd08a")); box(76, 0, -13, 95.5, 2.8, -8, "brod"); box(84, 2.6, -12.4, 90, 5.3, -8.6, "brod"); box(80.8, 2.6, -10.7, 81.2, 11.6, -10.3, "stup");
+        for (const [hx, hz, col] of [[114, -6, "#b5654a"], [88, 27, "#2e5b4d"], [124, 14, "#8c5a3c"]]) { M.box("drvo", hx - 2, 0, hz - 2, hx + 2, 3, hz + 2, C(col), .4); M.geo("snijeg", new THREE.ConeGeometry(3.4, 1.8, 4).rotateY(Math.PI / 4), SN, tr4(hx, 3.9, hz)); M.box("staklence", hx - .7, 1.4, hz + 2, hx + .7, 2.3, hz + 2.03, C("#ffd08a")); box(hx - 2, 0, hz - 2, hx + 2, 3.6, hz + 2, "kucica"); }
+        const fx = 108, fz = 30; for (const [a, b, c, d] of [[-6, -6, 6, -4.6], [-6, -6, -4.6, 6], [4.6, -6, 6, 6], [-6, 4.6, -1.6, 6], [1.6, 4.6, 6, 6]]) { M.box("snijeg", fx + a, 0, fz + b, fx + c, 2.7, fz + d, C("#e3ebf6"), .08); box(fx + a, 0, fz + b, fx + c, 2.7, fz + d, "utvrda"); } for (const [a, b] of [[-5.3, -5.3], [5.3, -5.3], [-5.3, 5.3], [5.3, 5.3]]) { M.cyl("snijeg", fx + a, 0, fz + b, 1.5, 1.7, 3.7, SN, 10); M.geo("glatko", new THREE.PlaneGeometry(.9, .55), C("#d8402f"), tr4(fx + a + .45, 4.9, fz + b)); M.cyl("glatko", fx + a, 3.7, fz + b, .05, .05, 1.6, C("#5d4636"), 5); } }
+      M.geo("snijeg", new THREE.SphereGeometry(1.3, 12, 10), SN, tr4(118, 1, -22)); M.geo("snijeg", new THREE.SphereGeometry(.95, 12, 10), SN, tr4(118, 2.75, -22)); M.geo("snijeg", new THREE.SphereGeometry(.65, 12, 10), SN, tr4(118, 4, -22)); M.geo("glatko", new THREE.ConeGeometry(.12, .6, 8).rotateX(Math.PI / 2), C("#f08a24"), tr4(118, 4, -21.2)); M.cyl("glatko", 118, 4.55, -22, .5, .45, .7, C("#20252b"), 12); box(116.9, 0, -23.1, 119.1, 4.9, -20.9, "sitno"); }
+    // ---- 4. Ski Hill: padina u stepenicama i gondola ----
+    { const x0 = 74, x1 = 130, zb = -70, n = 28, st = 2.2, rise = .42; for (let k = 0; k < n; k++) { const y = (k + 1) * rise, za = zb - (k + 1) * st, zz = k === n - 1 ? -152 : za; M.box("snijeg", x0, 0, zz, x1, y, zb - k * st, k % 2 ? C("#d3dff0") : SN, .08); box(x0, 0, zz, x1, y, zb - k * st, "brdo"); } const top = n * rise; tops.push([x0, -152, x1, zb - n * st, top]);
+      for (let k = 0; k < 9; k++) { const z = zb - 6 - k * 6.2, y = Math.ceil((zb - z) / st) * rise, x = k % 2 ? 92 : 112; M.cyl("glatko", x, y, z, .07, .07, 2.8, C(k % 2 ? "#3f7fd6" : "#d8402f"), 6); M.box("glatko", x + .07, y + 1.9, z - .03, x + 1.5, y + 2.75, z + .03, C(k % 2 ? "#3f7fd6" : "#d8402f")); }
+      const hy = z => clamp(Math.ceil((zb - z) / st), 0, n) * rise; for (let k = 0; k < 8; k++) { const z = zb - 3 - k * 8.4; for (const [x, col] of [[76.5, "#d8402f"], [127.5, "#3f7fd6"]]) { const y = hy(z); M.cyl("glatko", x, y, z, .08, .08, 3.2, C(col), 6); M.box("glatko", x + .08, y + 2.2, z - .03, x + 1.7, y + 3.15, z + .03, C(col)); }
+        if (k % 2 === 0) { const x = k % 4 ? 84 : 120, zl = z - 4, y = hy(zl); M.cyl("metal", x, y, zl, .12, .09, 6, C("#30363c"), 6); M.geo("zuto", new THREE.SphereGeometry(.42, 8, 6), C("#ffd9a0"), tr4(x, y + 6.2, zl)); box(x - .15, y, zl - .15, x + .15, y + 6, zl + .15, "stup"); } }
+      for (let k = 0; k < 14; k++) { const sd = k % 2, z = zb + 2 - (k >> 1) * 10.5 - sd * 4, x = sd ? 132.5 + r() * 2 : 71.5 - r() * 1.5, s = 2.2 + r() * 2.2; if (!sd && z < -72) continue; M.geo("glatko", new THREE.IcosahedronGeometry(s, 0).scale(1, 1.25, 1.1).rotateY(r() * 3), C(["#3d4148", "#4b4f57", "#33373d"][k % 3]), tr4(x, s * .7, z)); M.geo("snijeg", new THREE.IcosahedronGeometry(s * .62, 0).scale(1, .5, 1), SN, tr4(x, s * 1.72, z)); box(x - s * .7, 0, z - s * .75, x + s * .7, s * 1.8, z + s * .75, "stijena"); }
+      house(92, -150, 108, -140, 5, C("#8c5a3c"), true);
+      const gx = 68, P = [[-74, 7], [-110, 14.5], [-146, 22]]; for (const [z, h] of P) { M.cyl("metal", gx, 0, z, .45, .3, h, C("#59626b"), 8); M.box("metal", gx - 1.6, h, z - .2, gx + 1.6, h + .3, z + .2, C("#59626b")); box(gx - .4, 0, z - .4, gx + .4, h + .3, z + .4, "stup"); }
+      for (let i = 0; i < 2; i++) { const [za, ha] = P[i], [zc, hb] = P[i + 1], L2 = Math.hypot(zc - za, hb - ha), an = Math.atan2(hb - ha, za - zc); for (const sx of [-1.3, 1.3]) M.geo("metal", new THREE.CylinderGeometry(.04, .04, L2, 5).rotateX(Math.PI / 2 - an), C("#30363c"), tr4(gx + sx, (ha + hb) / 2 + .3, (za + zc) / 2)); }
+      for (const [t, sx, col] of [[.14, -1.3, "#d8402f"], [.46, 1.3, "#f0a52a"], [.8, -1.3, "#3f7fd6"]]) { const z = lerp(-74, -146, t), yc = lerp(7, 22, t) + .3, x = gx + sx, y1 = yc - 1.3; M.cyl("metal", x, y1, z, .04, .04, 1.3, C("#30363c"), 5); M.box("lim", x - 1.1, y1 - 2.3, z - 1.3, x + 1.1, y1, z + 1.3, C(col)); M.box("staklence", x - 1.12, y1 - 1.3, z - 1.1, x + 1.12, y1 - .5, z + 1.1, C("#bfe0ee")); M.box("snijeg", x - 1.15, y1, z - 1.35, x + 1.15, y1 + .14, z + 1.35, SN, .08); box(x - 1.1, y1 - 2.3, z - 1.3, x + 1.1, y1 + .14, z + 1.3, "krov"); }
+      house(58, -72, 66, -62, 1, C("#a8743c"), false); trod(56, -64, 132, -56); trod(96, -56, 104, -32); }
+    // ---- 5. Toy Factory: jedina visoka zgrada ----
+    { const a = tower(-135, -100, -96.6, -61.6, 8, "cigla", C("#b5654a")); tops.push([-135, -100, -96.6, -61.6, a]); const b = tower(-96.6, -93.6, -77.4, -68, 3, "cigla", C("#c98a68"), { balcony: false }); tops.push([-96.6, -93.6, -77.4, -68, b]);
+      for (const [x, z] of [[-128, -92], [-120, -92]]) { for (let q = 0; q < 6; q++) M.cyl("glatko", x, a + q * 13 / 6, z, 1.7 - q * .067, 1.7 - (q + 1) * .067, 13 / 6, C(q % 2 ? "#f3efe6" : "#c8362b"), 14); M.cyl("snijeg", x, a + 13, z, 1.45, 1.45, .25, SN, 14); box(x - 1.5, a, z - 1.5, x + 1.5, a + 13.2, z + 1.5, "krov"); }
+      { const R = C("#c8362b"), Y = C("#ffe9a8"); M.box("glatko", -108, a, -96, -100, a + 6, -88, R); M.box("zuto", -104.5, a, -96.04, -103.5, a + 6.05, -87.96, Y); M.box("zuto", -108.04, a, -92.5, -99.96, a + 6.05, -91.5, Y); for (const q of [-1, 1]) M.geo("zuto", new THREE.TorusGeometry(1.1, .32, 8, 16).rotateY(Math.PI / 2).rotateZ(q * .9), Y, tr4(-104 + q * 1.1, a + 6.9, -92)); box(-108, a, -96, -100, a + 6, -88, "krov");
+        const nx = -90, nz = -56.5, B = (m, x0, y0, z0, x1, y1, z1, c) => M.box(m, nx + x0, y0, nz + z0, nx + x1, y1, nz + z1, C(c)); for (const q of [-1, 1]) { B("glatko", q * .85 - .6, 0, -.7, q * .85 + .6, .9, .9, "#15171a"); B("glatko", q * .85 - .55, .9, -.55, q * .85 + .55, 4.6, .55, "#23355e"); B("glatko", q * 2.05 - .45, 5, -.5, q * 2.05 + .45, 8.3, .5, "#c8362b"); B("glatko", q * 2.05 - .5, 4.3, -.55, q * 2.05 + .5, 5, .55, "#f3efe6"); B("zuto", q * 2.05 - .6, 8.3, -.65, q * 2.05 + .6, 8.7, .65, "#ffd35a"); }
+        B("glatko", -1.6, 4.6, -.9, 1.6, 8.5, .9, "#c8362b"); B("glatko", -1.65, 4.6, -.95, 1.65, 5.1, .95, "#15171a"); for (let q = 0; q < 3; q++) B("zuto", -.22, 5.6 + q * .9, .9, .22, 6.04 + q * .9, 1, "#ffd35a"); B("glatko", -1.1, 8.5, -1, 1.1, 10.4, 1, "#e8b894"); B("glatko", -1.15, 8.5, .6, 1.15, 9.2, 1.12, "#f6f3ec"); B("glatko", -.75, 9.2, .98, .75, 9.45, 1.1, "#15171a"); for (const q of [-1, 1]) B("glatko", q * .5 - .16, 9.7, .98, q * .5 + .16, 10, 1.06, "#15171a"); B("glatko", -1.2, 10.4, -1.1, 1.2, 12.2, 1.1, "#15171a"); B("zuto", -1.25, 10.4, -1.15, 1.25, 10.8, 1.15, "#ffd35a"); box(nx - 2.5, 0, nz - 1, nx + 2.5, 12.2, nz + 1.1, "kip"); }
+      billboard(-116, a, -63, 16, 4, "TOY FACTORY", "#7d2f22", "#f6efdc", 0); trod(-140, -60, -70, -40); for (const x of [-132, -112, -92, -74]) lamp(x, -42);
+      for (let i = 0; i < 5; i++) { const x = -128 + i * 5.2, s = 1.2 + (i % 3) * .5, col = ["#d8402f", "#2e7d5b", "#3f7fd6", "#f0a52a", "#8c3f63"][i]; M.box("glatko", x - s / 2, 0, -52 - s / 2, x + s / 2, s, -52 + s / 2, C(col)); M.box("zuto", x - .09, 0, -52 - s / 2 - .01, x + .09, s + .02, -52 + s / 2 + .01, C("#ffe9a8")); M.box("snijeg", x - s / 2, s, -52 - s / 2, x + s / 2, s + .1, -52 + s / 2, SN, .08); box(x - s / 2, 0, -52 - s / 2, x + s / 2, s + .1, -52 + s / 2, "sitno"); } }
+    // ---- 6. Train Station: stari vlak pod snijegom ----
+    { trod(-40, 98, 80, 134); M.box("plocnik", -30, 0, 99, 70, .5, 106, C("#d9d4cb"), .3); box(-30, 0, 99, 70, .5, 106, "plocnik"); tops.push([0, 110, 40, 122, house(0, 110, 40, 122, 2, C("#e3b79a"), true)]); const w = tower(51.6, 112, 77.2, 131.2, 2, "beton", C("#dcd8cf"), { balcony: false }); tops.push([51.6, 112, 77.2, 131.2, w]);
+      for (const z of [94, 96.6]) M.box("metal", -H, .12, z - .07, H, .26, z + .07, C("#4a4f55")); for (let x = -H; x < H; x += 2.4) M.box("drvo", x - .2, .02, 93.4, x + .2, .13, 97.2, C("#5d4636"), .4);
+      const car = (x0, x1, col, y1 = 4.2) => { M.box("lim", x0, .7, 93.8, x1, y1, 96.8, C(col)); M.box("staklence", x0 + .8, 2.5, 93.78, x1 - .8, 3.4, 96.82, C("#ffd08a")); M.box("snijeg", x0 - .1, y1, 93.7, x1 + .1, y1 + .22, 96.9, SN, .08); for (const x of [x0 + 1.6, x1 - 1.6]) for (const z of [94, 96.6]) M.geo("metal", new THREE.CylinderGeometry(.55, .55, .2, 14).rotateX(Math.PI / 2), C("#2a2d30"), tr4(x, .62, z)); box(x0, 0, 93.8, x1, y1 + .22, 96.8, "zgrada"); tops.push([x0, 93.8, x1, 96.8, y1 + .22]); };
+      car(-12, 0, "#7a2f2f"); car(2, 14, "#2e5b4d"); car(16, 28, "#7a2f2f"); car(30, 34, "#20252b", 3.6); M.geo("lim", new THREE.CylinderGeometry(1.35, 1.35, 7, 16).rotateZ(Math.PI / 2), C("#20252b"), tr4(38, 2.3, 95.3)); M.cyl("lim", 40.2, 3.4, 95.3, .45, .6, 1.5, C("#20252b"), 10); M.box("snijeg", 34.4, 3.55, 94.4, 41.4, 3.75, 96.2, SN, .08); box(34, 0, 93.9, 41.6, 3.75, 96.7, "zgrada");
+      for (const x of [-20, 10, 40, 64]) lamp(x, 107.5); bench(8, 104.5, 0); bench(30, 104.5, 0); billboard(20, 9.5, 116, 12, 2.4, "STATION", "#2c4a41", "#f6efdc", 0); }
+    // staze između četvrti
+    trod(-4, -68, 4, -34); trod(34, -4, 62, 4); trod(-4, 34, 4, 98); trod(-70, -40, -62, -4); trod(-62, -4, -34, 4);
+    // ---- šuma: borovi svuda gdje nije ugaženo, gušće na jugozapadu ----
+    const okTree = (x, z, gap) => !TROD.some(([a, b, c, d]) => x > a - 2 && x < c + 2 && z > b - 2 && z < d + 2) && Math.hypot(x - ICE.x, z - ICE.z) > ICE.r + 5 && !hasBox(x, z, 2.6) && !pines.some(p => Math.hypot(p[0] - x, p[1] - z) < gap);
+    for (const [cx, cz] of [[66, 64], [122, 66], [146, 20], [140, -36], [96, 82]]) for (let k = 0; k < 7; k++) { const a = k * .9 + cx, d = k ? 4 + (k % 3) * 3.4 : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (okTree(x, z, 4.2)) pine(x, z, 1 + (k % 3) * .28); }
+    house(92, 60, 101, 67, 1, C("#8c5a3c"), true); lamp(104, 70); house(138, 52, 146, 59, 1, C("#a8743c"), false);
+    for (let i = 0, n = 0; i < 900 && n < 70; i++) { const x = -152 + r() * 108, z = 12 + r() * 140; if (okTree(x, z, 6.5)) { pine(x, z, .9 + r() * .7); n++; } }
+    for (let i = 0, n = 0; i < 1500 && n < 85; i++) { const x = -152 + r() * 304, z = -152 + r() * 304; if (okTree(x, z, 11)) { pine(x, z, .85 + r() * .6); n++; } }
+    for (const [x, z, al] of [[-110, 60, true], [-80, 108, false], [-128, 122, true]]) { house(x - 4.5, z - 3.5, x + 4.5, z + 3.5, 1, C("#8c5a3c"), al); lamp(x + 6, z + 5); }
+    // ---- mjesta za pisma, Ružu i četvrti ----
+    Q("Christmas Market", 0, 0, 58, [L(Math.cos(Math.PI / 8) * 24, 0, Math.sin(Math.PI / 8) * 24, 1), L(Math.cos(Math.PI * 9 / 8) * 24, 0, Math.sin(Math.PI * 9 / 8) * 24, 1), L(0, .1, 13), L(-30, .1, 0)], [Z(30, .1, 0)]);
+    Q("Old Village", 0, -108, 56, [L(0, .1, -108.5), L(28, .1, -123.5), L(-28, .1, -93.5), L(7, 0, -131, 1)], [Z(-14, .1, -74)]);
+    Q("Frozen Lake", 100, 8, 58, [L(100, .1, 8), L(68, 0, 8, 1), L(100, .1, -34), L(130, .1, 38)], [Z(57, .1, -11)]);
+    Q("Ski Hill", 100, -105, 58, [L(116, 0, -146, 1), L(100, 0, -101, 1), L(62, .1, -58), L(gondola(.46), 0, lerp(-74, -146, .46), 1)], [Z(100, .1, -60)]);
+    Q("Toy Factory", -105, -72, 58, [L(-112, 0, -78, 1), L(-86, 0, -80, 1), L(-104, .1, -48), L(-134, .1, -50)], [Z(-84, .1, -50)]);
+    Q("Train Station", 20, 110, 58, [L(20, 0, 102.5, 1), L(-6, 0, 95.3, 1), L(64, 0, 121, 1), L(-30, .1, 126)], [Z(20, .1, 128)]);
+    function gondola() { return 68 + 1.3; }
+    return finish(tops, () => false, []);
+  }
   // ---- centar s neboderima (zapad) ----
   const cols = [[-148, -118], [-106, -76], [-64, -36]], tops = [];
   for (let c = 0; c < 3; c++) for (let q = 0; q < 8; q++) {
@@ -249,33 +352,17 @@ export function buildWorld({ grass = 9000 } = {}) {
 
   // ---- mjesta za pisma, Ružu i zračne otvore na krovovima ----
   const rt2 = [...tops].filter(t => t[0] > -70 && Math.abs(t[1]) < 80 && t[2] - t[0] > 14).sort((a, b) => a[4] - b[4])[0]; ruzaSpots.push({ x: (rt2[0] + rt2[2]) / 2, y: rt2[4], z: rt2[1] + 14 }); ruzaSpots.push({ x: 57, y: .1, z: -14 });
-  const vent = (x, z, t) => { const to = { x: t[0] + (t[2] - t[0]) * .5, y: t[4], z: t[1] + (t[3] - t[1]) * .5 }; vents.push({ x, y: groundY(x, z) === 0 ? .1 : 0, z, to }); M.cyl("metal", x, .02, z, 1.6, 1.5, .28, C("#d9a02c"), 24); M.cyl("metal", x, .3, z, 1.25, 1.25, .03, C("#2a2d30"), 24); for (let q = -4; q <= 4; q++) M.box("metal", x - 1.15, .32, z + q * .26 - .03, x + 1.15, .37, z + q * .26 + .03, C("#8b8f93")); };
   const VT = [[-70, -9.8 - 38 * 2], [-70, 1], [-70, 77], [-112, -47], [-112, 65], [-33.5, 36], [-33.5, -40], [-112, -124]]; for (const [x, z] of VT) { const t = tops.map(t => [t, Math.hypot((t[0] + t[2]) / 2 - x, (t[1] + t[3]) / 2 - z) + (t[4] > 48 ? 60 : 0)]).sort((a, b) => a[1] - b[1])[vents.length % 2][0]; vent(x, z, t); }
   hunterSpawns.push([6, 12], [12, 16], [30, 16], [38, 10]);
   for (const s of letterSpots) if (s.snap) { let y = 0; near(s.x, s.z, .5, b => { if (s.x > b.x0 && s.x < b.x1 && s.z > b.z0 && s.z < b.z1) y = Math.max(y, b.y1); }); s.y = y; }
   // četvrti
-  const L = (x, y, z, snap) => { let i = letterSpots.findIndex(s => Math.hypot(s.x - x, s.z - z) < 4); if (i < 0) { if (snap) { y = 0; near(x, z, .5, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) y = Math.max(y, b.y1); }); } i = letterSpots.push({ x, y, z }) - 1; } return i; }, Z = (x, y, z) => { let i = ruzaSpots.findIndex(s => Math.hypot(s.x - x, s.z - z) < 4); return i < 0 ? ruzaSpots.push({ x, y, z }) - 1 : i; }, Q = (name, x, z, r, letters, ruza) => QUARTERS.push({ name, x, z, r, letters, ruza });
-  const free = (x, z) => { let k = 0; for (; k < 40; k++) { let ok = true; near(x + k, z, 2.5, b => { if (b.y1 > .5 && b.y0 < 2 && x + k + 2 > b.x0 && x + k - 2 < b.x1 && z + 2 > b.z0 && z - 2 < b.z1) ok = false; }); if (ok) break; } return x + k; };
   Q("Main Square", 20, -2, 58, [L(22, 5.4, 0), L(-14, 38, -28), L(-2.5, 3, 34)], [Z(57, .1, -14)]);
   Q("Old Town", 20, -104, 58, [L(65, 0, -88), L(-20, 0, -89, 1), L(1, 0, -139, 1), L(43, 0, -63, 1)], [Z(29, .03, -105)]);
   Q("City Park", 26, 104, 58, [L(0, .6, 104), L(24, .3, 104), L(22, .6, 62), L(-6, .6, 140)], [Z(56, .45, 122)]);
   Q("Riverside", 104, -2, 62, [L(95, 1.85, -4), L(99, .6, -52), L(99, .6, 47), L(140.5, 0, 11)], [Z(86, .2, -5), Z(free(124, -9), 0, -9)]);
   Q("The Farm", 122, -56, 56, [L(130.5, .6, -72), L(102, -.3, -98), L(99, .6, -52), L(140.5, 0, 11)], [Z(free(123, -30), 0, -30)]);
   Q("Downtown", -60, 10, 60, [L(-57, 36, -21), L(-42, 36, 55), L(-84, 33, -21), L(-70, .6, 44)], [Z(-50, 29.6, 18)]);
-  // svako visoko mjesto ima svoj otvor: na tlu blizu zgrade, a baca nekoliko metara od cilja, s pogledom na njega
-  {
-    const top = (x, z) => { let y = groundY(x, z); near(x, z, 1, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) y = Math.max(y, b.y1); }); return y; };
-    const clear2 = (x, z, r, y0, y1) => { let ok = true; near(x, z, r, b => { if (b.y1 > y0 && b.y0 < y1 && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) ok = false; }); return ok; };
-    const lands = (s, w = 1) => { let best = null; for (let d = w < 1 ? 3 : 5; d <= 26; d++) for (let a = 0; a < 24; a++) { const x = s.x + Math.cos(a * .2618) * d, z = s.z + Math.sin(a * .2618) * d, y = top(x, z); if (y < 3 || y < s.y - 7 || y > s.y + 9 || Math.abs(x) > 150 || Math.abs(z) > 150) continue; if ([[w, w], [w, -w], [-w, w], [-w, -w]].some(([i, j]) => Math.abs(top(x + i, z + j) - y) > .05)) continue; const ex = s.x - x, ey = s.y + .6 - y - 1.6, ez = s.z - z, l = Math.hypot(ex, ey, ez); if (ray(x, y + 1.6, z, ex / l, ey / l, ez / l, l) < l - .3) continue; const c = (d < 8 ? 8 - d : d > 12 ? d - 12 : 0) + Math.abs(y - s.y) * .3; if (!best || c < best.c) best = { x, y, z, c }; }
-      return best || (w === 1 ? lands(s, .4) : top(s.x, s.z) > s.y + 4 ? { x: s.x + 2.4, y: s.y, z: s.z + 2.4, h: 3 } : null); }; // ravan krov, pa sljeme, pa zvonik iznutra
-    const grounds = s => { let best = null; for (let d = 6; d <= 40; d += 1.5) for (let a = 0; a < 32; a++) { const x = s.x + Math.cos(a * .19635) * d, z = s.z + Math.sin(a * .19635) * d; if (groundY(x, z) < 0 || Math.abs(x) > 145 || Math.abs(z) > 145 || !clear2(x, z, 2.6, .5, 4)) continue; if (tree.some(t => Math.hypot(t.x - x, t.z - z) < 3) || lampPos.some(p => Math.hypot((p.x ?? p[0]) - x, (p.z ?? p[1]) - z) < 2.4) || [...letterSpots, ...ruzaSpots].some(p => p.y < 3 && Math.hypot(p.x - x, p.z - z) < 7) || vents.some(v => Math.hypot(v.x - x, v.z - z) < 7)) continue; if (!best || d < best.d) best = { x, z, d }; if (best && d > best.d) return best; } return best; };
-    const high = [...new Set(QUARTERS.flatMap(q => [...q.letters.map(i => letterSpots[i]), ...q.ruza.map(i => ruzaSpots[i])]))].filter(s => s.y > 7);
-    for (const s of high) { const to = lands(s); if (!to) { (W.noVent ??= []).push(["krov", s.x, s.z]); continue; } let v = vents.find(v => !v.up && Math.hypot(v.x - s.x, v.z - s.z) < 34 && Math.hypot(v.to.x - s.x, v.to.z - s.z) < 9); if (!v) { const g = grounds(s); if (!g) { (W.noVent ??= []).push(["tlo", s.x, s.z]); continue; } vent(g.x, g.z, [to.x, to.z, to.x, to.z, to.y]); v = vents.at(-1); } v.to = { x: to.x, y: to.y, z: to.z, h: to.h }; v.up = s; }
-  }
-  // rubovi mape
-  W.treePos = tree.map(t => [t.x, t.z]); M.build(mats, root); buildTrees(tree, root, r); buildWater(root); buildBackdrop(root, r); if (grass) buildGrass(root, r, grass, onPath, clear);
-  root.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = o.parent === W.blades || o === W.blades; if (o.isMesh && !o.matrixAutoUpdate) o.updateMatrix(); }); if (W.blades) W.blades.children.forEach(c => c.matrixAutoUpdate = true);
-  W.tops = tops; return root;
+  return finish(tops, onPath, clear);
 }
 
 const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.time; s.uniforms.uW = W.wind; s.vertexShader = "uniform float uT;uniform float uW;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -316,10 +403,10 @@ function buildWater(root) {
 }
 function buildBackdrop(root, r) { // brda i dalji grad iza ruba mape
   const hill = (R0, h, col, seed) => { const q = rng(seed), P = [], n = 96, hs = []; for (let i = 0; i < n; i++) hs.push(h * (.45 + .35 * Math.sin(i * .31 + seed) + .22 * Math.sin(i * .87 + seed * 2) + q() * .16)); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, h0 = Math.max(6, hs[i]), h1 = Math.max(6, hs[(i + 1) % n]), p = (t, R, y) => [Math.cos(t) * R, y, Math.sin(t) * R]; const A = p(a, R0, -8), B = p(b, R0, -8), D = p(b, R0 + 90, h1), E = p(a, R0 + 90, h0); P.push(...A, ...D, ...B, ...A, ...E, ...D); } const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 1, side: THREE.DoubleSide })); root.add(me); };
-  hill(330, 62, "#6f8a4e", 3); hill(430, 120, "#6d8574", 8);
-  const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), me = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 1 }), 150), m = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < 150; i++) { const a = Math.PI * (.62 + r() * .76), d = 215 + r() * 90, w = 12 + r() * 16; m.makeScale(w, 12 + r() * 34, w).setPosition(Math.cos(a) * d, 0, Math.sin(a) * d); me.setMatrixAt(i, m); me.setColorAt(i, c.set(["#d9c9ad", "#c9a58a", "#c6ccce", "#e5dccb"][r() * 4 | 0])); } root.add(me);
-  const cg = mergeGeometries([0, 1.57].map(a => new THREE.PlaneGeometry(2, 2).translate(0, 1, 0).rotateY(a))); { const N = cg.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, .8, 0); }
-  const t = new THREE.InstancedMesh(cg, oneNormal(new THREE.MeshStandardMaterial({ map: T.farTree(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 })), 900); for (let i = 0; i < 900; i++) { const a = r() * 6.283, d = 188 + Math.sqrt(r()) * 135, x = Math.cos(a) * d, z = Math.sin(a) * d; const s = Math.abs(x - 99) < 24 || (x < -H0 && x > -H0 - 110 && Math.abs(z) < 200) || (Math.abs(x) < 165 && Math.abs(z) < 165) ? .01 : 5 + r() * 4; m.makeRotationY(r() * 3).scale(new THREE.Vector3(s, s * (1 + r() * .3), s)).setPosition(x, -.3, z); t.setMatrixAt(i, m); t.setColorAt(i, c.setHSL(.15 + r() * .1, .3, .62 + r() * .25)); } t.computeBoundingSphere(); root.add(t);
+  hill(330, 62, SNOW ? "#dde6ef" : "#6f8a4e", 3); hill(430, 120, SNOW ? "#b9c7d8" : "#6d8574", 8);
+  const g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), me = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 1 }), 150), m = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < 150; i++) { const a = Math.PI * (.62 + r() * .76), d = 215 + r() * 90, w = 12 + r() * 16; m.makeScale(w, 12 + r() * 34, w).setPosition(Math.cos(a) * d, 0, Math.sin(a) * d); if (SNOW) m.makeScale(.01, .01, .01).setPosition(0, -50, 0); me.setMatrixAt(i, m); me.setColorAt(i, c.set((SNOW ? ["#e6ebf1", "#d5dde6", "#cfd6de", "#eef2f6"] : ["#d9c9ad", "#c9a58a", "#c6ccce", "#e5dccb"])[r() * 4 | 0])); } root.add(me);
+  const cg = SNOW ? mergeGeometries([new THREE.ConeGeometry(.7, 2.1, 7).translate(0, 1.45, 0), new THREE.ConeGeometry(.5, 1.5, 7).translate(0, 2.3, 0), new THREE.CylinderGeometry(.09, .12, .5, 5).translate(0, .25, 0)]) : mergeGeometries([0, 1.57].map(a => new THREE.PlaneGeometry(2, 2).translate(0, 1, 0).rotateY(a))); { const N = cg.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, .8, 0); }
+  const t = new THREE.InstancedMesh(cg, SNOW ? new THREE.MeshStandardMaterial({ roughness: 1 }) : oneNormal(new THREE.MeshStandardMaterial({ map: T.farTree(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 })), 900); for (let i = 0; i < 900; i++) { const a = r() * 6.283, d = 188 + Math.sqrt(r()) * 135, x = Math.cos(a) * d, z = Math.sin(a) * d; const s = Math.abs(x - 99) < 24 || (x < -H0 && x > -H0 - 110 && Math.abs(z) < 200) || (Math.abs(x) < 165 && Math.abs(z) < 165) ? .01 : 5 + r() * 4; m.makeRotationY(r() * 3).scale(new THREE.Vector3(s, s * (1 + r() * .3), s)).setPosition(x, -.3, z); t.setMatrixAt(i, m); t.setColorAt(i, SNOW ? c.setHSL(.4 + r() * .05, .32, .13 + r() * .09) : c.setHSL(.15 + r() * .1, .3, .62 + r() * .25)); } t.computeBoundingSphere(); root.add(t);
 }
 const H0 = HALF;
 function buildGrass(root, r, n, onPath, clear) {

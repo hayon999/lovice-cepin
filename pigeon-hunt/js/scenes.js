@@ -4,8 +4,8 @@ import { Person } from "./hunter.js";
 import { makePigeon } from "./pigeon.js";
 import { feathers, firework, puff, decal } from "./fx.js";
 import { play } from "./audio.js";
-import { clamp, lerp } from "./config.js";
-const X = 22, Z = 0, CONF = ["#e8b44a", "#d9566b", "#6fae8a", "#5f8fc4", "#f3ead6"], ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
+import { clamp, lerp, SNOW } from "./config.js";
+const X = SNOW ? 0 : 22, Z = SNOW ? 46 : 0, CONF = ["#e8b44a", "#d9566b", "#6fae8a", "#5f8fc4", "#f3ead6"], ease = k => 1 - (1 - clamp(k, 0, 1)) ** 3;
 // natpis završetka: bira se po onome što se dogodilo i nosi ime igrača
 export function ending(e, P, pid) {
   const b = P[pid].name, w = P[e.who]?.name, n = P[e.who] || {}, x = (k, one, more) => k === 1 ? one : more;
