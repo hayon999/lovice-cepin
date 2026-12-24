@@ -37,17 +37,18 @@ export const PRANKS = [
 ];
 // lovčev kotač: coine dobiva od životinja i od metka koji prođe tik uz goluba
 export const BUYS = [
-  { id: "mig", name: "Hot tip", ic: "🔍", cost: 6, r: 12, desc: "Shows a small circle around the pigeon.", once: 1 },
+  { id: "mig", name: "Hot tip", ic: "🔍", cost: 6, r: 6, desc: "Shows a small circle around the pigeon.", once: 1 },
   { id: "punjenje", name: "Quick reload", ic: "⚡", cost: 5, desc: "Full magazine and gadgets ready now." },
   { id: "kava", name: "Coffee", ic: "☕", cost: 4, time: 5, desc: "Run faster for 5 seconds." },
 ];
-export const NEAR_C = 2;          // coina za metak koji prođe tik uz goluba
+export const START_C = 2, HIT_C = 5, NEAR_C = 4; // coini: na početku, za pogodak i za metak koji prođe tik uz goluba
 export const CAMP_GAP = 15;       // istog lovca Teta Ruža udari najviše jednom u toliko sekundi
 export const SPRINT_E = [21, 15.75]; // snaga koju sprint troši u sekundi: s ljudima među lovcima, sam protiv botova
 export const LOST_1 = 4;           // u prvom meču lovac mig dobije ranije
 export const FLUT = 5.5;           // u uzbuni kroz jato svakih toliko sekundi prođe val poskakivanja
 export const EASY_T = 15;         // toliko sekundi na početku sprint troši upola manje snage
 export const POST_R = [32, 40], POST_FAR = 45; // lovci rundu čekaju ovoliko daleko od pisama; tko je dalje od POST_FAR, doleti
+export const NET_R = 4.2; // malo šire od dohvata pisma, inače golub pokupi pismo a da mrežu ni ne takne
 export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 
 export const TYPES = {
@@ -73,9 +74,9 @@ export const TYPES = {
 export const TYPE_IDS = Object.keys(TYPES);
 
 export const SKILLS = {
-  nevidljiv: { name: "Invisibility", time: 5, cd: 24, ic: "👻", desc: "Hunters can't see you for 5 seconds. Bullets still hurt!", when: "when someone aims at you, then turn." },
-  dvojnik: { name: "Decoys", time: 9, cd: 20, ic: "🎭", desc: "Three fake pigeons fly off.", when: "in the open, then fly the other way." },
-  turbo: { name: "Turbo", time: 2.6, cd: 15, ic: "💨", desc: "Almost twice as fast for a moment.", when: "to cross open ground or escape." },
+  nevidljiv: { name: "Invisibility", time: 5, cd: 24, ic: "👻", desc: "Hunters can't see you for 5 seconds. Bullets still hurt!", card: "Hunters can't see you. Bullets still hurt!", when: "when someone aims at you, then turn." },
+  dvojnik: { name: "Decoys", time: 9, cd: 20, ic: "🎭", desc: "Three fake pigeons fly off.", card: "Three fake pigeons fly off.", when: "in the open, then fly the other way." },
+  turbo: { name: "Turbo", time: 2.6, cd: 15, ic: "💨", desc: "Almost twice as fast for a moment.", card: "Almost twice as fast.", when: "to cross open ground or escape." },
 };
 export const SKILL_IDS = Object.keys(SKILLS);
 
