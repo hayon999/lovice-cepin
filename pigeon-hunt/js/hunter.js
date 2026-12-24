@@ -4,7 +4,7 @@ import { GLTFLoader } from "../vendor/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "../vendor/addons/utils/SkeletonUtils.js";
 import { clamp, damp, lerp, wrap } from "./config.js";
 import { fabric, dotTex } from "./textures.js";
-import { makeWeapon, GunAnim, flashMesh, loft } from "./guns.js";
+import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, src = {};
 export async function loadHunters(onStep) {
@@ -94,7 +94,7 @@ class Hand {
     { const t = thumb || [.25, -.55, .5]; let p = g, x = s * (a + .012), y = -b - .002, z = .004; this.th = []; for (let k = 0; k < 2; k++) { const j = new THREE.Group(), L = k ? .022 : .03; j.position.set(x, y, z); j.rotation.set(k ? .15 : t[2], 0, s * (k ? -t[1] : -t[0]) * -1); add(j, new THREE.CapsuleGeometry(k ? .0098 : .0112, L, 5, 12), k ? skin : gl, 0, L / 2, 0); p.add(j); this.th.push([j, j.rotation.z]); p = j; x = 0; y = L; z = 0; } }
     // ručni zglob, manšeta i rukav, okreću se prema laktu
     this.wr = V(s * (a + .016), py - .004, -.014); const A = this.arm = new THREE.Group(); A.position.copy(this.wr); add(A, new THREE.SphereGeometry(.0235, 14, 12), gl); add(A, new THREE.CylinderGeometry(.0265, .023, .05, 18).rotateX(Math.PI / 2), gl, 0, 0, .026); add(A, new THREE.TorusGeometry(.0275, .0038, 8, 20), gl, 0, 0, .05); const P = [], N = 26; for (let i = 0; i <= N; i++) { const k = i / N; P.push(new THREE.Vector2(.0315 + k * .026 + Math.sin(k * 34) * .0016 * (1 - k * .5) + Math.sin(k * 13) * .0016 + (i < 2 ? .0022 : 0), .056 + k * .46)); } const ge = new THREE.LatheGeometry(P, 22).rotateX(Math.PI / 2), q = ge.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getZ(i), t = Math.atan2(q.getY(i), q.getX(i)), k = 1 + Math.sin(t * 3 + z * 40) * .025; q.setX(i, q.getX(i) * k); q.setY(i, q.getY(i) * k); } ge.computeVertexNormals(); add(A, ge, sl).material.side = THREE.DoubleSide;
-    if (type === "tehnicar" && left) { add(A, new THREE.CylinderGeometry(.0305, .0305, .02, 20).rotateX(Math.PI / 2), RUB, 0, 0, .03); add(A, new THREE.BoxGeometry(.03, .008, .026), RUB, 0, .031, .03); add(A, new THREE.PlaneGeometry(.024, .02).rotateX(-Math.PI / 2), LED, 0, .0356, .03); } if (type === "zamkar") add(A, new THREE.TorusGeometry(.0285, .003, 8, 20), STR, 0, 0, .02); g.add(A);
+    if (type === "tehnicar" && left) { add(A, new THREE.CylinderGeometry(.0305, .0305, .02, 20).rotateX(Math.PI / 2), RUB, 0, 0, .03); add(A, new THREE.BoxGeometry(.03, .008, .026), RUB, 0, .031, .03); add(A, new THREE.PlaneGeometry(.024, .02).rotateX(-Math.PI / 2), LED, 0, .0356, .03); } if (type === "zamkar") add(A, new THREE.TorusGeometry(.0285, .003, 8, 20), STR, 0, 0, .02); g.add(A); bake(g);
   }
   // open: 0 stisnuta, 1 otvorena; lakat u prostoru puške
   pose(open, elbow) { for (const J of this.fing) for (const [j, r] of J) j.rotation.z = r * (1 - open * .75) + this.s * open * .16; for (const [j, r] of this.th) j.rotation.z = r * (1 - open * .6); eq.copy(this.g.quaternion).invert(); v1.copy(elbow).sub(this.g.position).applyQuaternion(eq).sub(this.wr).normalize(); this.arm.quaternion.setFromUnitVectors(FWD, v1); }
