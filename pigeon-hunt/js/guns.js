@@ -96,7 +96,7 @@ const make = {
     Object.assign(u, { grip: V(0, -.05, -.045), fore: V(.006, -.062, -.036), well: V(0, -.12, -.05), rack: V(0, .045, -.066), tip: V(0, .032, .15), port: V(-.012, .05, .02), view: V(.105, -.115, -.4), ads: V(0, -.069, -.33), pistol: true });
   }
 };
-export function makeWeapon(type, full) { const g = new THREE.Group(); make[type](g, g.userData, full); bake(g); g.userData.type = type; return g; }
+export function makeWeapon(type, full) { const g = new THREE.Group(); make[type](g, g.userData, full); bake(g); const u = g.userData; u.type = type; u.butt = { strijelac: -.385, zamkar: -.365 }[type]; u.hold = type === "strijelac" ? V(0, -.034, .17) : type === "zamkar" ? V(0, -.036, .16) : V(.022, -.062, -.036); return g; }
 
 // ---------------- animacija puške: pucanj, zatvarač i punjenje ----------------
 // L i R: pomak ruke od svog mjesta (u prostoru puške), Lo i Ro: koliko je šaka otvorena
