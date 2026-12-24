@@ -38,5 +38,10 @@ export function renderShots(sr) {
     const w = seed => echo(s, sr, .8, [[.07, .32, 900], [.16, .16, 600]], [[.1, 4200, .7, .16, .08, 2400]], seed).norm(.4);
     out.pekarica = { dry: s, tail: [w(51), w(52)], v: .95, vt: .8, ref: 36, rt: 60 };
   }
+  { // Hank: stari top iz kojeg pukne pol dućana, najglasniji i najdublji
+    const s = new Buf(sr, 1.1, 15).noise(.9, 3400, .8, .004).noise(1.9, 760, .9, .09, .001, 330, .002).noise(1.5, 210, .9, .16, .003, 120, .004).tone(1.35, 120, 36, .19, .001, .07).noise(.6, 1900, 1.2, .05, .02).noise(.3, 5200, 2, .012, .055).noise(.24, 4600, 2, .012, .1).drive(1.7).norm(1);
+    const w = (g, seed) => echo(s, sr, 2.4, [[.1 + g, .5, 900], [.21 - g, .42, 700], [.36 + g, .4, 600], [.58 - g, .28, 500], [.95 + g, .18, 420]], [[.3, 420, .6, .5, .04, 180]], seed).norm(.7);
+    out.sokolar = { dry: s, tail: [w(.005, 61), w(-.006, 62)], v: 1.15, vt: .95, ref: 50, rt: 130 };
+  }
   return out;
 }

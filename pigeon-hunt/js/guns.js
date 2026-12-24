@@ -98,6 +98,21 @@ const make = {
     a(at(new THREE.Mesh(new THREE.TorusGeometry(.0125, .0038, 8, 20), cr), -.0085, .118, .528), at(new THREE.Mesh(new THREE.TorusGeometry(.0125, .0038, 8, 20), cr), .0085, .118, .528), bx(.007, .012, .007, brass(), 0, .1, .53));
     Object.assign(u, { grip: V(0, -.03, -.082), fore: V(0, -.052, .19), breech: V(-.012, .15, .09), tip: V(0, Y, .6), port: V(0, .1, .1), view: V(.2, -.265, -.42), ads: V(0, -.135, -.24) });
   },
+  // Hank: mušketa s trubom, kremen, mjedeni lav i šipka za nabijanje
+  sokolar(g, u) {
+    const a = (...o) => g.add(...o), W = woodMat("orah2", "#6b4322", "#2c180a", [[.66, .82]]), W2 = woodMat("orah3", "#6b4322", "#2c180a", [[.2, .85]]), Y = .028, st2 = mat("staroZeljezo", () => Std({ color: "#59554e", metalness: .8, roughness: .42 }));
+    a(loft([[-.362, .01, -.13, .021], [-.32, .014, -.12, .0235], [-.24, .016, -.094, .0225], [-.17, .012, -.066, .0185], [-.12, .009, -.054, .0165], [-.08, .013, -.06, .017], [-.05, .02, -.055, .0185], [-.0, .024, -.04, .021], [.06, .022, -.034, .021]], W), loft([[-.376, .008, -.132, .0205], [-.36, .01, -.13, .0222]], brass()), guard(brass()), trig(.008, bright()));
+    a(loft([[.055, .02, -.034, .0205], [.14, .02, -.032, .0195], [.24, .018, -.022, .017], [.285, .016, -.012, .013]], W2, { p: 2.4 }), turn([[.0, -.016], [.018, -.016], [.024, -.004], [.024, .05], [.0215, .06], [.0185, .16], [.017, .28], [.0195, .34], [.03, .395], [.0475, .43], [.0545, .438], [.0555, .446], [.051, .447], [.044, .432], [.026, .395], [.0145, .34], [.0135, .26]], brass(), 0, Y, 0, 40), disc(.0142, hole(), 0, Y, .3));
+    for (const z of [.075, .16, .27]) a(turn([[.02, z - .006], [.0255, z - .004], [.0255, z + .004], [.02, z + .006]], st2, 0, Y, 0, 32)); a(ball(.0042, st2, 0, .058, .42), bx(.006, .008, .012, st2, 0, .056, .0));
+    // kremeni zapor sa strane
+    a(at(new THREE.Mesh(new THREE.BoxGeometry(.005, .026, .082), st2), -.0225, .006, -.004), bx(.014, .006, .018, st2, -.028, .026, .018)); for (const z of [-.036, .03]) a(at(new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .004, 10), brass()), -.026, .004, z, 0, 0, PI / 2));
+    u.cock = grp(g, -.028, .012, -.02, tube([[0, 0, 0], [0, .016, -.008], [0, .03, -.004], [0, .036, .008]], .0036, st2), bx(.009, .009, .012, mat("kremen", () => Std({ color: "#a8a294", roughness: .7 })), 0, .037, .013), tube([[0, .03, -.004], [0, .04, -.012]], .0024, st2));
+    u.fz = grp(g, -.028, .03, .028, bx(.012, .024, .004, st2, 0, .012, 0));
+    // guščje pero i remen na kundaku
+    { const f = mat("pero", () => Std({ color: "#f6f3ea", roughness: .9, side: THREE.DoubleSide })), s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.018, .035, .003, .1); s.quadraticCurveTo(-.016, .04, 0, 0); a(at(new THREE.Mesh(new THREE.ShapeGeometry(s, 10), f), -.024, -.06, -.2, .5, .5, 2.5), at(new THREE.Mesh(new THREE.ShapeGeometry(s, 10), f), -.024, -.062, -.21, .1, .2, 2.2), at(loft([[-.012, .0155, -.094, .0238], [.012, .0158, -.09, .0236]], mat("remenH", () => Std({ color: "#3c2415", roughness: .85 }))), 0, 0, -.215)); }
+    u.ram = grp(g, 0, -.034, .2, cyl(.0045, .0045, .26, W, 0, 0, 0), cyl(.0095, .008, .02, brass(), 0, 0, .135), ball(.0065, brass(), 0, 0, -.13)); u.horn = grp(g, 0, Y + .08, .46, at(new THREE.Mesh(new THREE.ConeGeometry(.022, .1, 14), mat("rog", () => Std({ color: "#e9dcc0", roughness: .4 }))), 0, 0, 0, PI - .5), at(new THREE.Mesh(new THREE.CylinderGeometry(.0225, .0225, .012, 14), brass()), 0, .045, -.024, -.5)); u.horn.visible = false;
+    Object.assign(u, { grip: V(0, -.03, -.082), fore: V(0, -.036, .17), breech: V(0, .05, .07), tip: V(0, Y, .455), port: V(0, .06, .07), view: V(.155, -.175, -.4), ads: V(0, -.082, -.25) });
+  },
   tehnicar(g, u) {
     const a = (...o) => g.add(...o), ex = (pts, th, m, bev) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); return new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: th - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 4 }).translate(0, 0, -(th - 2 * bev) / 2).rotateY(-PI / 2), m); };
     a(ex([[-.062, -.11], [-.07, -.045], [-.078, -.018], [-.086, .004], [-.08, .01], [.108, .01], [.108, -.004], [.05, -.008], [.012, -.01], [-.004, -.03], [-.018, -.112]], .029, poly(), .006)); for (const s of [-1, 1]) { a(at(ex([[-.052, -.1], [-.058, -.035], [-.02, -.03], [-.028, -.102]], .004, rubber(), .0012), s * .0148, 0, 0)); for (let i = 0; i < 5; i++) a(bx(.0022, .0026, .026, poly(), s * .0168, -.045 - i * .011, -.041 + i * .001)); a(bx(.002, .004, .05, orange(), s * .0148, .002, .062), bx(.0022, .005, .012, blued(), s * .0152, .003, -.012)); }
@@ -114,7 +129,7 @@ const make = {
     Object.assign(u, { grip: V(0, -.05, -.045), fore: V(.006, -.062, -.036), well: V(0, -.12, -.05), rack: V(0, .045, -.066), tip: V(0, .032, .15), port: V(-.012, .05, .02), view: V(.105, -.115, -.4), ads: V(0, -.069, -.33), pistol: true });
   }
 };
-export function makeWeapon(type, full) { const g = new THREE.Group(); make[type](g, g.userData, full); bake(g); const u = g.userData; u.type = type; u.butt = { strijelac: -.385, zamkar: -.365, pekarica: -.365 }[type]; u.hold = type === "pekarica" ? V(0, -.05, .16) : type === "strijelac" ? V(0, -.034, .17) : type === "zamkar" ? V(0, -.036, .16) : V(.022, -.062, -.036); return g; }
+export function makeWeapon(type, full) { const g = new THREE.Group(); make[type](g, g.userData, full); bake(g); const u = g.userData; u.type = type; u.butt = { sokolar: -.37, strijelac: -.385, zamkar: -.365, pekarica: -.365 }[type]; u.hold = type === "sokolar" ? V(0, -.034, .15) : type === "pekarica" ? V(0, -.05, .16) : type === "strijelac" ? V(0, -.034, .17) : type === "zamkar" ? V(0, -.036, .16) : V(.022, -.062, -.036); return g; }
 
 const win2 = (x, a, b, c, d) => step(x, a, b) * (1 - step(x, c, d));
 // ---------------- animacija puške: pucanj, zatvarač i punjenje ----------------
@@ -135,6 +150,11 @@ export class GunAnim {
       const inn = S(.5, .6), h = rl ? S(.2, .42) - S(.62, .78) : 0; u.sh.forEach((o, i) => { o.visible = !(rl > .17 && rl < .4); o.position.copy(o.p0); if (rl > .17 && rl < .62) o.position.z -= (1 - inn) * .075; if (rl > .17 && rl < .5) { const k = 1 - S(.4, .5); o.position.y -= k * .1; o.position.x -= k * .12; } });
       if (h > 0) { const dip = Math.sin(clamp((rl - .2) / .22, 0, 1) * PI); go(R, u.grip, u.breech, S(.3, .46) - S(.62, .78)); R.y -= dip * .16; R.x -= dip * .08; R.z -= (1 - inn) * .05 * h; R.y += .012 * h; this.Ro = h * .45; }
       if (rl) L.y -= Math.sin(u.brl.rotation.x) * (u.fore.z - .088);
+    } else if (this.type === "sokolar") {
+      // barut iz roga, šipka dvaput nabije, kokot se napne; hitac spusti kokot
+      const ck = rl ? 1 - S(.86, .93) : 1 - step(-T, -.02, 0); u.cock.rotation.x = -.55 + ck * 1.0; u.fz.rotation.x = -ck * .9; const horn = rl ? win2(rl, .08, .16, .36, .43) : 0; u.horn.visible = horn > .15; u.horn.position.set(0, u.horn.p0.y + (1 - horn) * .06, u.horn.p0.z); u.horn.rotation.z = Math.sin(rl * 90) * .16 * horn;
+      const pull = S(.42, .5), back = S(.8, .87), k = pull * (1 - back), pump = rl > .5 && rl < .8 ? .5 + .5 * Math.cos((rl - .5) / .3 * PI * 4) : 1, m = u.ram; m.position.copy(m.p0); if (rl) { m.position.z += k * (.3 - (1 - pump) * .19); m.position.y += step(rl, .47, .52) * (1 - step(rl, .79, .83)) * .062; }
+      if (rl) { this.once("a", rl > .14, "puni"); this.once("b", rl > .57, "nabij"); this.once("c", rl > .72, "nabij"); this.once("d", rl > .88, "kokot"); const h = S(.02, .12) * (1 - S(.88, .98)), tgt = V(0, horn > 0 && rl < .4 ? .1 : m.position.y + .0, horn > 0 && rl < .4 ? .47 : m.position.z + .1); go(L, u.fore, tgt, h); this.Lo = h * .25; }
     } else if (this.type === "pekarica") {
       // hitac isprazni cijev, nova bageta sklizne naprijed; punjenje: poklopac, pregršt bageta, poklopac
       const nx = rl ? step(rl, .8, .92) : step(T, .3, .62); u.load.visible = rl ? rl > .8 : T > .3; u.load.position.z = u.load.p0.z - (1 - nx) * .3; if (!rl && T < 2) this.once("n", T > .34, "ubaci"); const op = rl ? S(.06, .17) - S(.74, .82) : 0; u.lid.rotation.z = -op * 2; u.mag.visible = !(rl > 0 && rl < .56);
@@ -149,7 +169,7 @@ export class GunAnim {
 }
 
 // ---------------- bljesak iz cijevi ----------------
-export const FLASH = { pekarica: { s: .5, c: "#fff6e6", rays: 9, l: .5, w: .9, a: .6 }, strijelac: { s: .34, c: "#ffd9a0", rays: 4, l: 3, w: .75, a: .06 }, zamkar: { s: .78, c: "#ffb765", rays: 9, l: 1.2, w: 1.1, a: .5 }, tehnicar: { s: .27, c: "#ffe7b8", rays: 5, l: .8, w: .6, a: .25 } }, ftex = {};
+export const FLASH = { sokolar: { s: 1.05, c: "#ffb25a", rays: 11, l: 1.5, w: 1.25, a: .55 }, pekarica: { s: .5, c: "#fff6e6", rays: 9, l: .5, w: .9, a: .6 }, strijelac: { s: .34, c: "#ffd9a0", rays: 4, l: 3, w: .75, a: .06 }, zamkar: { s: .78, c: "#ffb765", rays: 9, l: 1.2, w: 1.1, a: .5 }, tehnicar: { s: .27, c: "#ffe7b8", rays: 5, l: .8, w: .6, a: .25 } }, ftex = {};
 export function flashMesh(type) {
   const F = FLASH[type], t = ftex[type] ??= (() => { const S = 256, [c, g] = canvas(S), r = rng(F.rays * 7); g.translate(S / 2, S / 2); const h = g.createRadialGradient(0, 0, 0, 0, 0, 62); h.addColorStop(0, "rgba(255,255,255,1)"); h.addColorStop(.35, "rgba(255,236,190,.85)"); h.addColorStop(1, "rgba(255,150,40,0)"); for (let i = 0; i < F.rays; i++) { g.save(); g.rotate(i / F.rays * 6.283 + (r() - .5) * .5); const l = 70 + r() * 54, w = 9 + r() * 15, q = g.createLinearGradient(0, 0, l, 0); q.addColorStop(0, "rgba(255,245,215,1)"); q.addColorStop(.5, "rgba(255,190,90,.75)"); q.addColorStop(1, "rgba(255,110,20,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(0, -w); g.quadraticCurveTo(l * .5, -w * .7, l, 0); g.quadraticCurveTo(l * .5, w * .7, 0, w); g.fill(); g.restore(); } g.fillStyle = h; g.fillRect(-S / 2, -S / 2, S, S); return tx(c); })();
   const side = ftex[type + "2"] ??= (() => { // jezik plamena iz cijevi, gledan sa strane: a = širina lepeze

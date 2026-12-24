@@ -7,7 +7,7 @@ import { fabric, dotTex } from "./textures.js";
 import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
-const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5 };
+const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty", sokolar: "hank" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5, sokolar: 2 };
 // novi likovi se učitaju u pozadini, tek kad je izbornik već otvoren
 let more = null; export const loadMore = () => more ??= load(MORE).catch(() => { more = null; }), hasAll = kinds => kinds.every(k => !MORE[k] || src[k]);
 export const loadHunters = onStep => load(FILE, onStep);
@@ -92,7 +92,7 @@ export class Person {
 const PARENT = { spine: "hips", chest: "spine", neck: "chest", head: "neck" }; for (const s of ["L", "R"]) Object.assign(PARENT, { ["clav_" + s]: "chest", ["uparm_" + s]: "clav_" + s, ["loarm_" + s]: "uparm_" + s, ["hand_" + s]: "loarm_" + s, ["upleg_" + s]: "hips", ["loleg_" + s]: "upleg_" + s, ["foot_" + s]: "loleg_" + s });
 
 // ---------------- pogled iz prvog lica ----------------
-const SLEEVE = { pekarica: "#8fb4cc", strijelac: "#4d5a38", zamkar: "#a4482f", tehnicar: "#4b5560" }, GLOVE = { pekarica: "#e9dfc9", strijelac: "#4a3424", zamkar: "#6a4a2c", tehnicar: "#26292d" };
+const SLEEVE = { sokolar: "#6d5a3c", pekarica: "#8fb4cc", strijelac: "#4d5a38", zamkar: "#a4482f", tehnicar: "#4b5560" }, GLOVE = { sokolar: "#7b4a26", pekarica: "#e9dfc9", strijelac: "#4a3424", zamkar: "#6a4a2c", tehnicar: "#26292d" };
 // Šaka drži zamišljenu šipku uzduž Z: dlan je ispod nje, prsti idu uz jednu stranu i preko vrha, palac uz drugu.
 // a, b: pola širine i visine onoga što drži; f: kutovi triju članaka; idx: kutovi kažiprsta
 class Hand {
@@ -112,9 +112,10 @@ class Hand {
   // open: 0 stisnuta, 1 otvorena; lakat u prostoru puške
   pose(open, elbow) { for (const J of this.fing) for (const [j, r] of J) j.rotation.z = r * (1 - open * .75) + this.s * open * .16; for (const [j, r] of this.th) j.rotation.z = r * (1 - open * .6); eq.copy(this.g.quaternion).invert(); v1.copy(elbow).sub(this.g.position).applyQuaternion(eq).sub(this.wr).normalize(); this.arm.quaternion.setFromUnitVectors(FWD, v1); }
 }
-const FWD = V(0, 0, 1), eq = Q(), SKIN = { pekarica: "#e3ae90", strijelac: "#d39c7e", zamkar: "#c98f6c", tehnicar: "#e0ae8e" }, NAIL = new THREE.MeshStandardMaterial({ color: "#efc6b2", roughness: .35 }), RUB = new THREE.MeshStandardMaterial({ color: "#15171a", roughness: .7 }), LED = new THREE.MeshBasicMaterial({ color: "#5dff7a", toneMapped: false }), STR = new THREE.MeshStandardMaterial({ color: "#d9b25a", roughness: .8 });
+const FWD = V(0, 0, 1), eq = Q(), SKIN = { sokolar: "#d8a78a", pekarica: "#e3ae90", strijelac: "#d39c7e", zamkar: "#c98f6c", tehnicar: "#e0ae8e" }, NAIL = new THREE.MeshStandardMaterial({ color: "#efc6b2", roughness: .35 }), RUB = new THREE.MeshStandardMaterial({ color: "#15171a", roughness: .7 }), LED = new THREE.MeshBasicMaterial({ color: "#5dff7a", toneMapped: false }), STR = new THREE.MeshStandardMaterial({ color: "#d9b25a", roughness: .8 });
 // kako koji lik drži svoju pušku: šaka [a, b, kutovi prstiju], nagib rukohvata, laktovi; položaj pri punjenju i trku; snaga trzaja
 const HOLD = {
+  sokolar: { R: { a: .021, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .026, b: .025, f: [-.05, .55, .5] }, tilt: .5, eR: V(-.2, -.36, -.5), eL: V(.24, -.42, -.24), rl: { p: [-.1, -.05, -.02], r: [.62, .34, .2] }, run: { p: [-.02, -.05, .03], r: [-.24, .58, .3] }, kick: [.19, .34, .03, 54, 9] },
   strijelac: { R: { a: .021, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .021, b: .02, f: [-.05, .55, .5] }, tilt: .62, eR: V(-.2, -.36, -.5), eL: V(.22, -.42, -.2), rl: { p: [-.05, .035, .05], r: [.1, .28, .42] }, run: { p: [-.03, -.05, .03], r: [-.18, .62, .25] }, kick: [.085, .12, .012, 90, 13] },
   zamkar: { R: { a: .02, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .026, b: .025, f: [-.05, .5, .5] }, tilt: .5, eR: V(-.2, -.36, -.5), eL: V(.24, -.42, -.24), rl: { p: [-.03, .0, .06], r: [-.12, .2, .16] }, run: { p: [-.02, -.05, .03], r: [-.24, .58, .3] }, kick: [.105, .2, .02, 80, 12] },
   pekarica: { R: { a: .021, b: .0165, f: [.05, 1.35, .75], idx: [-.35, 1.05, .8] }, L: { a: .028, b: .028, f: [-.05, .75, .5] }, tilt: .5, eR: V(-.2, -.36, -.5), eL: V(.24, -.42, -.24), rl: { p: [-.05, -.03, .02], r: [.1, .3, .22] }, run: { p: [-.02, -.05, .03], r: [-.24, .58, .3] }, kick: [.12, .16, .02, 62, 10] },

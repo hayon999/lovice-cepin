@@ -7,7 +7,7 @@ const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos, st = (x, a, b) => 
 // držanje: f brzina koraka, lift dizanje noge, lean nagib, low čučanj, up uspravnost, tw protuzakret, toe stopala van, sway gegajući hod
 const STYLE = {
   strijelac: { f: .94, lift: 1, lean: .35, low: 0, up: .1, tw: .45, toe: .16, sway: .5, bob: 1.1 }, zamkar: { f: 1.08, lift: .85, lean: 1.55, low: .055, up: -.02, tw: 1.1, toe: .04, sway: .8, bob: .8 },
-  tehnicar: { f: 1, lift: 1.45, lean: .8, low: .01, up: .02, tw: 1.3, toe: .3, sway: 2, bob: 1.6 }, pekarica: { f: 1.22, lift: .7, lean: .45, low: 0, up: .05, tw: .9, toe: .28, sway: 2.3, bob: 1.7 }, ruza: { f: 1.15, lift: .7, lean: .5, low: 0, up: .03, tw: .7, toe: .2, sway: 1.6, bob: 1 },
+  tehnicar: { f: 1, lift: 1.45, lean: .8, low: .01, up: .02, tw: 1.3, toe: .3, sway: 2, bob: 1.6 }, sokolar: { f: .9, lift: 1.05, lean: .25, low: .01, up: .08, tw: .45, toe: .3, sway: 1.3, bob: 1.2 }, pekarica: { f: 1.22, lift: .7, lean: .45, low: 0, up: .05, tw: .9, toe: .28, sway: 2.3, bob: 1.7 }, ruza: { f: 1.15, lift: .7, lean: .5, low: 0, up: .03, tw: .7, toe: .2, sway: 1.6, bob: 1 },
 }, DEF = { f: 1, lift: 1, lean: 1, low: 0, up: 0, tw: 1, toe: .1, sway: 1, bob: 1 };
 const put = (P, i, ...a) => { for (let k = 0; k < a.length; k++) P[i + k] = a[k]; }, add = (P, i, ...a) => { for (let k = 0; k < a.length; k++) P[i + k] += a[k]; };
 // udio vremena u kojem je stopalo na tlu, po brzini
@@ -72,6 +72,14 @@ const DANCE = {
     const w = lerp(.05, .3, 1 - clap) * (1 - ah) + ah * .2, y = lerp(.12, .2, hop) + ah * .15; hand(P, "L", lerp(w, .16, ch), y - ch * .02, .36 - ah * .1 - ch * .12); hand(P, "R", lerp(-w, -.16, ch), y - ch * .02, .36 - ah * .1 - ch * .12); if (end > 0) { hand(P, "L", lerp(P[I.aL], .3, end), lerp(P[I.aL + 1], -.05, end), lerp(P[I.aL + 2], .12, end)); hand(P, "R", lerp(P[I.aR], -.3, end), lerp(P[I.aR + 1], -.05, end), lerp(P[I.aR + 2], .12, end)); }
     for (const [i, s] of [[I.fL, 1], [I.fR, -1]]) { P[i + 1] += Math.max(0, S(T * 7.2) * s) * .13 * hop; if (ch > .3) { P[i + 1] += ch * .06; P[i + 3] = ch * .5; } }
     for (let i = 0; i < 2; i++) cue("pljes" + i, T > .43 + i * .435, "pljes"); cue("oblak", T > 1.16); cue("kih", T > 2.12);
+  },
+  // Hank: digne rukavicu, zvizne i ponosno čeka. Gary stigne s krive strane
+  sokolar(P, o, T, t, cue) {
+    stand(P, o); stow(P, o); const up = win(T, 0, .3, 1.72, 1.8), wh = win(T, .3, .42, .8, .95), wait = win(T, .95, 1.1, 1.6, 1.7), look = win(T, 1.5, 1.6, 1.74, 1.8), duck = win(T, 1.74, 1.88, 2.5, 2.75), end = st(T, 2.7, 2.95), a = S(T * 25) * duck;
+    put(P, I.hp, 0, -.02 - duck * .3, -duck * .1); put(P, I.h, duck * .3, look * .5, 0); put(P, I.sp, -.08 * up + duck * .45, look * .3 + a * .1, 0); put(P, I.ch, -.16 * up + duck * .3 - wh * .06, look * .3 - up * .12, a * .06); put(P, I.nk, -.06 * up, look * .4, 0); put(P, I.hd, -.22 * wait - .1 * up + duck * .25, look * .8 + wait * S(T * 5) * .25 - end * S(T * 17) * .22, 0);
+    P[I.fR + 3] = -Math.max(0, S(T * 17)) * .35 * wait; for (const i of [I.fL, I.fR]) P[i + 1] += duck * .02; hand(P, "L", lerp(.3, .5, up), lerp(-.25, .22, up), lerp(.1, .34, up), 1, -.3, -.3); hand(P, "R", lerp(-.28, -.05, wh), lerp(-.24, .16, wh) + wait * -.02, lerp(.1, .2, wh), -1, -.3, -.2);
+    if (duck > 0) { hand(P, "L", lerp(P[I.aL], .13 + a * .05, duck), lerp(P[I.aL + 1], .44, duck), lerp(P[I.aL + 2], .06, duck), 1, .1, .5); hand(P, "R", lerp(P[I.aR], -.13 + a * .05, duck), lerp(P[I.aR + 1], .44, duck), lerp(P[I.aR + 2], .04, duck), -1, .1, .5); }
+    if (end > 0) hand(P, "R", lerp(P[I.aR], -.15, end), lerp(P[I.aR + 1], .37, end), lerp(P[I.aR + 2], .16, end), -1, .1, -.1); cue("zvizduk", T > .42); cue("honk", T > 1.5); cue("perje", T > 1.84); cue("ugriz", T > 1.84, "ujed");
   },
   // Steve: robot, svaki pokret stane; antena iskri
   tehnicar(P, o, T, t, cue) {
