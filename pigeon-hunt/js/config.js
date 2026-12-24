@@ -4,7 +4,7 @@ const _q = typeof location !== "undefined" ? new URLSearchParams(location.search
 export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
 export const HALF = 160;            // pola širine mape u metrima
 export const PIGEON_LIVES = 3;
-export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 4 }; // solo: kad čovjek sam igra goluba
+export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
 export const HUNTERS = { min: 2, max: 4, def: 3 };
 export const ROUND_TIME = 55;       // nakon toga golub ogladni i lovci ga vide
 export const START_DELAY = 4;       // prednost goluba na početku (s)
