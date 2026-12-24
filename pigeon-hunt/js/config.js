@@ -5,14 +5,17 @@ export const LETTERS = { min: 3, max: 7, def: 5 };
 export const HUNTERS = { min: 2, max: 4, def: 3 };
 export const ROUND_TIME = 55;       // nakon toga golub ogladni i lovci ga vide
 export const START_DELAY = 4;       // prednost goluba na početku (s)
-export const HIT_SAFE = 5.5;        // neranjivost nakon pogotka (s)
+export const HIT_SAFE = [5.5, 7, 8, 9, 10]; // neranjivost nakon pogotka (s), po broju ljudi među lovcima
 export const STARVE = 20;           // toliko sekundi nakon gladi golub gubi život, i tako redom
 export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba, a vjetar ga gura dolje
 export const ALARM_R = 25, ALARM_T = 18, ALARM_GAP = 2.5; // nakon uzetog pisma: krug, trajanje i razmak bljeskova dok golub ne glumi
 export const CHASE_EASE = .4;     // botovi su u potjeri oštriji (manje = opasnije)
 export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih toliko sekundi
 export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
-export const BOT_AIM = { 1: .45, 2: .7, 3: 1, 4: 1.45 }; // rasipanje botova po broju lovaca, više je lakše za goluba
+export const BOT_AIM = { 1: .5, 2: 1, 3: 1.6, 4: 2.3 }, BOT_HUM = 3; // razmak hitaca botova po broju lovaca (više je lakše za goluba) i dodatno kad je među lovcima čovjek
+// bot-lovac: vidljivo cilja (s), pa ispali jedan ozbiljan hitac; LOCK prije hica više ne prati goluba, zato skretanje pomaže
+export const WIND = [.6, .9], LOCK = .3, SHOT_R = 1.05, SHOT_GAP = [2.6, 4];
+export const DODGE = .75;           // vjerojatnost da bot-golub skrene na znak
 export const botEase = need => 1 + (need - 3) * .9;    // više pisama, sporiji i neprecizniji botovi
 export const HOLD_R = 12, HOLD_T = 5; // u potjeri golub mora ovoliko blizu Ruže izdržati toliko sekundi
 export const CLOSE_M = 1.8;       // metak koji prođe ovoliko blizu (m) je „Close call!”
