@@ -1,7 +1,7 @@
 // Pravila i podaci igre. Ovdje se najlakše mijenja balans.
 export const HALF = 160;            // pola širine mape u metrima
 export const PIGEON_LIVES = 3;
-export const LETTERS = { min: 3, max: 7, def: 5 };
+export const LETTERS = { min: 3, max: 7, def: 5, solo: 3 }; // solo: kad čovjek sam igra goluba
 export const HUNTERS = { min: 2, max: 4, def: 3 };
 export const ROUND_TIME = 55;       // nakon toga golub ogladni i lovci ga vide
 export const START_DELAY = 4;       // prednost goluba na početku (s)
@@ -37,12 +37,15 @@ export const PRANKS = [
 ];
 // lovčev kotač: coine dobiva od životinja i od metka koji prođe tik uz goluba
 export const BUYS = [
-  { id: "mig", name: "Hot tip", ic: "🔍", cost: 6, r: 12, desc: "Shows a small circle around the pigeon." },
+  { id: "mig", name: "Hot tip", ic: "🔍", cost: 6, r: 12, desc: "Shows a small circle around the pigeon.", once: 1 },
   { id: "punjenje", name: "Quick reload", ic: "⚡", cost: 5, desc: "Full magazine and gadgets ready now." },
   { id: "kava", name: "Coffee", ic: "☕", cost: 4, time: 5, desc: "Run faster for 5 seconds." },
 ];
 export const NEAR_C = 2;          // coina za metak koji prođe tik uz goluba
 export const CAMP_GAP = 15;       // istog lovca Teta Ruža udari najviše jednom u toliko sekundi
+export const SPRINT_E = [21, 15.75]; // snaga koju sprint troši u sekundi: s ljudima među lovcima, sam protiv botova
+export const LOST_1 = 4;           // u prvom meču lovac mig dobije ranije
+export const FLUT = 5.5;           // u uzbuni kroz jato svakih toliko sekundi prođe val poskakivanja
 export const EASY_T = 15;         // toliko sekundi na početku sprint troši upola manje snage
 export const POST_R = [32, 40], POST_FAR = 45; // lovci rundu čekaju ovoliko daleko od pisama; tko je dalje od POST_FAR, doleti
 export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
@@ -50,29 +53,29 @@ export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
 export const TYPES = {
   strijelac: {
     name: "Buck", role: "Sharpshooter", color: "#4f8a3c",
-    desc: "Scoped rifle, one clean shot. The flare shows the pigeon for a moment.",
+    ic: "🎯", gain: "Hits from far away.",
     weapon: { name: "Rifle", mag: 5, reload: 2.4, gap: .95, speed: 230, spread: .0015, hip: .02, pellets: 1, range: 260, zoom: 22, kick: .05 },
-    tools: [{ id: "raketa", name: "Flare", cd: 22 }],
+    tools: [{ id: "raketa", name: "Flare", cd: 22, d: "Shows the pigeon. If it hides, shows a circle." }],
   },
   zamkar: {
     name: "Zora", role: "Trapper", color: "#c7702b",
-    desc: "Shotgun up close. Sets nets and turns the wrong letter into a trap.",
+    ic: "🪤", gain: "Turns letters into traps.",
     weapon: { name: "Shotgun", mag: 2, reload: 1.9, gap: .4, speed: 130, spread: .045, hip: .055, pellets: 9, range: 55, zoom: 52, kick: .08 },
-    tools: [{ id: "mreza", name: "Net", cd: 14, max: 3 }, { id: "mamac", name: "Fake letter", cd: 26 }],
+    tools: [{ id: "mreza", name: "Net", cd: 14, max: 3, d: "Catches a pigeon that lands or flies through." }, { id: "mamac", name: "Fake letter", cd: 26, d: "The wrong letter catches the pigeon." }],
   },
   tehnicar: {
     name: "Steve", role: "Techie", color: "#2f7fb8",
-    desc: "Fast pistol. The radar spots a nearby pigeon, the sensor bomb goes off when it flies by.",
+    ic: "📡", gain: "Finds a hidden pigeon.",
     weapon: { name: "Pistol", mag: 12, reload: 1.5, gap: .17, speed: 170, spread: .008, hip: .02, pellets: 1, range: 110, zoom: 45, kick: .025 },
-    tools: [{ id: "radar", name: "Radar", cd: 18, max: 2 }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 2 }],
+    tools: [{ id: "radar", name: "Radar", cd: 18, max: 2, d: "Beeps and points at a pigeon nearby." }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 2, d: "Blows the pigeon's cover when it comes close." }],
   },
 };
 export const TYPE_IDS = Object.keys(TYPES);
 
 export const SKILLS = {
-  nevidljiv: { name: "Invisibility", time: 5, cd: 24, desc: "Hunters can't see you for 5 seconds." },
-  dvojnik: { name: "Decoys", time: 9, cd: 20, desc: "Three fake pigeons fly off in different directions." },
-  turbo: { name: "Turbo", time: 2.6, cd: 15, desc: "Fly almost twice as fast for a moment." },
+  nevidljiv: { name: "Invisibility", time: 5, cd: 24, ic: "👻", desc: "Hunters can't see you for 5 seconds. Bullets still hurt!", when: "when someone aims at you, then turn." },
+  dvojnik: { name: "Decoys", time: 9, cd: 20, ic: "🎭", desc: "Three fake pigeons fly off.", when: "in the open, then fly the other way." },
+  turbo: { name: "Turbo", time: 2.6, cd: 15, ic: "💨", desc: "Almost twice as fast for a moment.", when: "to cross open ground or escape." },
 };
 export const SKILL_IDS = Object.keys(SKILLS);
 

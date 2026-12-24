@@ -81,6 +81,7 @@ export class Commons {
   end() { for (const o of this.p) { o.count = this.n; o.visible = this.n > 0 && (o !== this.p[7] || this.caps); o.instanceMatrix.needsUpdate = true; } }
 }
 const cB = new THREE.Matrix4(), cM = new THREE.Matrix4(), tailM = new THREE.Matrix4().makeTranslation(0, .043, -.23), cP = new THREE.Vector3(), cS = new THREE.Vector3(), cQ = new THREE.Quaternion(), cE = new THREE.Euler(0, 0, 0, "YXZ");
+const rimU = { value: .012 };
 export const zoom = { k: 1 }; // vidno polje, da kapa kroz ciljnik ne raste
 export const SIZE = 2.1; // golub je dvostruko veći od pravog da ga se vidi
 export function makePigeon({ simple = false, tint = null } = {}) {
@@ -95,7 +96,9 @@ export function makePigeon({ simple = false, tint = null } = {}) {
   const folds = [G.fold, G.foldL].map(q => M(q, mats.feat)); const legs = [1, -1].map(s => { const l = new THREE.Group(); l.position.set(s * .036, -.082, -.02); M(G.leg, mats.bits, l); rig.add(l); return l; });
   const env = letterMesh(.8); env.position.set(0, .115, .345); rig.add(env); env.visible = false;
   const S = { ph: 0, amp: 0, fold: 0, brake: 0, bob: 0, pk: 0, act: 0 }; let acc = null;
-  const white = new THREE.Color("#e6fbff"); let gl = 0; return { group: g, rig, mats, env, uni, glow(a) { if (Math.abs(a - gl) < .01) return; gl = a; for (const k in mats) { mats[k].emissive.copy(white); mats[k].emissiveIntensity = a; } }, setOpacity(a) { for (const k in mats) { mats[k].transparent = a < 1; mats[k].opacity = a; mats[k].depthWrite = a > .5; } env.material.transparent = a < 1; env.material.opacity = a; g.traverse(o => { if (o.isMesh) o.castShadow = a > .5; }); },
+  const white = new THREE.Color("#e6fbff"); let gl = 0, rim = null; return { group: g, rig, mats, env, uni, glow(a) { if (Math.abs(a - gl) < .01) return; gl = a; for (const k in mats) { mats[k].emissive.copy(white); mats[k].emissiveIntensity = a; } }, // taman obris dok je zaštićen, da ne nestane pred svijetlim nebom
+    outline(v, far = 0) { if (rim && v) { const w = clamp(far * .0016, .012, .05); rimU.value = w; for (const o of rim) if (o.material.isMeshBasicMaterial && o.k) o.scale.set(1 + w * 3.2, 1, 1 + w * 7); } if (!v === !(rim && rim[0].visible)) return; if (!rim) { const m = new THREE.MeshBasicMaterial({ color: "#10201b", side: THREE.BackSide }), f = new THREE.MeshBasicMaterial({ color: "#10201b", side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 }); m.onBeforeCompile = s => { s.uniforms.uW = rimU; s.vertexShader = "uniform float uW;\n" + s.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * uW;"); }; rim = [[G.body, m, body], [G.face, m, rig], [G.tail, f, tail], ...wings.flatMap(({ s, w, o }) => [[s > 0 ? G.inner : G.innerL, f, w], [s > 0 ? G.outer : G.outerL, f, o]])].map(([g, q, p]) => { const o = new THREE.Mesh(g, q); o.userData.acc = 1; o.k = q === f ? 1 : 0; p.add(o); return o; }); } for (const o of rim) o.visible = !!v; },
+    setOpacity(a) { for (const k in mats) { mats[k].transparent = a < 1; mats[k].opacity = a; mats[k].depthWrite = a > .5; } env.material.transparent = a < 1; env.material.opacity = a; g.traverse(o => { if (o.isMesh) o.castShadow = a > .5; }); },
     // st: {flap 0..1, glide, dive 0..1, brake 0..1, perched, bank, pitch, walk}
     update(dt, st, t) {
       const flap = st.perched ? 0 : st.flap; S.amp = lerp(S.amp, flap, damp(7, dt)); S.ph += dt * (9 + S.amp * 17 + (st.brake || 0) * 6); S.fold = lerp(S.fold, st.perched ? 1 : 0, damp(st.perched ? 9 : 22, dt)); S.brake = lerp(S.brake, st.brake || 0, damp(8, dt)); const dive = st.dive || 0, f = S.fold > .5;
