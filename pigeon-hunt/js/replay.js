@@ -20,18 +20,22 @@ function settle(k) { const p = pend[k]; delete pend[k]; const hit = evs.some(q =
 export function recEvent(e, S) {
   if (!snaps.length) return; const t = S.t, b = snaps.at(-1).b; evs.push({ t, e }); const near = d => d < 20 ? .08 : 0;
   if (e.k === "pucanj") { if (t < S.inv + 1 || inCrown(b.x, b.y, b.z)) return; const w = TYPES[e.w].weapon, q = [b.x - e.o[0], b.y - e.o[1], b.z - e.o[2]], D = Math.hypot(...q), tt = D / w.speed, x = q[0] + b.vx * tt, y = q[1] + b.vy * tt, z = q[2] + b.vz * tt, L = x * e.d[0] + y * e.d[1] + z * e.d[2], m = Math.hypot(x - e.d[0] * L, y - e.d[1] * L, z - e.d[2] * L); if (L > 2 && L < 55 && m > .5 && m < 1.7 && ray(...e.o, ...e.d, L) > L - 1) offer("promasaj", t + tt, .5 + .28 * (1 - (m - .5) / 1.2) + near(L), { id: e.id, m }); }
-  else if (e.k === "krivi") offer("kriva", t, .82, { id: e.id, x: e.x, y: e.y, z: e.z });
-  else if (e.k === "pad") { if (e.how === "torba" && t - (evs.findLast(q => q.e.k === "krivi")?.t ?? -99) < 4) return; const d = Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z); offer("pad", t + .25, ({ mreza: e.by === e.id ? .92 : .76, izmet: .78, bomba: e.by === e.id ? .86 : .7, torba: .6, visina: .5 })[e.how] + near(d), { id: e.id, how: e.how, by: e.by }); }
-  else if (e.k === "kraj") offer("kraj", t, .66, { win: e.win, id: e.by });
+  else if (e.k === "napad") offer("kriva", t + 1.3, .97, { id: e.id });
+  else if (e.k === "close" && e.how === "lovac") offer("tik", t, .72 + .06 * (3 - e.m), { id: e.id, m: e.m });
+  else if (e.k === "pad") { if (e.how === "torba" && t - (evs.findLast(q => q.e.k === "krivi")?.t ?? -99) < 5) return; const d = Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z); offer("pad", t + .25, ({ mreza: e.by === e.id ? .92 : .76, izmet: .78, bomba: e.by === e.id ? .86 : .7, torba: .6, visina: .5 })[e.how] + near(d), { id: e.id, how: e.how, by: e.by }); }
+  else if (e.k === "odbacen") offer("bum", t + .2, .84, { id: e.id });
+  else if (e.k === "kraj") offer("kraj", t, e.ch ? .9 : .66, { win: e.win, id: e.by, ch: e.ch });
 }
 export function recBest() { for (const k in pend) settle(k); return Object.values(best).sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.tm - b.tm); }
 const POZA = { 2: "is a statue", 3: "plays dead", 4: "is a hat", 5: "is a plushie" };
-export const TITLE = { gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Wrong pigeon", pad: "Hunter down", kraj: "The ending" };
+export const TITLE = { gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Flock attack", tik: "Close call", bum: "Boom", pad: "Hunter down", kraj: "The ending" };
 function caption(c) {
   const m = c.meta, n = c.names[m.id] || "Hunter";
   if (c.type === "gluma") return POZA[m.act] ? `${n} is looking for the pigeon. The pigeon ${POZA[m.act]}.` : `${n} is looking for the pigeon. ${m.away ? "It's right behind." : m.d < 1.5 ? "It's right there." : `It's ${Math.round(m.d)} m away.`}`;
   if (c.type === "promasaj") return `The bullet missed by ${Math.max(10, Math.round((m.m - .3) * 10) * 10)} cm.`;
-  if (c.type === "kriva") return `${n} shot the wrong pigeon.`;
+  if (c.type === "kriva") return `${n} shot the wrong pigeon. The flock saw it.`;
+  if (c.type === "bum") return `${n}'s bomb sent the pigeon flying.`;
+  if (c.type === "tik") return `${n} was ${Math.max(.5, m.m).toFixed(1)} m from the real pigeon.`;
   if (c.type === "pad") return { mreza: m.by === m.id ? `${n} walked into their own net.` : `${n} walked into a teammate's net.`, izmet: `${n} stepped in the pigeon's mail.`, bomba: m.by === m.id ? `${n} vs. their own bomb.` : `${n} stood too close to the bomb.`, torba: m.by ? `The pigeon paid Aunt Rose. ${n} found out why.` : `Aunt Rose hates it when you camp at her door.`, visina: `${n} discovers gravity.` }[m.how];
   return m.win === "golub" ? "The last letter made it. The hunters didn't." : m.id ? `One life left. ${n} has one bullet.` : "The pigeon never got to eat.";
 }
@@ -41,7 +45,7 @@ function caption(c) {
 function clear(A, e) { const v = e.clone().sub(A), L = v.length(); if (L < .5) return e; v.divideScalar(L); let d = Math.min(L, ray(A.x, A.y, A.z, v.x, v.y, v.z, L) - .35); while (d > 1.1 && inCrown(A.x + v.x * d, A.y + v.y * d, A.z + v.z * d, .5)) d -= .25; return d >= L ? e : A.clone().addScaledVector(v, Math.max(1.5, d)); }
 // stoji li neki lovac kameri na putu
 function blocked(e, A, H, skip) { const x = A.x - e.x, z = A.z - e.z, L = Math.hypot(x, z) || 1; for (const id in H) { const h = H[id], k = clamp(((h.x - e.x) * x + (h.z - e.z) * z) / (L * L), 0, 1), y = lerp(e.y, A.y, k); if (id === skip ? Math.hypot(h.x - e.x, h.z - e.z) < 1.1 : k < .85 && Math.hypot(h.x - e.x - x * k, h.z - e.z - z * k) < .7 && y > h.y - .2 && y < h.y + 2) return true; } return false; }
-const BK = ["x", "y", "z", "pitch", "bank", "flap", "dive", "brake"], HK = ["x", "y", "z", "pitch", "vx", "vz", "fall"];
+const BK = ["x", "y", "z", "pitch", "bank", "flap", "dive", "brake"], HK = ["x", "y", "z", "pitch", "vx", "vz", "fall", "mob"];
 const mix = (a, b, k, keys) => { const o = { ...a }; for (const q of keys) o[q] = lerp(a[q] || 0, b[q] || 0, k); o.yaw = a.yaw + wrap(b.yaw - a.yaw) * k; return o; };
 export class Replay {
   constructor(c) {
@@ -50,13 +54,13 @@ export class Replay {
   at(t) { const S = this.c.snaps; let i = S.findIndex(q => q.t > t); if (i < 0) i = S.length - 1; if (i < 1) i = 1; const a = S[i - 1], b = S[i], k = clamp((t - a.t) / (b.t - a.t || 1), 0, 1), H = {}; for (const id in a.H) H[id] = b.H[id] ? mix(a.H[id], b.H[id], k, HK) : a.H[id]; return { t, s: a.s, b: mix(a.b, b.b, k, BK), H }; }
   // dva lika koja moraju biti u kadru: A bliže kameri, B iza njega
   pair(f) {
-    const m = this.c.meta, h = f.H[m.id], up = (p, y) => new THREE.Vector3(p.x, p.y + y, p.z); if (this.c.type === "kriva") return [up(m, .1), up(h, 1.1)]; if (this.c.type === "pad") { const a = up(h, .8), b = up(f.b, 0); return [a, a.distanceTo(b) < 22 ? b : null]; }
+    const m = this.c.meta, h = f.H[m.id], up = (p, y) => new THREE.Vector3(p.x, p.y + y, p.z); if (this.c.type === "kriva") return [up(h, 1.3), null]; if (this.c.type === "pad") { const a = up(h, .8), b = up(f.b, 0); return [a, a.distanceTo(b) < 22 ? b : null]; }
     if (this.c.type === "kraj") return m.win === "golub" ? [up(ruzaSpots[f.s.ruza], 1.2), up(f.b, 0)] : [up(f.b, 0), h ? up(h, 1.1) : null]; return [up(f.b, 0), h ? up(h, 1.2) : null];
   }
   place(f, q, dir) { const [A] = this.pair(f), c = Math.cos(q.a), s = Math.sin(q.a), x = dir.x * c - dir.z * s, z = dir.x * s + dir.z * c; return new THREE.Vector3(A.x + x * q.d, Math.max(A.y + q.h, .35), A.z + z * q.d); }
   dir(f) { const [A, B] = this.pair(f), v = B ? A.clone().sub(B) : new THREE.Vector3(Math.sin(1), 0, Math.cos(1)); v.y = 0; if (v.length() < .3) v.set(Math.sin(f.b.yaw), 0, Math.cos(f.b.yaw)); return v.normalize(); }
   pick() { // kut s kojeg se oba lika najčešće vide
-    const c = this.c, big = c.type === "pad" || c.meta.win === "golub", ts = [-3, -1.6, -.6, 0, .5, 1].map(q => clamp(c.tm + q, this.seg[0].a, this.seg[0].z)), F = ts.map(t => this.at(t)), dirs = F.map(f => this.dir(f)); let top = -1e9;
+    const c = this.c, big = c.type === "pad" || c.type === "kriva" || c.meta.win === "golub", ts = [-3, -1.6, -.6, 0, .5, 1].map(q => clamp(c.tm + q, this.seg[0].a, this.seg[0].z)), F = ts.map(t => this.at(t)), dirs = F.map(f => this.dir(f)); let top = -1e9;
     for (const a of [.3, -.3, .55, -.55, .9, -.9, 1.4, -1.4, 2.2, -2.2]) for (const h of big ? [.7, 1.7, 3] : [.5, 1.2, 2.2]) for (const d of big ? [4.4, 3.4] : F[3].b.perched || c.type === "kriva" ? [2.9, 2.1] : [5, 4]) { const q = { a, h, d }; let s = -Math.abs(a) * 1.1 - h * .35 + d * .2; F.forEach((f, i) => { const w = i === 3 ? 2.5 : 1, e = this.place(f, q, dirs[i]), [A, B] = this.pair(f); if (!sees(e, A) || !sees(A, e) || crownBetween(e, A) > .3 || inCrown(e.x, e.y, e.z, .5)) s -= 5 * w; if (blocked(e, A, f.H, c.meta.id)) s -= 3 * w; if (B && !sees(e, B)) s -= 2 * w; }); if (s > top) { top = s; this.q = q; } }
   }
   // vraća stanje svijeta za ovu sliku i događaje od prošle
