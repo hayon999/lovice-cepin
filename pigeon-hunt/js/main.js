@@ -58,7 +58,7 @@ function fxWorld(e, s, tm = time) {
     case "bip": play("bip", at); break; case "bum": Fx.explosion(e.x, e.y, e.z); play("bum", at); break;
     case "mreza": play("mreza", at); Fx.puff(e.x, e.y, e.z, 20, { c: "#cdb98a", v: 4, l: .7, s: .2 }); break;
     case "izmet": poops.push({ ...e, big: s.ev.includes("div") ? 2.6 : 1 }); play("izmet", at); break;
-    case "pljas": Fx.puff(e.x, e.y + .1, e.z, 16 * e.big, { c: "#f3f2e6", v: 3 * e.big, up: 1.5, g: 12, l: .6, s: .14 * e.big }); Fx.decal(e.x, Math.max(e.y, 0), e.z, .7 * e.big); play("pljas", at); break;
+    case "pljas": Fx.puff(e.x, e.y + .1, e.z, 16 * e.big, { c: "#f3f2e6", v: 3 * e.big, up: 1.5, g: 12, l: .6, s: .14 * e.big }); if (ray(e.x, e.y + .3, e.z, 0, -1, 0, .8) < .8 || e.y - groundY(e.x, e.z) < .4) Fx.decal(e.x, Math.max(e.y, 0), e.z, .7 * e.big); play("pljas", at); break;
     case "kvar": Fx.puff(e.x, e.y + .5, e.z, 14, { c: ["#6d6d6d", "#ffd98a"], v: 3, l: .8, s: .5 }); break;
     case "torba": play("torba", at); Fx.puff(e.x, e.y + 1.5, e.z, 10, { c: "#fff3c0", v: 4, l: .4, s: .35, glow: 1.6 }); if (e.g !== undefined) Ent.slap(e.x, e.y, e.z, e.g, tm); break;
     case "pad": play(e.how === "mreza" ? "mreza" : "pad", at); Fx.puff(e.x, e.y + .2, e.z, 14, { c: "#d8d2c4", v: 2.5, l: .6, s: .35, a: .6 }); break;
@@ -286,7 +286,7 @@ function closeClip() { if (!rp) return; stopRec(); rp = null; Gf.setFrame(); $("
 function drawClip(dt) {
   const L0 = rp.loops, { f, evs } = rp.tick(Math.min(dt, .1)), d = Math.min(dt, .1) * rp.rate, c = Gf.camera, clip = rp.c, s = { ...f.s, t: f.t, clip: 1 }; if (rp.cut) { rp.cut = 0; Fx.clearFx(); for (const q of poops) Gf.scene.remove(q.m); poops.length = 0; for (const q of s.slip || []) Fx.decal(q.x, q.y, q.z, q.r); bv.act = f.b.act; } for (const e of evs) fxWorld(e, s, f.t); Object.assign(bv, { x: f.b.x, y: f.b.y, z: f.b.z, yaw: f.b.yaw, pitch: f.b.pitch, bank: f.b.bank }); s.inv = f.b.op ? 0 : f.t + 1; s.safe = 0; drawBird(f.b, s, d, true);
   for (const id in views) { const p = f.H[id], v = views[id]; if (!p) { v.o.group.visible = false; continue; } Object.assign(v, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }); drawHunter(v, p, d, f.t); } drawPoops(d); rp.shoot(c, d); for (const id in views) if (id !== clip.meta.id) { const g = views[id].o.group; if (Math.hypot(g.position.x - c.position.x, g.position.z - c.position.z) < 2) g.visible = false; } c.updateProjectionMatrix(); c.updateMatrixWorld(true); setEar(c.position, rp.c.snaps[0].b.yaw);
-  Ent.updateEnts(d, f.t, s, null, c.position, null, c); Fx.updateFx(d); Fx.fxHeight(640 / Math.tan(c.fov * Math.PI / 360)); Gf.updateGfx(d, time, V(f.b.x, 0, f.b.z)); Gf.draw(dt); Rp.paint($("#cv"), Gf.renderer.domElement, rp, c);
+  Ent.updateEnts(d, f.t, s, null, c.position, null, c); Fx.updateFx(d, c.position); Fx.fxHeight(640 / Math.tan(c.fov * Math.PI / 360)); Gf.updateGfx(d, time, V(f.b.x, 0, f.b.z)); Gf.draw(dt); Rp.paint($("#cv"), Gf.renderer.domElement, rp, c);
   // prvi krug se snima, pa je video spreman čim završi
   if (!clip.blob && !rec && Rp.videoType() && (rp.w < .12 || L0 !== rp.loops)) { rp.w = 0; const r = rec = Rp.record($("#cv"), tap()); r.from = rp.loops; r.done.then(b => { if (rec === r) rec = null; if (!b) return; clip.blob = b; const w = clip.want; clip.want = 0; if (rp?.c === clip) { clipUi(); if (w) saveClip(); } }); } else if (rec && !rec.end && rp.loops !== rec.from) { rec.end = 1; rec.stop(); }
 }

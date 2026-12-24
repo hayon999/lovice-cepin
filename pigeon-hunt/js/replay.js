@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { clamp, lerp, wrap, TYPES } from "./config.js";
 import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
-const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4;
+const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4, pre = type => type === "kriva" ? 2.8 : PRE;
 const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt"];
 
 // ---------------- pamćenje ----------------
@@ -16,7 +16,7 @@ export function recSnap(S, b, H) { // b: ptica, H: {id: lovac}
   for (const k in pend) if (t > pend[k].tm + POST + .1) settle(k);
 }
 function offer(type, tm, score, meta) { const old = Math.max(best[type]?.score ?? 0, pend[type]?.score ?? 0); if (score > old + .02) pend[type] = { type, tm, score, meta }; }
-function settle(k) { const p = pend[k]; delete pend[k]; const hit = evs.some(q => q.e.k === "pogodak" && q.e.how !== "glad" && q.t > p.tm - .2 && q.t < p.tm + 1.2); if (hit && (k === "gluma" || k === "promasaj")) return; const a = p.tm - PRE, z = p.tm + POST, sn = snaps.filter(q => q.t >= a - .1 && q.t <= z + .1); if (sn.length < 20) return; best[k] = { ...p, snaps: sn, evs: evs.filter(q => q.t >= a && q.t <= z), names, birdName }; best[k].text = caption(best[k]); }
+function settle(k) { const p = pend[k]; delete pend[k]; const hit = evs.some(q => q.e.k === "pogodak" && q.e.how !== "glad" && q.t > p.tm - .2 && q.t < p.tm + 1.2); if (hit && (k === "gluma" || k === "promasaj")) return; const a = p.tm - pre(k), z = p.tm + POST, sn = snaps.filter(q => q.t >= a - .1 && q.t <= z + .1); if (sn.length < 20) return; best[k] = { ...p, snaps: sn, evs: evs.filter(q => q.t >= a && q.t <= z), names, birdName }; best[k].text = caption(best[k]); }
 export function recEvent(e, S) {
   if (!snaps.length) return; const t = S.t, b = snaps.at(-1).b; evs.push({ t, e }); const near = d => d < 20 ? .08 : 0;
   if (e.k === "pucanj") { if (t < S.inv + 1 || inCrown(b.x, b.y, b.z)) return; const w = TYPES[e.w].weapon, q = [b.x - e.o[0], b.y - e.o[1], b.z - e.o[2]], D = Math.hypot(...q), tt = D / w.speed, x = q[0] + b.vx * tt, y = q[1] + b.vy * tt, z = q[2] + b.vz * tt, L = x * e.d[0] + y * e.d[1] + z * e.d[2], m = Math.hypot(x - e.d[0] * L, y - e.d[1] * L, z - e.d[2] * L); if (L > 2 && L < 55 && m > .5 && m < 1.7 && ray(...e.o, ...e.d, L) > L - 1) offer("promasaj", t + tt, .5 + .28 * (1 - (m - .5) / 1.2) + near(L), { id: e.id, m }); }
@@ -42,14 +42,14 @@ function caption(c) {
 
 // ---------------- ponavljanje ----------------
 // najbliža točka na putu od lika prema kameri s koje se lik vidi (zid, krošnja)
-function clear(A, e) { const v = e.clone().sub(A), L = v.length(); if (L < .5) return e; v.divideScalar(L); let d = Math.min(L, ray(A.x, A.y, A.z, v.x, v.y, v.z, L) - .35); while (d > 1.1 && inCrown(A.x + v.x * d, A.y + v.y * d, A.z + v.z * d, .5)) d -= .25; return d >= L ? e : A.clone().addScaledVector(v, Math.max(1.5, d)); }
+function clear(A, e) { const v = e.clone().sub(A), L = v.length(); if (L < .5) return e; v.divideScalar(L); let d = Math.min(L, ray(A.x, A.y, A.z, v.x, v.y, v.z, L) - .35); while (d > 1.1 && inCrown(A.x + v.x * d, A.y + v.y * d, A.z + v.z * d, .5)) d -= .25; return d >= L ? e : A.clone().addScaledVector(v, Math.max(1, d)); }
 // stoji li neki lovac kameri na putu
 function blocked(e, A, H, skip) { const x = A.x - e.x, z = A.z - e.z, L = Math.hypot(x, z) || 1; for (const id in H) { const h = H[id], k = clamp(((h.x - e.x) * x + (h.z - e.z) * z) / (L * L), 0, 1), y = lerp(e.y, A.y, k); if (id === skip ? Math.hypot(h.x - e.x, h.z - e.z) < 1.1 : k < .85 && Math.hypot(h.x - e.x - x * k, h.z - e.z - z * k) < .7 && y > h.y - .2 && y < h.y + 2) return true; } return false; }
 const BK = ["x", "y", "z", "pitch", "bank", "flap", "dive", "brake"], HK = ["x", "y", "z", "pitch", "vx", "vz", "fall", "mob"];
 const mix = (a, b, k, keys) => { const o = { ...a }; for (const q of keys) o[q] = lerp(a[q] || 0, b[q] || 0, k); o.yaw = a.yaw + wrap(b.yaw - a.yaw) * k; return o; };
 export class Replay {
   constructor(c) {
-    this.c = c; const A = Math.max(c.snaps[0].t, c.tm - PRE), Z = Math.min(c.snaps.at(-1).t, c.tm + POST); this.seg = [{ a: A, z: Z, r: 1 }, { a: Math.max(A, c.tm - .75), z: Math.min(Z, c.tm + .6), r: .4 }]; this.len = this.seg.reduce((s, q) => s + (q.z - q.a) / q.r, 0); this.w = 0; this.t = A; this.pt = A - .01; this.rate = 1; this.loops = 0; this.eye = null; this.pick();
+    this.c = c; const A = Math.max(c.snaps[0].t, c.tm - pre(c.type)), Z = Math.min(c.snaps.at(-1).t, c.tm + POST); this.seg = [{ a: A, z: Z, r: 1 }, { a: Math.max(A, c.tm - .75), z: Math.min(Z, c.tm + .6), r: .4 }]; this.len = this.seg.reduce((s, q) => s + (q.z - q.a) / q.r, 0); this.w = 0; this.t = A; this.pt = A - .01; this.rate = 1; this.loops = 0; this.eye = null; this.pick();
   }
   at(t) { const S = this.c.snaps; let i = S.findIndex(q => q.t > t); if (i < 0) i = S.length - 1; if (i < 1) i = 1; const a = S[i - 1], b = S[i], k = clamp((t - a.t) / (b.t - a.t || 1), 0, 1), H = {}; for (const id in a.H) H[id] = b.H[id] ? mix(a.H[id], b.H[id], k, HK) : a.H[id]; return { t, s: a.s, b: mix(a.b, b.b, k, BK), H }; }
   // dva lika koja moraju biti u kadru: A bliže kameri, B iza njega
