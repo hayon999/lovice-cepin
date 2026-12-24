@@ -52,6 +52,13 @@ const SND = {
   kucanje(p) { for (const a of [0, .16, .32]) { nz(p, { t: .07, f: 900, f2: 300, v: 1, at: a, ref: 40 }); tn(p, { f: 210, f2: 150, t: .07, v: .6, at: a, ref: 40 }); } },
   napad(p) { for (let i = 0; i < 26; i++) { const a = i * .12 + Math.random() * .05; nz(p, { t: .1, f: 700 + Math.random() * 500, f2: 260, v: .7, at: a, ref: 30 }); if (i % 3 === 0) tn(p, { f: 500 + Math.random() * 300, f2: 380, t: .16, v: .24, at: a, type: "triangle", ref: 30, vib: .05 }); } for (const [a, f] of [[0, 330], [.1, 392], [.2, 466], [.3, 554]]) tn(null, { f, t: .12, v: .1, at: a, type: "sawtooth" }); },
   nisan(p) { nz(p, { t: .05, f: 2600, f2: 1500, v: 1, ref: 34 }); nz(p, { t: .06, f: 1700, f2: 900, v: 1, at: .11, ref: 34 }); tn(p, { f: 620, f2: 1450, t: .5, v: .5, at: .14, ref: 34 }); }, // bot podigne oružje i cilja
+  // iznenađenja: kruh, mačka, šešir i mig lovcu
+  kruh(p) { for (const [a, f] of [[0, 660], [.09, 880], [.18, 1100]]) tn(p, { f, f2: f * 1.02, t: .16, v: .3, at: a, type: "triangle", ref: 40 }); nz(p, { t: .22, f: 900, f2: 200, v: 1, at: .3, ref: 34 }); for (let i = 0; i < 6; i++) nz(p, { t: .04, f: 3200 - i * 260, v: .35, type: "bandpass", q: 3, at: .42 + i * .07, ref: 26 }); },
+  mjau(p) { tn(p, { f: 520, f2: 860, t: .18, v: .4, type: "sawtooth", ref: 26 }); tn(p, { f: 860, f2: 430, t: .42, v: .45, at: .17, type: "sawtooth", ref: 26, vib: .02 }); },
+  gleda(p) { tn(p, { f: 92, f2: 70, t: 1.1, v: .55, type: "sawtooth", ref: 24, vib: .12 }); nz(p, { t: 1, f: 420, f2: 240, v: .5, ref: 22 }); tn(null, { f: 1240, f2: 1180, t: .12, v: .12, type: "square" }); },
+  skok(p) { nz(p, { t: .4, f: 6500, f2: 2600, v: 1, type: "highpass", ref: 34 }); tn(p, { f: 1050, f2: 380, t: .32, v: .5, type: "sawtooth", ref: 34, vib: .05 }); },
+  sesir(p) { tn(p, { f: 240, f2: 980, t: .2, v: .35, ref: 18 }); nz(p, { t: .05, f: 1500, f2: 500, v: .7, type: "bandpass", at: .2, ref: 18 }); for (const [a, f] of [[.3, 784], [.4, 988], [.5, 1175]]) tn(p, { f, t: .13, v: .2, at: a, type: "triangle", ref: 18 }); },
+  mig(p) { for (const [a, f] of [[0, 470], [.16, 400], [.32, 520], [.6, 430]]) tn(p, { f, f2: f * .9, t: .22, v: .5, at: a, type: "triangle", ref: 90 }); },
   odaj() { tn(null, { f: 1050, f2: 780, t: .12, v: .22, type: "square" }); }, otkucaj() { tn(null, { f: 1500, f2: 1300, t: .04, v: .16, type: "square" }); },
   pobjeda() { for (const [i, f] of [392, 523, 659, 784, 659, 784, 1047].entries()) for (const h of [1, 1.5]) tn(null, { f: f * h, t: .42, v: .11, at: i * .17, type: "sawtooth" }); }, poraz() { for (const [i, f] of [392, 370, 349, 233].entries()) tn(null, { f, f2: f * (i === 3 ? .8 : .97), t: i === 3 ? 1.3 : .42, v: .2, at: i * .42, type: "sawtooth" }); },
 };

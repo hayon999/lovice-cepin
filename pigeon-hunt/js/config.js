@@ -9,6 +9,11 @@ export const HIT_SAFE = [5.5, 7, 8, 9, 10]; // neranjivost nakon pogotka (s), po
 export const STARVE = 20;           // toliko sekundi nakon gladi golub gubi život, i tako redom
 export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba, a vjetar ga gura dolje
 export const ALARM_R = 25, ALARM_T = 18, ALARM_GAP = 2.5; // nakon uzetog pisma: krug, trajanje i razmak bljeskova dok golub ne glumi
+export const ALARM_HUM = 12;         // uzbuna kad su među lovcima barem dva čovjeka
+export const SHIELD = 12;           // golub je zaštićen do prvog pisma, ali najviše toliko od početka meča
+export const LOST_T = 10, LOST_R = 20; // lovac bez traga nakon toliko sekundi dobije mig: krug ovog polumjera
+export const HAT_T = 8, HAT_K = 3;  // golub na lovčevoj glavi: najdulje trajanje i množitelj coina
+export const RUN = 3.8;             // brzina jata (i glumca) koje trči prema kruhu
 export const CHASE_EASE = .4;     // botovi su u potjeri oštriji (manje = opasnije)
 export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih toliko sekundi
 export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
@@ -17,7 +22,7 @@ export const BOT_AIM = { 1: .5, 2: 1, 3: 1.6, 4: 2.3 }, BOT_HUM = 3; // razmak h
 export const WIND = [.6, .9], LOCK = .3, SHOT_R = 1.05, SHOT_GAP = [2.6, 4];
 export const DODGE = .75;           // vjerojatnost da bot-golub skrene na znak
 export const botEase = need => 1 + (need - 3) * .9;    // više pisama, sporiji i neprecizniji botovi
-export const HOLD_R = 12, HOLD_T = 5; // u potjeri golub mora ovoliko blizu Ruže izdržati toliko sekundi
+export const HOLD_R = 12, HOLD_T = 5, HOLD_HUM = [0, 0, 11, 8, 6], CHASE_SAFE = [0, 0, 4, 6, 8]; // u potjeri golub mora ovoliko blizu Ruže izdržati toliko sekundi
 export const CLOSE_M = 1.8;       // metak koji prođe ovoliko blizu (m) je „Close call!”
 export const MOB_T = 3.2;         // toliko sekundi jato napada lovca koji pogodi krivog goluba
 export const RUSH_T = 2.5;        // kratko ubrzanje lovcu nakon pogotka
@@ -67,9 +72,13 @@ export const EVENTS = {
   jato: { name: "Flock", desc: "60 pigeons circle the city. Which one is real?" },
   noc: { name: "Night", desc: "Hunters turn on their flashlights." },
   mjesec: { name: "Low gravity", desc: "Hunters jump over rooftops." },
+  kruh: { name: "Bread!", desc: "Someone will drop bread. The whole flock runs for it.", al: 1 },
+  macka: { name: "Cat", desc: "A cat stalks the flock. Whoever moves while it stares gets pounced on.", al: 1 },
+  dvije: { name: "Two Roses", desc: "One of them is Buck in a dress. Look for the moustache.", al: 1 },
   div: { name: "Giant pigeon", desc: "The pigeon is three times bigger. So are its droppings." },
 };
-export const EVENT_IDS = Object.keys(EVENTS);
+export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
+export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
 
 // gluma: 1 = običan golub bez kape, 2 do 5 = poze
 export const POSES = ["Statue", "Dead", "Hat", "Plushie"];

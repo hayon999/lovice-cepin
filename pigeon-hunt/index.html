@@ -7,7 +7,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
-  <div id="scope"></div><div id="splat"></div><div id="net"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="speed"></div><div id="seen">SPOTTED</div><div id="marks"></div>
+  <div id="scope"></div><div id="splat"></div><div id="net"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="speed"></div><div id="threat"></div><div id="seen">SPOTTED</div><div id="marks"></div>
   <div id="top"><div id="mail"></div><div id="round"></div><div id="clock"></div><div id="ev"></div></div>
   <div id="lives"></div><div id="feed"></div><div id="banner"><b></b><span></span></div>
   <canvas id="map" width="360" height="360"></canvas>
@@ -35,7 +35,7 @@
 <div id="pause" class="scr" hidden><div class="col"><h2>Paused</h2><button id="resume" class="big">Keep playing</button>
   <label class="f">Mouse sensitivity<input type="range" id="sens" min="0.2" max="3" step="0.05"></label><label class="f">Effects volume<input type="range" id="vol" min="0" max="1" step="0.05"></label><label class="f">Music volume<input type="range" id="mus" min="0" max="1" step="0.05"></label>
   <label class="f">Graphics<select id="qual"><option value="a">Automatic</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select></label><button id="quit" class="ghost">Quit to menu</button></div><div class="help" id="help3"></div></div>
-<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><div id="clips"><h3>Best moments, ready to share</h3><div id="clist"></div></div><table id="es"></table><div class="row"><button id="again" class="big">Play again</button><button id="same" hidden>Same role again</button><button id="toroom">Back to room</button><button id="tomenu" class="ghost">Menu</button></div><p class="note" id="en"></p></div></div>
+<div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><p id="ed" class="lead"></p><div id="clips"><h3>Best moments, ready to share</h3><div id="clist"></div></div><div class="ebot"><table id="es"></table><div id="nx" hidden></div></div><div class="row"><button id="again" class="big">Play again</button><button id="same" hidden>Same role again</button><button id="toroom">Back to room</button><button id="tomenu" class="ghost">Menu</button></div><p class="note" id="en"></p></div></div>
 <div id="clip" hidden><canvas id="cv" width="720" height="1280"></canvas><div class="cside"><button id="csave" class="big">Save video</button><button id="cshare" hidden>Share</button><button id="cnext">Next clip</button><button id="cback" class="ghost">Back</button><p class="note" id="cnote"></p></div></div>
 <div id="load" class="scr"><div class="col"><h1>Pigeon Hunt</h1><p class="lead" id="lt">Building the city…</p><div class="bar"><i></i></div></div></div>
 <script type="module" src="js/main.js"></script></body></html>
