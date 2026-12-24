@@ -263,6 +263,7 @@ export function buildWorld({ grass = 9000 } = {}) {
     Q("Toy Factory", -105, -72, 58, [L(-112, 0, -78, 1), L(-86, 0, -80, 1), L(-104, .1, -48), L(-134, .1, -50)], [Z(-84, .1, -50)]);
     Q("Train Station", 20, 110, 58, [L(20, 0, 102.5, 1), L(-6, 0, 95.3, 1), L(64, 0, 121, 1), L(-30, .1, 126)], [Z(20, .1, 128)]);
     function gondola() { return 68 + 1.3; }
+    W.pines = pines;
     return finish(tops, () => false, []);
   }
   // ---- centar s neboderima (zapad) ----
