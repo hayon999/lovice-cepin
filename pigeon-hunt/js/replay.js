@@ -3,26 +3,30 @@ import * as THREE from "three";
 import { clamp, lerp, wrap, TYPES } from "./config.js";
 import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
 const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4, pre = type => type === "kraj" ? PRE : type === "kriva" ? 3.2 : type === "izmet" ? 1.9 : 1.5; // poanta je najkasnije 1,5 s od početka isječka
-const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt", "bread", "two", "lim", "po", "fan", "loaf", "flour"];
+const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt", "bread", "two", "lim", "po", "fan", "loaf", "flour", "boo"];
 
 // ---------------- pamćenje ----------------
 let snaps = [], evs = [], best = {}, pend = {}, light = null, lightAt = 0, names = {}, birdName = "Pigeon", dress = "Buck";
 export function recStart(S, pid) { snaps = []; evs = []; best = {}; pend = {}; light = null; names = {}; for (const id in S.players) names[id] = S.players[id].name; birdName = names[pid]; { const r = Object.keys(S.players).filter(id => id !== pid).map(id => S.players[id].role); dress = TYPES[r.includes("strijelac") ? "strijelac" : r[0]]?.name || "a hunter"; } }
+// nakon zamjene tijela isti lik nosi drugo ime; stari isječci zadrže svoja
+export function recNames(S, pid) { names = {}; for (const id in S.players) names[id] = S.players[id].name; birdName = names[pid]; }
 export function recSnap(S, b, H) { // b: ptica, H: {id: lovac}
   { const h = b.perched === 3 && H[S.hat?.id]; if (h) Object.assign(b, { x: h.x, y: h.y + 1.86, z: h.z, yaw: h.yaw }); } // golub kao šešir uvijek točno na glavi
   const t = S.t, last = snaps.at(-1); if (last && t - last.t < GAP) return; if (last && t < last.t) { snaps = []; evs = []; }
-  if (!light || t - lightAt > .8 || S.gad.length !== light.gad.length || S.carry !== light.carry || S.done !== light.done || S.dud !== light.dud || S.bread?.t !== light.bread?.t || S.loaf?.t !== light.loaf?.t || !S.two !== !light.two || Object.keys(S.away).length !== Object.keys(light.away).length) { const o = {}; for (const k of COPY) o[k] = S[k]; light = structuredClone(o); lightAt = t; }
+  if (!light || t - lightAt > .8 || S.gad.length !== light.gad.length || S.carry !== light.carry || S.done !== light.done || S.dud !== light.dud || S.bread?.t !== light.bread?.t || S.loaf?.t !== light.loaf?.t || S.boo?.t !== light.boo?.t || !S.two !== !light.two || Object.keys(S.away).length !== Object.keys(light.away).length) { const o = {}; for (const k of COPY) o[k] = S[k]; light = structuredClone(o); lightAt = t; }
   snaps.push({ t, s: light, b, H, cat: S.cat ? { ...S.cat } : null, goose: S.goose || null }); while (snaps[0].t < t - KEEP) snaps.shift(); while (evs.length && evs[0].t < t - KEEP) evs.shift();
   if (b.act && b.perched) for (const id in H) { const h = H[id], d = Math.hypot(h.x - b.x, h.y - b.y, h.z - b.z); if (d < 6 && !h.fall && t > S.safe && sees({ x: h.x, y: h.y + 1.6, z: h.z }, b)) offer("gluma", t, .62 + .36 * (1 - d / 6) + (b.act > 1 ? .08 : 0), { id, d, act: b.act, away: Math.abs(wrap(Math.atan2(-(b.x - h.x), -(b.z - h.z)) - h.yaw)) > 1.7 }); }
   if (breadW && t > breadW.t) { const { e } = breadW, s = Math.hypot(b.x - e.x, b.z - e.z) > 4 ? 1 : 0; if (t < breadW.t + 1 && b.act && b.perched && Math.abs(b.y - e.y) < 2.5 && sees({ x: b.x, y: b.y + .5, z: b.z }, { x: e.x, y: e.y + .5, z: e.z })) offer("kruh", t - .4, s ? .95 : .86, { x: e.x, y: e.y, z: e.z, id: e.id, n: e.n, s }); breadW = null; }
   for (const k in pend) if (t > pend[k].tm + (k === "kraj" ? 2.5 : POST) + .1) settle(k);
 }
 let breadW = null;
-function offer(type, tm, score, meta) { const old = Math.max(best[type]?.score ?? 0, pend[type]?.score ?? 0); if (score > old + .02) pend[type] = { type, tm, score, meta }; }
-function settle(k) { const p = pend[k]; delete pend[k]; const hit = evs.some(q => q.e.k === "pogodak" && q.e.how !== "glad" && q.t > p.tm - .2 && q.t < p.tm + 1.2); if (hit && (k === "gluma" || k === "promasaj")) return; const a = p.tm - pre(k), z = p.tm + (k === "kraj" ? 2.4 : POST), sn = snaps.filter(q => q.t >= a - .1 && q.t <= z + .1); if (sn.length < 20) return; best[k] = { ...p, snaps: sn, evs: evs.filter(q => q.t >= a && q.t <= z), names, birdName }; best[k].text = caption(best[k]); }
+function offer(type, tm, score, meta) { const old = Math.max(best[type]?.score ?? 0, pend[type]?.score ?? 0); if (score > old + .02) pend[type] = { type, tm, score, meta, names, birdName }; }
+function settle(k) { const p = pend[k]; delete pend[k]; const hit = evs.some(q => (q.e.k === "pogodak" && q.e.how !== "glad" || q.e.k === "zamjena" && q.e.how === "pogodak") && q.t > p.tm - .2 && q.t < p.tm + 1.2); if (hit && (k === "gluma" || k === "promasaj")) return; const a = p.tm - pre(k), z = p.tm + (k === "kraj" ? 2.4 : POST), sn = snaps.filter(q => q.t >= a - .1 && q.t <= z + .1); if (sn.length < 20) return; best[k] = { ...p, snaps: sn, evs: evs.filter(q => q.t >= a && q.t <= z) }; best[k].text = caption(best[k]); }
 export function recEvent(e, S) {
   if (!snaps.length) return; const t = S.t, b = snaps.at(-1).b; evs.push({ t, e }); const near = d => d < 20 ? .08 : 0;
   if (e.k === "pucanj") { if (t < S.inv + 1 || inCrown(b.x, b.y, b.z)) return; const w = TYPES[e.w].weapon, q = [b.x - e.o[0], b.y - e.o[1], b.z - e.o[2]], D = Math.hypot(...q), tt = D / w.speed, x = q[0] + b.vx * tt, y = q[1] + b.vy * tt, z = q[2] + b.vz * tt, L = x * e.d[0] + y * e.d[1] + z * e.d[2], m = Math.hypot(x - e.d[0] * L, y - e.d[1] * L, z - e.d[2] * L); if (L > 2 && L < 55 && m > .5 && m < 1.7 && ray(...e.o, ...e.d, L) > L - 1) offer("promasaj", t + tt, .5 + .28 * (1 - (m - .5) / 1.2) + near(L), { id: e.id, m }); }
+  else if (e.k === "zamjena") { if (e.how === "pogodak") { const D = Math.hypot(e.x - e.hx, e.y - e.hy, e.z - e.hz); offer("zamjena", t + .15, .9 + (e.c ? .06 : 0) + (D < 45 ? .04 : 0) + Math.min(.04, e.n * .004), { id: e.b, thief: S.players[e.a]?.name, was: S.players[e.b]?.name, D }); } }
+  else if (e.k === "odao") offer("odao", t + .3, .88, { id: e.id });
   else if (e.k === "napad") offer("kriva", t + 1.3, .97, { id: e.id });
   else if (e.k === "pljas" && e.id && !e.f && !evs.some(q => q.e.k === "napad" && q.t > t - 6) && (h => h && !h.fall && !h.launch && h.ground !== false)(snaps.at(-1).H[e.id])) /* ni dok lovac pada ili leti */ offer("izmet", t + .1, .9, { id: e.id }); /* ne usred napada jata */
   else if (e.k === "close" && e.how === "lovac") offer("tik", t, .72 + .06 * (3 - e.m), { id: e.id, m: e.m });
@@ -39,9 +43,11 @@ export function recEvent(e, S) {
 }
 export function recBest(avoid) { for (const k in pend) settle(k); const sc = c => c.score - (c.type === avoid ? .5 : 0), okc = c => { try { return !new Replay(c).miss; } catch { return false; } }, L = Object.values(best).sort((a, b) => sc(b) - sc(a)).filter(okc).slice(0, 3).sort((a, b) => a.tm - b.tm); if (L.length > 1 && L[0].type === avoid) L.push(L.shift()); return L; } // prvi ponuđeni isječak nije iste vrste kao u prošlom meču
 const POZA = { 2: "is fast asleep", 3: "is sunbathing", 4: "is a hat", 5: "is dancing" };
-export const TITLE = { gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Flock attack", tik: "Close call", bum: "Boom", pad: "Hunter down", kraj: "The ending", sesir: "Hat of the day", kruh: "Bread!", izmet: "Direct hit", macka: "Cat attack", dvije: "Wrong Rose", gary: "Gary snapped", gusak: "Goose vs. pigeon" };
+export const TITLE = { zamjena: "Body swap", odao: "BOO!", gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Flock attack", tik: "Close call", bum: "Boom", pad: "Hunter down", kraj: "The ending", sesir: "Hat of the day", kruh: "Bread!", izmet: "Direct hit", macka: "Cat attack", dvije: "Wrong Rose", gary: "Gary snapped", gusak: "Goose vs. pigeon" };
 function caption(c) {
   const m = c.meta, n = c.names[m.id] || "Hunter";
+  if (c.type === "zamjena") return `${m.thief} shot ${m.was}. Now ${m.thief} is the pigeon and ${m.was} is the hunter.`;
+  if (c.type === "odao") return `${n} yelled BOO. Every pigeon jumped. Except one.`;
   if (c.type === "gluma") return POZA[m.act] ? `${n} is looking for the pigeon. The pigeon ${POZA[m.act]}.` : `${n} is looking for the pigeon. ${m.away ? "It's right behind." : m.d < 1.5 ? "It's right there." : `It's ${Math.round(m.d)} m away.`}`;
   if (c.type === "promasaj") return `The bullet missed by ${Math.max(10, Math.round((m.m - .3) * 10) * 10)} cm.`;
   if (c.type === "kriva") return `${n} shot the wrong pigeon. The flock saw it.`;

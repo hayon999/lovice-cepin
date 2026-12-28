@@ -3,6 +3,13 @@
 const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
 export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
 export const HALF = 160;            // pola širine mape u metrima
+// način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
+const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
+export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
+export const SWAP = { need: 3, safe: 4, turn: 6, dizzy: 1.5, turbo: 1.3, fly: .7, alarm: 11, near: 9, wait: 4 }; // zaštita novog goluba (s), koliko novi lovac leži, let duše (s), trajanje uzbune
+export const TIME = { need: 60, round: 34, r: 24, high: 13, near: 9, x2: 2, hat: 3 }; // način „vrijeme”: bodovi za pobjedu, koliko jato ostaje u četvrti, krug, najveća visina u kojoj sat teče, množitelji
+export const BOO = { r: 8, cd: 3, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
+export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
 export const PIGEON_LIVES = 3;
 export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
 export const HUNTERS = { min: 2, max: 4, def: 3 };
@@ -132,7 +139,7 @@ export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "
 // gluma: 1 = običan golub bez kape, 2 spava, 3 sunča se, 4 šešir na lovčevoj glavi, 5 pleše. Sve osim šešira radi i jato.
 export const POSES = ["Sleep", "Sunbathe", "Hat", "Dance"], POSE_IC = ["😴", "☀️", "🎩", "💃"], WAKE = 1;
 export const POSE_D = ["You don't coo, but need 1 s to wake up.", "Coins x1.5 while hunters look.", "Jump on that hunter's head. Coins x3.", "Pigeons gather around you. It's loud."], POSE_H = ["Asleep. No cooing.", "Sunbathing. Coins x1.5", "You're a hat.", "Dancing! Company is coming."];
-export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose", zid: "aimed for the roof and hit the wall" };
+export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose", zid: "aimed for the roof and hit the wall", bonk: "got bonked" };
 
 export const ANIMALS = {
   zec: { name: "Rabbit", coins: 5, r: .45 },
