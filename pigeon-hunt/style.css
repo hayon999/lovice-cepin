@@ -70,3 +70,5 @@ body.tch #map{width:120px;height:120px;left:18px;top:56px;bottom:auto}body.tch #
 @media(max-height:620px){#hint{bottom:40%}}
 #lnames div{visibility:hidden}
 #lnames div{visibility:hidden}
+
+#feed div.who{background:rgba(15,43,35,.92);border-right:3px solid #f08a24;font-size:19px;font-weight:700}

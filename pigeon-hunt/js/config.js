@@ -39,7 +39,7 @@ export const WATCH = [[6, 2], [12, 1], [30, .4]], WATCH_FOV = .5, POSE_BONUS = 1
 export const PRANKS = [
   { id: "dojava", name: "False tip", ic: "📍", cost: 5, time: 6, desc: "Sends hunters to the wrong place." },
   { id: "kape", name: "Hats for all", ic: "🧢", cost: 8, time: 12, desc: "Every pigeon wears a mail cap." },
-  { id: "ruza", name: "Call Aunt Rose", ic: "👜", cost: 12, range: 40, desc: "She hits the closest hunter with her handbag." },
+  { id: "ruza", name: "Call Aunt Rose", ic: "👜", cost: 8, range: 40, desc: "She hits the closest hunter with her handbag." },
 ];
 // lovčev kotač: coine dobiva od životinja i od metka koji prođe tik uz goluba
 export const BUYS = [
@@ -96,7 +96,7 @@ export const TYPES = {
   },
 };
 // Rocco: domet i brzina užeta, trajanje i visina trampolina
-export const FEATHER_T = 9, FEATHER_AGO = 3, FEATHER_TREE = 12, FIRST_SAFE = 4; // pero padne kad lovci toliko nemaju trag; zaštita nakon prvog pisma
+export const FEATHER_T = 6, FEATHER_AGO = 3, FEATHER_TREE = 12, FEATHER_GAP = 8, FEATHER_R = 40, FIRST_SAFE = 8; // pero padne kad lovci toliko nemaju trag; zaštita nakon prvog pisma
 export const TRACK_T = 8, ICE_K = 2.2; // trag u snijegu traje 8 s; trenje lovca na ledu (inače 13)
 export const ROPE_R = 30, ROPE_V = 24, TRAMP_T = 45, TRAMP_H = 11, TRAMP_GAP = 4;
 // guska Gary: brzina i trajanje lova, domet ugriza, polumjer i trajanje straže
