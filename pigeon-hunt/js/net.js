@@ -1,5 +1,5 @@
 // Sobe preko WebRTC-a (PeerJS). Domaćin računa igru, ostali šalju svoje kretanje i radnje.
-const PRE = "pigeonhunt-v1-", ABC = "ABCDEFGHJKLMNPRSTUVZ";
+const PRE = "pigeonhunt-v5-", ABC = "ABCDEFGHJKLMNPRSTUVZ";
 let lib = null;
 const load = () => window.Peer ? Promise.resolve() : lib ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = new URL("../vendor/peerjs.min.js", import.meta.url).href; s.onload = ok; s.onerror = () => { lib = null; no(new Error("lib")); }; document.head.append(s); });
 export const makeCode = () => Array.from({ length: 5 }, () => ABC[Math.random() * ABC.length | 0]).join("");

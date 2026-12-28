@@ -2,7 +2,23 @@
 // mapa: ?map=snow|city u adresi, inače spremljeni izbor; oko Božića je početna snježna
 const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
 export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
+export const VER = "5.0";           // ocjene mečeva vode se po inačici
+// završnica: teta Ruža dođe u krug s kruhom i cijelo jato potrči k njoj; pravi golub mora do nje i kraj nje izdržati hold sekundi. r: koliko blizu, time: koliko ona čeka, back: koliko sekundi sata izgubi tko ne uspije, more: koliko se još igra na istom mjestu nakon krađe, d: koliko daleko od goluba stane, w: koliko jato okleva
+export const FIN = { r: 2.3, hold: 1.3, time: 11, back: 10, more: 14, d: [11, 19], w: .9, near: 6, safe: 1.2 };
+// potjera s pismom do idućeg trga. d: put (m), v: brzine teškog goluba (klizi, W, sprint), top: najveća visina, safe: zaštita na startu, hp: koliko pogodaka izdrži, gap: zaštita kad izgubi perje, r: koliko blizu Ruže, time: koliko ona čeka (puta dulje od leta i još toliko s), near: ukradu li goluba bliže od ovoga, Ruža pobjegne, run: koliko daleko (m), more: koliko najmanje još čeka, max: koliko puta bježi, coin: razmak novčića na putu, en: snaga koju novčić vrati
+export const RACE = { d: [50, 84], v: [5.7, 7.3, 10.1], use: 32, top: 4.6, safe: 1.7, air: 2.7, hp: 2, gap: 1.25, r: 2.8, time: [1.5, 4.5], near: 38, run: [42, 64], more: 8, max: 3, coin: 4.6, en: 5 };
 export const HALF = 160;            // pola širine mape u metrima
+// način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
+const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
+export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
+// do čega se igra: natpis, način, koliko. Bira se u izborniku i u sobi
+export const GOALS = { p3: ["3 letters", "pisma", 3], p5: ["5 letters", "pisma", 5], v60: ["60 s as pigeon", "vrijeme", 60], v100: ["100 s as pigeon", "vrijeme", 100] }, GOAL0 = _m === "vrijeme" ? "v60" : _m === "pisma" ? "p3" : "";
+export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 12, near: 4.5, mob: 2.2, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
+export const HIDE_T = ["raketa", "zvizduk", "radar", "kruh", "brasno", "drveni"]; // sprave za traženje u jatu: u potjeri golub ionako svijetli
+export const TIME = { need: 60, near: 5.5, x2: 2, hat: 3, rose: 10 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
+export const BOO = { first: 3.5, r: 10, cd: 4.5, all: 2.6, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
+export const SHOO = { v: 4.6, run: 7, r: 2.8, gap: 2.4, lazy: .1, win: .95, hold: .45 }; // lovac trči kroz jato: golubovi u krugu r prhnu (hodom od v upola bliži), svaki najviše jednom u gap sekundi, a lijenih je lazy; igrač ima win sekundi da prhne i on (hold: tek dulji Space je polijetanje)
+export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
 export const PIGEON_LIVES = 3;
 export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
 export const HUNTERS = { min: 2, max: 4, def: 3 };
@@ -109,6 +125,16 @@ export const SKILLS = {
   turbo: { name: "Turbo", time: 2.6, cd: 15, ic: "💨", desc: "Almost twice as fast for a moment.", card: "Almost twice as fast.", when: "to cross open ground or escape." },
 };
 export const SKILL_IDS = Object.keys(SKILLS);
+// kad je cijelo jato na jednom mjestu, a lovci su suparnici, neke sprave rade drukčije
+const SW_T = {
+  strijelac: { gain: "His flare narrows it down.", tools: [{ id: "raketa", name: "Flare", cd: 18, d: "Shows a small circle around the pigeon." }] },
+  zamkar: { gain: "Fools the other hunters.", tools: [{ id: "mreza", name: "Net", cd: 12, max: 3, d: "Catches a flying pigeon. And your rivals." }, { id: "drveni", name: "Wooden pigeon", cd: 12, max: 2, d: "It never jumps. Let the others shoot it." }] },
+  tehnicar: { gain: "His radar points at the pigeon.", tools: [{ id: "radar", name: "Radar", cd: 18, max: 2, d: "Points at the pigeon, even a hidden one." }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 1, d: "Goes off if the pigeon is within 6 m." }] },
+  sokolar: { gain: "His goose sniffs it out.", tools: [{ id: "zvizduk", name: "Sniff", cd: 11, d: "Aim at the flock. Gary honks if the pigeon is within 5 m." }, { id: "gary", name: "Gary", cd: 17, d: "Your goose chases a flying pigeon." }] },
+  kaskader: { gain: "Jumps over everybody." },
+}, KL_T = {};
+export function setMode(m) { const s = m && m !== "klasik"; for (const k in TYPES) { const T = TYPES[k], o = KL_T[k] ??= { gain: T.gain, tools: T.tools }; T.gain = s && SW_T[k]?.gain || o.gain; T.tools = s && SW_T[k]?.tools || o.tools; } }
+setMode(MODE);
 
 export const EVENTS = {
   magla: { name: "Thick fog", desc: "You can barely see." },
@@ -126,13 +152,17 @@ export const TIPS = {
   golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it.", "Flour in the air? Stand still until it settles.", "Take a nap in the crowd. Sleeping pigeons don't coo.", "Drop your “mail” on a radar. It starts to lie."],
   lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Two radars cross where the pigeon sits.", "Throw bread and look for the one that isn't hungry.", "Bullets that almost hit the pigeon pay coins too."],
 };
+export const TIPS_S = {
+  golub: ["Hunter running at you? Tap Space and flutter with the others.", "Sit on a hunter's head. Nobody looks up there.", "Coins on the way give you energy. Sprint more.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Hunters staring at you? Don't move. They're paying you.", "Someone dropped bread? Run with the flock, not away from it.", "Take a nap in the crowd. Sleeping pigeons don't coo."],
+  lovac: ["Run at the pigeons. The one that stays put is a player.", "Don't chase the pigeon. Cut it off at Aunt Rose.", "The first hit only plucks it. The second one makes you the pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch another hunter and pass it on.", "Steal the letter too close to Aunt Rose and she runs away.", "A pigeon that coos may not be a pigeon.", "Looking for the pigeon? Check your friends' heads."],
+};
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
 
 // gluma: 1 = običan golub bez kape, 2 spava, 3 sunča se, 4 šešir na lovčevoj glavi, 5 pleše. Sve osim šešira radi i jato.
 export const POSES = ["Sleep", "Sunbathe", "Hat", "Dance"], POSE_IC = ["😴", "☀️", "🎩", "💃"], WAKE = 1;
 export const POSE_D = ["You don't coo, but need 1 s to wake up.", "Coins x1.5 while hunters look.", "Jump on that hunter's head. Coins x3.", "Pigeons gather around you. It's loud."], POSE_H = ["Asleep. No cooing.", "Sunbathing. Coins x1.5", "You're a hat.", "Dancing! Company is coming."];
-export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose", zid: "aimed for the roof and hit the wall" };
+export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose", zid: "aimed for the roof and hit the wall", bonk: "got bonked" };
 
 export const ANIMALS = {
   zec: { name: "Rabbit", coins: 5, r: .45 },
