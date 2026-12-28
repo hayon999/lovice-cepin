@@ -1,0 +1,181 @@
+// Pravila i podaci igre. Ovdje se najlakše mijenja balans.
+// mapa: ?map=snow|city u adresi, inače spremljeni izbor; oko Božića je početna snježna
+const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
+export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
+export const VER = "5.0-test1";           // ocjene mečeva vode se po inačici
+// završnica: teta Ruža dođe u krug s kruhom i cijelo jato potrči k njoj; pravi golub mora do nje i kraj nje izdržati hold sekundi. r: koliko blizu, time: koliko ona čeka, back: koliko sekundi sata izgubi tko ne uspije, more: koliko se još igra na istom mjestu nakon krađe, d: koliko daleko od goluba stane, w: koliko jato okleva
+export const FIN = { r: 2.3, hold: 1.3, time: 11, back: 10, more: 14, d: [11, 19], w: .9, near: 6, safe: 1.2 };
+// potjera s pismom do idućeg trga. d: put (m), v: brzine teškog goluba (klizi, W, sprint), top: najveća visina, safe: zaštita na startu, hp: koliko pogodaka izdrži, gap: zaštita kad izgubi perje, r: koliko blizu Ruže, time: koliko ona čeka (puta dulje od leta i još toliko s), near: ukradu li goluba bliže od ovoga, Ruža pobjegne, run: koliko daleko (m), more: koliko najmanje još čeka, max: koliko puta bježi, coin: razmak novčića na putu, en: snaga koju novčić vrati
+export const RACE = { d: [50, 84], v: [5.7, 7.3, 10.1], use: 32, top: 4.6, safe: 1.7, air: 2.7, hp: 2, gap: 1.25, r: 2.8, time: [1.5, 4.5], near: 38, run: [42, 64], more: 8, max: 3, coin: 4.6, en: 5 };
+export const HALF = 160;            // pola širine mape u metrima
+// način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
+const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
+export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
+// do čega se igra: natpis, način, koliko. Bira se u izborniku i u sobi
+export const GOALS = { p3: ["3 letters", "pisma", 3], p5: ["5 letters", "pisma", 5], v60: ["60 s as pigeon", "vrijeme", 60], v100: ["100 s as pigeon", "vrijeme", 100] }, GOAL0 = _m === "vrijeme" ? "v60" : _m === "pisma" ? "p3" : "";
+export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 12, near: 4.5, mob: 2.2, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
+export const HIDE_T = ["raketa", "zvizduk", "radar", "kruh", "brasno", "drveni"]; // sprave za traženje u jatu: u potjeri golub ionako svijetli
+export const TIME = { need: 60, near: 5.5, x2: 2, hat: 3, rose: 10 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
+export const BOO = { first: 3.5, r: 10, cd: 4.5, all: 2.6, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
+export const SHOO = { v: 4.6, run: 7, r: 2.8, gap: 2.4, lazy: .1, win: .95, hold: .45 }; // lovac trči kroz jato: golubovi u krugu r prhnu (hodom od v upola bliži), svaki najviše jednom u gap sekundi, a lijenih je lazy; igrač ima win sekundi da prhne i on (hold: tek dulji Space je polijetanje)
+export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
+export const PIGEON_LIVES = 3;
+export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
+export const HUNTERS = { min: 2, max: 4, def: 3 };
+export const ROUND_TIME = 55;       // nakon toga golub ogladni i lovci ga vide
+export const START_DELAY = 4;       // prednost goluba na početku (s)
+export const HIT_SAFE = [5.5, 7, 8, 9, 10]; // neranjivost nakon pogotka (s), po broju ljudi među lovcima
+export const STARVE = 20;           // toliko sekundi nakon gladi golub gubi život, i tako redom
+export const HIGH = 45;             // iznad ove visine lovci stalno vide goluba, a vjetar ga gura dolje
+export const ALARM_R = 25, ALARM_T = 18, ALARM_GAP = 2.5; // nakon uzetog pisma: krug, trajanje i razmak bljeskova dok golub ne glumi
+export const ALARM_HUM = 10;         // uzbuna kad su među lovcima barem dva čovjeka
+export const SHIELD = 12;           // golub je zaštićen do prvog pisma, ali najviše toliko od početka meča
+export const LOST_T = 6, LOST_R = 20; // lovac bez traga nakon toliko sekundi dobije mig: krug ovog polumjera
+export const HAT_T = 8, HAT_K = 3;  // golub na lovčevoj glavi: najdulje trajanje i množitelj coina
+export const LOAF_R = 15, LOAF_T = 5, LOAF_W = 1; // Bettyn kruh: dokle ga jato čuje, koliko dugo kljuca i koliko golub ima vremena prije nego što jato krene (s)
+export const FLOUR_R = 4.5, FLOUR_L = 9, FLOUR_T = 5; // oblak brašna: polumjer, trajanje i koliko dugo golub ostavlja trag
+export const RUN = 3.8;             // brzina jata (i glumca) koje trči prema kruhu
+export const CHASE_EASE = .4;     // botovi su u potjeri oštriji (manje = opasnije)
+export const CHASE_GAP = 3;         // u završnoj potjeri golub bljesne svakih toliko sekundi
+export const RAD_R = 62, RAD_W = .15, RAD_J = 10; // Steveov radar: domet, pola širine snopa i koliko laže kad ga golub pogodi poštom
+export const HINT_R = 15;           // radar i raketa za glumca pokažu samo krug ovog polumjera (m)
+export const BOT_AIM = { 1: .5, 2: 1, 3: 1.6, 4: 2.3 }, BOT_HUM = 3; // razmak hitaca botova po broju lovaca (više je lakše za goluba) i dodatno kad je među lovcima čovjek
+// bot-lovac: vidljivo cilja (s), pa ispali jedan ozbiljan hitac; LOCK prije hica više ne prati goluba, zato skretanje pomaže
+export const WIND = [.8, 1.1], LOCK = .3, SHOT_R = 1.05, SHOT_GAP = [3.3, 4.9];
+export const DODGE = .75;           // vjerojatnost da bot-golub skrene na znak
+export const botEase = need => 1 + (need - 3) * .9;    // više pisama, sporiji i neprecizniji botovi
+export const HOLD_R = 12, HOLD_T = 5, HOLD_HUM = [0, 0, 9, 6, 5], CHASE_SAFE = [0, 0, 5, 7, 9]; // u potjeri golub mora ovoliko blizu Ruže izdržati toliko sekundi
+export const CLOSE_M = 1.8;       // metak koji prođe ovoliko blizu (m) je „Close call!”
+export const MOB_T = 3.2;         // toliko sekundi jato napada lovca koji pogodi krivog goluba
+export const RUSH_T = 2.5;        // kratko ubrzanje lovcu nakon pogotka
+export const COO = 12;              // svakih toliko sekundi glumac mora zagukati
+export const BOLD_R = 6;            // gluma ovako blizu lovca puni snagu i skill
+// golub zarađuje coine dok glumi, a lovac ga gleda i ne puca: coina u sekundi po lovcu
+export const WATCH = [[6, 2], [12, 1], [30, .4]], WATCH_FOV = .5, POSE_BONUS = 1.5;
+export const PRANKS = [
+  { id: "dojava", name: "False tip", ic: "📍", cost: 5, time: 6, desc: "Sends hunters to the wrong place." },
+  { id: "kape", name: "Hats for all", ic: "🧢", cost: 8, time: 12, desc: "Every pigeon wears a mail cap." },
+  { id: "ruza", name: "Call Aunt Rose", ic: "👜", cost: 8, range: 40, desc: "She hits the closest hunter with her handbag." },
+];
+// lovčev kotač: coine dobiva od životinja i od metka koji prođe tik uz goluba
+export const BUYS = [
+  { id: "mig", name: "Hot tip", ic: "🔍", cost: 6, r: 6, desc: "Shows a small circle around the pigeon.", once: 1 },
+  { id: "punjenje", name: "Quick reload", ic: "⚡", cost: 5, desc: "Full magazine and gadgets ready now." },
+  { id: "kava", name: "Coffee", ic: "☕", cost: 4, time: 5, desc: "Run faster for 5 seconds." },
+];
+export const START_C = 2, HIT_C = 5, NEAR_C = 4; // coini: na početku, za pogodak i za metak koji prođe tik uz goluba
+export const CAMP_GAP = 15;       // istog lovca Teta Ruža udari najviše jednom u toliko sekundi
+export const SPRINT_E = [21, 15.75]; // snaga koju sprint troši u sekundi: s ljudima među lovcima, sam protiv botova
+export const LOST_1 = 4;           // u prvom meču lovac mig dobije ranije
+export const FLUT = 5.5;           // u uzbuni kroz jato svakih toliko sekundi prođe val poskakivanja
+export const EASY_T = 15;         // toliko sekundi na početku sprint troši upola manje snage
+export const POST_R = [32, 40], POST_FAR = 45; // lovci rundu čekaju ovoliko daleko od pisama; tko je dalje od POST_FAR, doleti
+export const NET_R = 4.2; // malo šire od dohvata pisma, inače golub pokupi pismo a da mrežu ni ne takne
+export const PICK_R = 4, DROP_R = 5, RUZA_R = 13;
+
+export const TYPES = {
+  strijelac: {
+    name: "Buck", role: "Sniper", color: "#4f8a3c",
+    ic: "🎯", gain: "Hits from far away.",
+    weapon: { name: "Rifle", mag: 5, reload: 2.4, gap: .95, speed: 230, spread: .0015, hip: .02, pellets: 1, range: 260, zoom: 22, kick: .05 },
+    tools: [{ id: "raketa", name: "Flare", cd: 22, d: "Shows the pigeon. If it hides, shows a circle." }],
+  },
+  zamkar: {
+    name: "Zora", role: "Trapper", color: "#c7702b",
+    ic: "🪤", gain: "Turns letters into traps.",
+    weapon: { name: "Shotgun", mag: 2, reload: 1.9, gap: .4, speed: 130, spread: .045, hip: .055, pellets: 9, range: 55, zoom: 52, kick: .08 },
+    tools: [{ id: "mreza", name: "Net", cd: 14, max: 3, d: "Catches a pigeon that lands or flies through." }, { id: "mamac", name: "Fake letter", cd: 26, d: "The wrong letter catches the pigeon." }],
+  },
+  tehnicar: {
+    name: "Steve", role: "Techie", color: "#2f7fb8",
+    ic: "📡", gain: "Finds a hidden pigeon.",
+    weapon: { name: "Pistol", mag: 12, reload: 1.5, gap: .17, speed: 170, spread: .008, hip: .02, pellets: 1, range: 110, zoom: 45, kick: .025 },
+    tools: [{ id: "radar", name: "Radar", cd: 18, max: 2, d: "Points toward the pigeon, even a hidden one. Two radars cross." }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 2, d: "Blows the pigeon's cover when it comes close." }],
+  },
+  pekarica: {
+    name: "Betty", role: "Baker", color: "#8fb8d6",
+    ic: "🥖", gain: "The flock runs. The fake hesitates.",
+    weapon: { name: "Baguette launcher", mag: 3, reload: 2.3, gap: .95, speed: 75, spread: .012, hip: .03, pellets: 1, range: 55, zoom: 52, kick: .09, fat: .55 },
+    tools: [{ id: "kruh", name: "Bread", cd: 13, d: "Pigeons near it run to eat. Shoot the one that doesn't." }, { id: "brasno", name: "Flour", cd: 12, max: 2, d: "A pigeon that moves through it leaves a white trail." }],
+  },
+  sokolar: {
+    name: "Hank", role: "Falconer", color: "#a8894e",
+    ic: "🦢", gain: "His goose hunts flying pigeons.",
+    weapon: { name: "Blunderbuss", mag: 1, reload: 2.2, gap: .4, speed: 150, spread: .055, hip: .062, pellets: 12, range: 50, zoom: 54, kick: .13 },
+    tools: [{ id: "gary", name: "Gary", cd: 17, d: "Your goose chases a flying pigeon. It drops the letter." }, { id: "zvizduk", name: "Whistle", cd: 11, d: "Aim at a roof. Gary guards it and honks at the pigeon." }],
+  },
+  kaskader: {
+    name: "Rocco", role: "Stuntman", color: "#6a78d9",
+    ic: "🤸", gain: "Goes wherever the pigeon goes.",
+    weapon: { name: "Revolver", mag: 6, reload: 2.1, gap: .34, speed: 175, spread: .011, hip: .028, pellets: 1, range: 75, zoom: 46, kick: .075 },
+    tools: [{ id: "klip", name: "Plunger", cd: 9, d: "Aim at a roof edge. The rope pulls you up there." }, { id: "trampolin", name: "Trampoline", cd: 16, max: 1, d: "Bounces hunters high. Pigeons can't land on it." }],
+  },
+};
+// Rocco: domet i brzina užeta, trajanje i visina trampolina
+export const FEATHER_T = 6, FEATHER_AGO = 3, FEATHER_TREE = 12, FEATHER_GAP = 8, FEATHER_R = 40, FIRST_SAFE = 8; // pero padne kad lovci toliko nemaju trag; zaštita nakon prvog pisma
+export const TRACK_T = 8, ICE_K = 2.2; // trag u snijegu traje 8 s; trenje lovca na ledu (inače 13)
+export const ROPE_R = 30, ROPE_V = 24, TRAMP_T = 45, TRAMP_H = 11, TRAMP_GAP = 4;
+// guska Gary: brzina i trajanje lova, domet ugriza, polumjer i trajanje straže
+export const GARY_V = 23.5, GARY_T = 5, GARY_R = 1.6, GUARD_R = 15, GUARD_T = 30;
+export const TYPE_IDS = Object.keys(TYPES);
+
+export const SKILLS = {
+  nevidljiv: { name: "Invisibility", time: 5, cd: 24, ic: "👻", desc: "Hunters can't see you for 5 seconds. Bullets still hurt!", card: "Hunters can't see you. Bullets still hurt!", when: "when someone aims at you, then turn." },
+  dvojnik: { name: "Decoys", time: 9, cd: 20, ic: "🎭", desc: "Three fake pigeons fly off.", card: "Three fake pigeons fly off.", when: "in the open, then fly the other way." },
+  turbo: { name: "Turbo", time: 2.6, cd: 15, ic: "💨", desc: "Almost twice as fast for a moment.", card: "Almost twice as fast.", when: "to cross open ground or escape." },
+};
+export const SKILL_IDS = Object.keys(SKILLS);
+// kad je cijelo jato na jednom mjestu, a lovci su suparnici, neke sprave rade drukčije
+const SW_T = {
+  strijelac: { gain: "His flare narrows it down.", tools: [{ id: "raketa", name: "Flare", cd: 18, d: "Shows a small circle around the pigeon." }] },
+  zamkar: { gain: "Fools the other hunters.", tools: [{ id: "mreza", name: "Net", cd: 12, max: 3, d: "Catches a flying pigeon. And your rivals." }, { id: "drveni", name: "Wooden pigeon", cd: 12, max: 2, d: "It never jumps. Let the others shoot it." }] },
+  tehnicar: { gain: "His radar points at the pigeon.", tools: [{ id: "radar", name: "Radar", cd: 18, max: 2, d: "Points at the pigeon, even a hidden one." }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 1, d: "Goes off if the pigeon is within 6 m." }] },
+  sokolar: { gain: "His goose sniffs it out.", tools: [{ id: "zvizduk", name: "Sniff", cd: 11, d: "Aim at the flock. Gary honks if the pigeon is within 5 m." }, { id: "gary", name: "Gary", cd: 17, d: "Your goose chases a flying pigeon." }] },
+  kaskader: { gain: "Jumps over everybody." },
+}, KL_T = {};
+export function setMode(m) { const s = m && m !== "klasik"; for (const k in TYPES) { const T = TYPES[k], o = KL_T[k] ??= { gain: T.gain, tools: T.tools }; T.gain = s && SW_T[k]?.gain || o.gain; T.tools = s && SW_T[k]?.tools || o.tools; } }
+setMode(MODE);
+
+export const EVENTS = {
+  magla: { name: "Thick fog", desc: "You can barely see." },
+  oluja: { name: "Storm", desc: "Lightning gives the pigeon away." },
+  jato: { name: "Flock", desc: "Which one is real?" },
+  noc: { name: "Night", desc: "Flashlights on!" },
+  mjesec: { name: "Low gravity", desc: "Hunters jump over rooftops." },
+  kruh: { name: "Bread!", desc: "The flock runs for it.", al: 1 },
+  macka: { name: "Cat", desc: "Freeze when it stares.", al: 1 },
+  dvije: { name: "Two Roses", desc: "Look for the moustache.", al: 1 },
+  div: { name: "Giant pigeon", desc: "So are its droppings." },
+};
+// tajni savjeti na učitavanju i dok se čeka meč; svaki mora odgovarati pravilima u sim.js
+export const TIPS = {
+  golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it.", "Flour in the air? Stand still until it settles.", "Take a nap in the crowd. Sleeping pigeons don't coo.", "Drop your “mail” on a radar. It starts to lie."],
+  lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Two radars cross where the pigeon sits.", "Throw bread and look for the one that isn't hungry.", "Bullets that almost hit the pigeon pay coins too."],
+};
+export const TIPS_S = {
+  golub: ["Hunter running at you? Tap Space and flutter with the others.", "Sit on a hunter's head. Nobody looks up there.", "Coins on the way give you energy. Sprint more.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Hunters staring at you? Don't move. They're paying you.", "Someone dropped bread? Run with the flock, not away from it.", "Take a nap in the crowd. Sleeping pigeons don't coo."],
+  lovac: ["Run at the pigeons. The one that stays put is a player.", "Don't chase the pigeon. Cut it off at Aunt Rose.", "The first hit only plucks it. The second one makes you the pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch another hunter and pass it on.", "Steal the letter too close to Aunt Rose and she runs away.", "A pigeon that coos may not be a pigeon.", "Looking for the pigeon? Check your friends' heads."],
+};
+export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
+export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
+
+// gluma: 1 = običan golub bez kape, 2 spava, 3 sunča se, 4 šešir na lovčevoj glavi, 5 pleše. Sve osim šešira radi i jato.
+export const POSES = ["Sleep", "Sunbathe", "Hat", "Dance"], POSE_IC = ["😴", "☀️", "🎩", "💃"], WAKE = 1;
+export const POSE_D = ["You don't coo, but need 1 s to wake up.", "Coins x1.5 while hunters look.", "Jump on that hunter's head. Coins x3.", "Pigeons gather around you. It's loud."], POSE_H = ["Asleep. No cooing.", "Sunbathing. Coins x1.5", "You're a hat.", "Dancing! Company is coming."];
+export const FALLS = { mreza: "got stuck in a net", izmet: "slipped on pigeon poop", torba: "got hit by a handbag", bomba: "stood too close to a bomb", visina: "fell off a rooftop", gary: "got bitten by Gary the goose", zid: "aimed for the roof and hit the wall", bonk: "got bonked" };
+
+export const ANIMALS = {
+  zec: { name: "Rabbit", coins: 5, r: .45 },
+  patka: { name: "Duck", coins: 8, r: .5 },
+  vrana: { name: "Crow", coins: 10, r: .5 },
+  fazan: { name: "Golden pheasant", coins: 25, r: .6 },
+};
+
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export const lerp = (a, b, k) => a + (b - a) * k;
+export const damp = (k, dt) => 1 - Math.exp(-k * dt);
+export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
