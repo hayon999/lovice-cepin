@@ -11,7 +11,10 @@ export const HALF = 160;            // pola širine mape u metrima
 // način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
 const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
 export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
+// do čega se igra: natpis, način, koliko. Bira se u izborniku i u sobi
+export const GOALS = { p3: ["3 letters", "pisma", 3], p5: ["5 letters", "pisma", 5], v60: ["60 s as pigeon", "vrijeme", 60], v100: ["100 s as pigeon", "vrijeme", 100] }, GOAL0 = _m === "vrijeme" ? "v60" : _m === "pisma" ? "p3" : "";
 export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 12, near: 4.5, mob: 2.2, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
+export const HIDE_T = ["raketa", "zvizduk", "radar", "kruh", "brasno", "drveni"]; // sprave za traženje u jatu: u potjeri golub ionako svijetli
 export const TIME = { need: 60, near: 5.5, x2: 2, hat: 3, rose: 10 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
 export const BOO = { first: 3.5, r: 10, cd: 4.5, all: 2.6, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
 export const SHOO = { v: 4.6, run: 7, r: 2.8, gap: 2.4, lazy: .1, win: .95, hold: .45 }; // lovac trči kroz jato: golubovi u krugu r prhnu (hodom od v upola bliži), svaki najviše jednom u gap sekundi, a lijenih je lazy; igrač ima win sekundi da prhne i on (hold: tek dulji Space je polijetanje)
