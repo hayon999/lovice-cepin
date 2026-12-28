@@ -6,9 +6,9 @@ export const HALF = 160;            // pola širine mape u metrima
 // način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
 const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
 export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
-export const SWAP = { need: 3, wait: 3, r: 18, fl: 12.5, high: 13, safe: 2, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 13, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
-export const TIME = { need: 60, round: 30, near: 7, x2: 2, hat: 3 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
-export const BOO = { first: 3.5, r: 10, cd: 4, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
+export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 13, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
+export const TIME = { need: 45, round: 30, near: 7, x2: 2, hat: 3 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
+export const BOO = { first: 3.5, r: 10, cd: 4.5, all: 2.6, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
 export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
 export const PIGEON_LIVES = 3;
 export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
@@ -121,7 +121,7 @@ const SW_T = {
   strijelac: { gain: "His flare narrows it down.", tools: [{ id: "raketa", name: "Flare", cd: 18, d: "Shows a small circle around the pigeon." }] },
   zamkar: { gain: "Fools the other hunters.", tools: [{ id: "mreza", name: "Net", cd: 12, max: 3, d: "Catches a flying pigeon. And your rivals." }, { id: "drveni", name: "Wooden pigeon", cd: 12, max: 2, d: "It never jumps. Let the others shoot it." }] },
   tehnicar: { gain: "His radar points at the pigeon.", tools: [{ id: "radar", name: "Radar", cd: 18, max: 2, d: "Points at the pigeon, even a hidden one." }, { id: "bomba", name: "Sensor bomb", cd: 20, max: 1, d: "Goes off if the pigeon is within 6 m." }] },
-  sokolar: { gain: "His goose sniffs it out.", tools: [{ id: "gary", name: "Gary", cd: 17, d: "Your goose chases a flying pigeon." }, { id: "zvizduk", name: "Sniff", cd: 11, d: "Aim at the flock. Gary honks if the pigeon is within 5 m." }] },
+  sokolar: { gain: "His goose sniffs it out.", tools: [{ id: "zvizduk", name: "Sniff", cd: 11, d: "Aim at the flock. Gary honks if the pigeon is within 5 m." }, { id: "gary", name: "Gary", cd: 17, d: "Your goose chases a flying pigeon." }] },
   kaskader: { gain: "Jumps over everybody." },
 }, KL_T = {};
 export function setMode(m) { const s = m && m !== "klasik"; for (const k in TYPES) { const T = TYPES[k], o = KL_T[k] ??= { gain: T.gain, tools: T.tools }; T.gain = s && SW_T[k]?.gain || o.gain; T.tools = s && SW_T[k]?.tools || o.tools; } }

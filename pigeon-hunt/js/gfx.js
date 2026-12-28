@@ -42,7 +42,7 @@ export function initGfx(canvas, q = 2) {
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   scene = new THREE.Scene(); scene.fog = new THREE.Fog("#c0ccd3", 130, 620); camera = new THREE.PerspectiveCamera(72, 1, .08, 1100); scene.add(camera);
   sun = new THREE.DirectionalLight("#fff", 3); sun.castShadow = true; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.camera.near = 1; sun.shadow.camera.far = 420; scene.add(sun, sun.target);
-  hemi = new THREE.HemisphereLight("#dfe3e4", "#7d7462", .5); scene.add(hemi);
+  hemi = new THREE.HemisphereLight("#dfe3e4", SNOW ? "#c3cfe4" : "#7d7462", .5); scene.add(hemi);
   sky = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
     uniforms: { top: { value: cur.top }, mid: { value: cur.mid }, low: { value: cur.low }, sunC: { value: cur.sun }, dir: { value: SUN }, t: { value: 0 }, cl: { value: .5 }, si: { value: 1 }, star: { value: 0 }, fl: { value: 0 } },
     vertexShader: "varying vec3 d; void main(){ d=normalize(position); vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }",
@@ -79,7 +79,7 @@ let frame = null; export function setFrame(w, h) { frame = w ? [w, h] : null; re
 export function resize() {
   const [w, h] = frame || [innerWidth, innerHeight], p = frame ? 1 : Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); if (frame) camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
 }
-export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add(m); const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: "#77756c" })); g.rotation.x = -Math.PI / 2; g.position.y = -12; s.add(g); const r = pm.fromScene(s, .02, .1, 1000); env?.dispose(); env = r; scene.environment = r.texture; }
+export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add(m); const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: SNOW ? "#c9d3e6" : "#77756c" })); g.rotation.x = -Math.PI / 2; g.position.y = -12; s.add(g); const r = pm.fromScene(s, .02, .1, 1000); env?.dispose(); env = r; scene.environment = r.texture; }
 let envKey = "", envAt = 0;
 const snap = new THREE.Vector3();
 export function updateGfx(dt, t, focus) {
