@@ -6,9 +6,9 @@ export const HALF = 160;            // pola širine mape u metrima
 // način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
 const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
 export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
-export const SWAP = { need: 3, safe: 4, turn: 6, dizzy: 1.5, turbo: 1.3, fly: .7, alarm: 11, near: 9, wait: 4 }; // zaštita novog goluba (s), koliko novi lovac leži, let duše (s), trajanje uzbune
-export const TIME = { need: 60, round: 34, r: 24, high: 13, near: 9, x2: 2, hat: 3 }; // način „vrijeme”: bodovi za pobjedu, koliko jato ostaje u četvrti, krug, najveća visina u kojoj sat teče, množitelji
-export const BOO = { r: 8, cd: 3, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
+export const SWAP = { need: 3, wait: 3, r: 18, fl: 12.5, high: 13, safe: 2, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 13, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
+export const TIME = { need: 60, round: 30, near: 7, x2: 2, hat: 3 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
+export const BOO = { r: 10, cd: 4, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
 export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
 export const PIGEON_LIVES = 3;
 export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
