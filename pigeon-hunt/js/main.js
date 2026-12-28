@@ -411,7 +411,7 @@ function drawTab() {
 function swGoal(s, b, p) {
   const tm = tmode(), n = bn(), need = s.need - (s.players[pid()].pis || 0), q = G.P[pid()];
   if (b) return s.rd ? "You fly with the flock" : p.stun ? "Tangled up" : p.perched === 3 ? tm ? `You're a hat! Time x${K.TIME.hat}` : "You're a hat now" : s.door ? need === 1 ? "Fly to Aunt Rose and win!" : "Fly to Aunt Rose!" : s.out ? "Back into the circle!" : p.perched !== 1 ? "Land and hide in the flock" : !p.act ? TOUCH ? "Tap Act to blend in" : "Press F to blend in" : tm && s.k > 1 ? `A hunter is close: time x${s.k}!` : "Blend in";
-  return s.rd ? "The flock is landing" : s.door ? need === 1 ? `Stop ${n} or it's over!` : `Stop ${n} before Aunt Rose!` : !inRing(s, p) ? "Get into the circle" : !q.perched ? `${n} is in the air! Shoot!` : q.perched === 3 ? `${n} is on someone's head!` : tm && s.k === K.TIME.x2 ? `Someone is right next to ${n}!` : `One of them is ${n}`;
+  return s.rd ? "The flock is landing" : s.door ? need === 1 ? `Stop ${n} or it's over!` : `Stop ${n} before Aunt Rose!` : !inRing(s, p) && s.circ && Math.hypot(s.circ.x - p.x, s.circ.z - p.z) > K.SWAP.r + 9 ? "Get to the flock" : !q.perched ? `${n} is in the air! Shoot!` : q.perched === 3 ? `${n} is on someone's head!` : tm && s.k === K.TIME.x2 ? `Someone is right next to ${n}!` : `One of them is ${n}`;
 }
 // veliki broj na vrhu: koliko još do pobjede (vrijeme) ili do Ružinih vrata (pisma)
 function swClock(s, b) {

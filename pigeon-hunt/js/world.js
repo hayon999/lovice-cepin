@@ -194,7 +194,7 @@ export function buildWorld({ grass = 9000 } = {}) {
     const hasBox = (x, z, pad) => { let hit = false; near(x, z, pad, b => { if (b.y1 > .3 && x + pad > b.x0 && x - pad < b.x1 && z + pad > b.z0 && z - pad < b.z1) hit = true; }); return hit; };
     const pines = [], pine = (x, z, s = 1) => {
       pines.push([x, z]); M.cyl("drvo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
-      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (1.5 + i * 1.95) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); }
+      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); }
     };
     // ---- 1. Christmas Market: veliki bor, kućice u krugu ----
     trod(-27, -27, 27, 27, C("#c9c4bd"));
