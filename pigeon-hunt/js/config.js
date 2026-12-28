@@ -96,6 +96,7 @@ export const TYPES = {
   },
 };
 // Rocco: domet i brzina užeta, trajanje i visina trampolina
+export const FEATHER_T = 9, FEATHER_AGO = 3, FEATHER_TREE = 12, FIRST_SAFE = 4; // pero padne kad lovci toliko nemaju trag; zaštita nakon prvog pisma
 export const TRACK_T = 8, ICE_K = 2.2; // trag u snijegu traje 8 s; trenje lovca na ledu (inače 13)
 export const ROPE_R = 30, ROPE_V = 24, TRAMP_T = 45, TRAMP_H = 11, TRAMP_GAP = 4;
 // guska Gary: brzina i trajanje lova, domet ugriza, polumjer i trajanje straže

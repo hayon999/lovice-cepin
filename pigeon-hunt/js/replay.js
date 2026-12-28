@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { clamp, lerp, wrap, TYPES } from "./config.js";
 import { ray, sees, crownBetween, inCrown, ruzaSpots } from "./world.js";
-const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4, pre = type => type === "kriva" ? 2.8 : PRE;
+const KEEP = 15, GAP = .05, PRE = 4.4, POST = 1.4, pre = type => type === "kraj" ? PRE : 1.5; // poanta je najkasnije 1,5 s od početka isječka
 const COPY = ["ruza", "carry", "drop", "zones", "letter", "dud", "gad", "dead", "dec", "ev", "away", "slip", "cooAt", "inv", "safe", "lives", "done", "round", "caps", "q", "q0", "qt", "bread", "two", "lim", "po", "fan", "loaf", "flour"];
 
 // ---------------- pamćenje ----------------
@@ -36,7 +36,7 @@ export function recEvent(e, S) {
   else if (e.k === "odbacen") offer("bum", t + .2, .84, { id: e.id });
   else if (e.k === "kraj") offer("kraj", t, e.ch ? .9 : .66, { win: e.win, id: e.by, ch: e.ch });
 }
-export function recBest() { for (const k in pend) settle(k); return Object.values(best).sort((a, b) => b.score - a.score).slice(0, 3).sort((a, b) => a.tm - b.tm); }
+export function recBest(avoid) { for (const k in pend) settle(k); const sc = c => c.score - (c.type === avoid ? .5 : 0), L = Object.values(best).sort((a, b) => sc(b) - sc(a)).slice(0, 3).sort((a, b) => a.tm - b.tm); if (L.length > 1 && L[0].type === avoid) L.push(L.shift()); return L; } // prvi ponuđeni isječak nije iste vrste kao u prošlom meču
 const POZA = { 2: "is fast asleep", 3: "is sunbathing", 4: "is a hat", 5: "is dancing" };
 export const TITLE = { gluma: "Boldest acting", promasaj: "Closest miss", kriva: "Flock attack", tik: "Close call", bum: "Boom", pad: "Hunter down", kraj: "The ending", sesir: "Hat of the day", kruh: "Bread!", macka: "Cat attack", dvije: "Wrong Rose", gary: "Gary snapped", gusak: "Goose vs. pigeon" };
 function caption(c) {
