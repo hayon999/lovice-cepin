@@ -2,12 +2,15 @@
 // mapa: ?map=snow|city u adresi, inače spremljeni izbor; oko Božića je početna snježna
 const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
 export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
+export const VER = "5.0";           // ocjene mečeva vode se po inačici
+// završnica: teta Ruža dođe u krug s kruhom i cijelo jato potrči k njoj; pravi golub mora do nje i kraj nje izdržati hold sekundi. r: koliko blizu, time: koliko ona čeka, back: koliko sekundi sata izgubi tko ne uspije, more: koliko se još igra na istom mjestu nakon krađe, d: koliko daleko od goluba stane, w: koliko jato okleva
+export const FIN = { r: 2.3, hold: 1.3, time: 11, back: 10, more: 14, d: [11, 19], w: .9, near: 6, safe: 1.2 };
 export const HALF = 160;            // pola širine mape u metrima
 // način igre: pisma = tko pogodi goluba uđe u njega, a pobjeđuje tko prvi dostavi svoja pisma; vrijeme = isto, ali pobjeđuje tko je dulje golub; klasik = jedan golub cijeli meč
 const _m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
 export const MODES = { pisma: "Letters", vrijeme: "Longest pigeon", klasik: "Classic" }, MODE = MODES[_m] ? _m : "pisma";
 export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air: 2, dizzy: 1.5, turbo: 1.3, fly: .7, hide: 13, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
-export const TIME = { need: 45, round: 30, near: 7, x2: 2, hat: 3 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
+export const TIME = { need: 35, round: 30, near: 7, x2: 2, hat: 3 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
 export const BOO = { first: 3.5, r: 10, cd: 4.5, all: 2.6, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
 export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
 export const PIGEON_LIVES = 3;
