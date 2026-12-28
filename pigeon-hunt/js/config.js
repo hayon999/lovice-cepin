@@ -149,6 +149,10 @@ export const TIPS = {
   golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it.", "Flour in the air? Stand still until it settles.", "Take a nap in the crowd. Sleeping pigeons don't coo.", "Drop your “mail” on a radar. It starts to lie."],
   lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Two radars cross where the pigeon sits.", "Throw bread and look for the one that isn't hungry.", "Bullets that almost hit the pigeon pay coins too."],
 };
+export const TIPS_S = {
+  golub: ["Hunter running at you? Tap Space and flutter with the others.", "Sit on a hunter's head. Nobody looks up there.", "Coins on the way give you energy. Sprint more.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Hunters staring at you? Don't move. They're paying you.", "Someone dropped bread? Run with the flock, not away from it.", "Take a nap in the crowd. Sleeping pigeons don't coo."],
+  lovac: ["Run at the pigeons. The one that stays put is a player.", "Don't chase the pigeon. Cut it off at Aunt Rose.", "The first hit only plucks it. The second one makes you the pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch another hunter and pass it on.", "Steal the letter too close to Aunt Rose and she runs away.", "A pigeon that coos may not be a pigeon.", "Looking for the pigeon? Check your friends' heads."],
+};
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
 
