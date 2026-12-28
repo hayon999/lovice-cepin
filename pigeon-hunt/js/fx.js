@@ -31,7 +31,7 @@ export function baguette(o, d, speed, range, end) { const t = bdt[bi = (bi + 1) 
 export function print(x, y, z, yaw, r = .16) { const t = prd[ki = (ki + 1) % KN]; Object.assign(t, { x, y, z, a: yaw, r, l: 5 }); }
 export function decal(x, y, z, r) { di = (di + 1) % DN; m.makeRotationY(Math.random() * 6).scale(s.set(r, 1, r)).setPosition(x, y + .02 + di * .0004, z); dc.setMatrixAt(di, m); dc.instanceMatrix.needsUpdate = true; }
 export function launchFlare(x, y, z) { Object.assign(flare, { l: 5, px: x, py: y, pz: z }); }
-export function explosion(x, y, z) { puff(x, y + .5, z, 26, { c: ["#ffd98a", "#ff9d45", "#ffefc2"], v: 9, l: .35, s: 1.6, glow: 3, dr: 5 }); puff(x, y + .8, z, 34, { c: ["#5b5650", "#7a746b", "#3c3935"], v: 5, l: 1.7, s: 1.6, gr: 2.4, up: 1.4, a: .6, dr: 2.4 }); puff(x, y + .3, z, 22, { c: "#ffc069", v: 13, l: .7, s: .12, g: 14, glow: 4, dr: .6 }); }
+export function explosion(x, y, z, k = 1) { /* k: manje dima u isječku */ puff(x, y + .5, z, 26, { c: ["#ffd98a", "#ff9d45", "#ffefc2"], v: 9, l: .35, s: 1.6, glow: 3, dr: 5 }); puff(x, y + .8, z, Math.round(34 * k), { c: ["#5b5650", "#7a746b", "#3c3935"], v: 5, l: k < 1 ? .9 : 1.7, s: k < 1 ? 1.1 : 1.6, gr: 2.4, up: 1.4, a: k < 1 ? .4 : .6, dr: 2.4 }); puff(x, y + .3, z, 22, { c: "#ffc069", v: 13, l: .7, s: .12, g: 14, glow: 4, dr: .6 }); }
 export function firework(x, y, z) { const col = ["#ff6f5e", "#ffd25e", "#7fd0ff", "#9df08a", "#f59bff"][Math.random() * 5 | 0]; puff(x, y, z, 90, { c: [col, "#fff3d0"], v: 15, l: 1.5, s: .55, g: 4, glow: 3.2, dr: 1.4 }); }
 let FK = 1; export const featherK = k => { FK = k; };
 export function updateFx(dt, cam) { // perje i tragovi ne crtaju se tik pred kamerom
