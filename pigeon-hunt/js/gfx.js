@@ -34,7 +34,7 @@ export function setWeather(list, now = false) {
   if (list.includes("noc") && list.includes("magla")) { l.f0 = 5; l.f1 = 95; } if (list.includes("oluja")) l.wind = 1; if (list.includes("magla") && list.includes("oluja")) l.f1 = 100;
   for (const k of KC) { goal[k].set(l[k]); if (now) cur[k].copy(goal[k]); } for (const k of KN) { goal[k] = l[k]; if (now) cur[k] = l[k]; }
 }
-let flash = 0; export const lightning = () => { flash = 1; };
+let flash = 0; export const lightning = () => { flash = 1; }, calm = () => { flash = 0; };
 
 export function initGfx(canvas, q = 2) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
