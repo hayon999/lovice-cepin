@@ -23,10 +23,10 @@ export class Net {
   // tko je došao usred meča čeka na vezi i uđe čim meč završi
   admit() { for (const [id, q] of [...this.wait]) { this.wait.delete(id); this.enter(q.c, q.n, q.f); } }
   enter(c, n, f) { const why = this.h.join(c.peer, n, f); if (why === "busy") { this.wait.set(c.peer, { c, n, f }); c.send({ m: "cekaj", map: this.h.map?.() }); return; } if (why) { c.send({ m: "ne", t: why }); setTimeout(() => c.close(), 400); return; } this.conns.set(c.peer, c); this.h.joined(c.peer); }
-  async host(code, tries = 0) {
+  async host(code, tries = 0, keep = false) { // keep: ista soba nakon promjene mape, čekaj da se stari kod oslobodi
     await load(); this.isHost = true; return new Promise((ok, no) => {
       const p = this.peer = new window.Peer(PRE + code), tm = setTimeout(() => no(new Error("The room won't open. Check your internet and try again.")), 14000);
-      p.on("open", () => { clearTimeout(tm); this.code = code; ok(code); }); p.on("error", e => { if (e.type === "unavailable-id" && tries < 4) { clearTimeout(tm); p.destroy(); this.host(makeCode(), tries + 1).then(ok, no); } else if (!this.code) { clearTimeout(tm); no(new Error(MSG[e.type] || "The room won't open. Try again.")); } }); p.on("disconnected", () => { if (!p.destroyed) setTimeout(() => !p.destroyed && p.reconnect(), 1500); });
+      p.on("open", () => { clearTimeout(tm); this.code = code; ok(code); }); p.on("error", e => { if (e.type === "unavailable-id" && tries < (keep ? 12 : 4)) { clearTimeout(tm); p.destroy(); setTimeout(() => this.host(keep ? code : makeCode(), tries + 1, keep).then(ok, no), keep ? 1200 : 0); } else if (!this.code) { clearTimeout(tm); no(new Error(MSG[e.type] || "The room won't open. Try again.")); } }); p.on("disconnected", () => { if (!p.destroyed) setTimeout(() => !p.destroyed && p.reconnect(), 1500); });
       p.on("connection", c => { c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return this.drop(c.peer); if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (!this.conns.has(c.peer) && !this.wait.has(c.peer)) this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f); } else if (this.conns.has(c.peer)) this.h.msg(c.peer, d); }); const bye = () => { if (this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
     });
   }
