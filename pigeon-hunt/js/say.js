@@ -1,0 +1,102 @@
+// Likovi govore: kratka šala u oblačiću iznad glave, uz brbljanje bez pravih riječi. To nikad nije uputa.
+// Na ekranu su najviše dva oblačića, a isti redak se ne ponovi dok se ostali ne izredaju. Isto radi u partiji i u isječku.
+import * as THREE from "three";
+import { clamp } from "./config.js";
+
+// _ vrijedi za sve, ostalo za pojedinog lovca
+const LINES = {
+  // upravo je preuzeo goluba
+  uzeo: { _: ["Mine!", "My turn!", "Thanks for the wings!", "Finders keepers!", "Excuse me. My pigeon."], strijelac: ["Thirty years for this!", "It fits!"], zamkar: ["Trap closed!", "Gotcha, feathers!"], tehnicar: ["Download complete!", "I'm in."], pekarica: ["Fresh out of the oven!", "Who ordered wings?"], sokolar: ["Still got it!", "Step aside, kids!"], kaskader: ["And the crowd goes wild!", "No stunt double!"] },
+  // ulovio ga golim rukama
+  ulov: { _: ["Gotcha!", "Come to me!", "Caught it. With my FACE.", "Look, no gun!"], zamkar: ["Who needs traps?"], tehnicar: ["Manual mode!"], pekarica: ["Come here, dinner!"], sokolar: ["Like in '62!"], kaskader: ["One take!"], strijelac: ["Bare hands, boys!"] },
+  // upravo su mu oteli tijelo
+  oteto: { _: ["HEY! That's MY body!", "Give it back!", "I was winning!", "Rude!", "I want a refund!"], strijelac: ["I just had it cleaned!"], zamkar: ["That was a loan!"], tehnicar: ["Connection lost."], pekarica: ["My dough!"], sokolar: ["Kids these days!", "My back!"], kaskader: ["Cut! CUT!"] },
+  // izmaknuo se metku ili skoku
+  izmak: { _: ["Nope!", "Missed me!", "Too slow!", "Not today!", "Bye-bye!"], strijelac: ["Amateurs!"], zamkar: ["Nice try!"], tehnicar: ["404: bird not found"], pekarica: ["Butterfingers!"], sokolar: ["My knees still work!"], kaskader: ["Did you film that?"] },
+  // ostao bez perja
+  perje: { _: ["Don't look!", "My feathers!", "It's cold up here!", "Stop staring!", "That was my good side!"], strijelac: ["Eyes up, please!"], zamkar: ["You saw nothing!"], tehnicar: ["Who took my skin?"], pekarica: ["I'm not a roast!"], sokolar: ["I'm too old for this!"], kaskader: ["Wardrobe! WARDROBE!"] },
+  // dostavio pismo i leti pobjednički krug
+  krug: { _: ["Special delivery!", "You've got mail!", "Bombs away!", "Umbrellas up!", "Lunch was great!"], strijelac: ["Look up, boys!"], zamkar: ["Catch this!"], tehnicar: ["Message sent."], pekarica: ["Extra icing!"], sokolar: ["Back in my day we aimed!"], kaskader: ["Watch this!"] },
+  // skočio i pljusnuo na trbuh
+  trbuh: { _: ["I meant to do that.", "I'm fine.", "Nailed it.", "Nobody saw that.", "Ow. My everything."], strijelac: ["The grass moved."], zamkar: ["I'm inspecting the grass."], tehnicar: ["Rebooting..."], pekarica: ["Flat as a pancake."], sokolar: ["I'll just lie here."], kaskader: ["Ten out of ten!"] },
+  // pogodio krivog goluba, pa ga jato nosi
+  krivi: { _: ["Sorry! SORRY!", "It looked guilty!", "Wrong bird!", "Put me down!", "I can explain!"], strijelac: ["He started it!"], tehnicar: ["Wrong address!"], pekarica: ["Take the bread! TAKE IT!"], sokolar: ["I knew his father!"], kaskader: ["Higher! HIGHER!"], zamkar: ["Not the hat!"] },
+  // izmet na glavi
+  izmet: { _: ["Is it raining?", "Not the hair!", "Why is it warm?", "Bullseye. Thanks.", "My mum washed this!"], pekarica: ["That's not icing."], sokolar: ["That's good luck!"], tehnicar: ["Is this waterproof?"] },
+  // golub bomba prešla je na njega
+  // prijatelj ga je gurnuo među golubove
+  guran: { _: ["TRAITOR!", "HEY!", "We were friends!", "Not cool!", "I'll remember this!"], sokolar: ["Respect your elders!"], kaskader: ["I do my own falls!"] },
+  // teta Ruža kad golub stigne, i kad stigne gol
+  ruza: { _: ["For me?", "Finally!", "You're late, sweetie!", "Such a good bird!", "Is it from my son?"] },
+  gola: { _: ["Where are your clothes?!", "Oh my!", "Cover yourself!", "In MY street?!", "You'll catch a cold!"] },
+  // traži goluba u jatu
+  trazi: { _: ["You look suspicious.", "Which one of you blinked?", "I smell feathers.", "Nobody move.", "Was it you?", "That one just winked."], strijelac: ["Stay calm, boys."], zamkar: ["Here, birdie, birdie..."], tehnicar: ["Scanning..."], pekarica: ["Who's hungry?"], sokolar: ["I know that walk."], kaskader: ["Show me your moves!"] },
+  bomba: { _: ["Take it! TAKE IT!", "Who wants a hug?", "Is something ticking?", "Not me, not me!", "Free pigeon! Anyone?"], pekarica: ["It's burning!"], tehnicar: ["Which wire?"], kaskader: ["I love my job!"] },
+};
+const VOICE = { ruza: 235, strijelac: 150, zamkar: 255, tehnicar: 185, pekarica: 285, sokolar: 118, kaskader: 168 }, FORM = { a: [820, 1250], e: [480, 1900], i: [320, 2300], o: [480, 850], u: [340, 720], y: [320, 2100] };
+export const voice = (t, my, up) => ({ f: (VOICE[my] || 190) * (up ? 1.55 : 1), v: (t.toLowerCase().match(/[aeiouy]+/g) || ["a"]).slice(0, 7).map(q => FORM[q[0]]), up: /[!?]$/.test(t) ? 1 : 0 });
+
+const used = {};
+// isti događaj daje isti redak svima u sobi; ponavlja se tek kad se svi izredaju
+export function line(kind, my, h) {
+  const q = LINES[kind]; if (!q) return ""; const own = q[my] || [], L = [...own, ...own, ...q._], U = used[kind] ??= []; let i = Math.abs(h | 0) % L.length;
+  for (let k = 0; k < L.length && U.includes(L[i]); k++) i = (i + 1) % L.length; const t = L[i]; if (U.length > 5) U.shift(); U.push(t); return t;
+}
+
+const pool = [], F = '800 92px "Barlow Condensed","Arial Narrow",Arial', CH = 208, N = 3; let SC = null;
+export function initSay(scene) {
+  SC = scene; for (let i = 0; i < N; i++) { const c = document.createElement("canvas"); c.width = 1024; c.height = CH; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false })); s.renderOrder = 21; s.visible = false; s.center.set(.5, 0); scene.add(s); pool.push({ c, tx, s, l: 0, T: 0, w: "", t: "", W: 1 }); }
+}
+function paint(o) {
+  const g = o.c.getContext("2d"); g.clearRect(0, 0, 1024, CH); g.font = F; const w = Math.min(980, Math.ceil(g.measureText(o.t).width) + 84), x = 512 - w / 2, y = 10, h = 140; o.W = (w + 24) / CH;
+  g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#0f2b23"; g.fillStyle = "#f6efdc"; g.beginPath(); g.roundRect(x, y, w, h, 52); g.moveTo(484, y + h - 8); g.lineTo(512, CH - 12); g.lineTo(548, y + h - 8); g.stroke(); g.fill(); g.fillStyle = "#0f2b23"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(o.t, 512, y + h / 2 + 5, 940);
+  o.tx.repeat.x = (w + 24) / 1024; o.tx.offset.x = (1 - o.tx.repeat.x) / 2; o.tx.needsUpdate = true;
+}
+const queue = []; let tm = 0;
+// w: "g" golub u letu, "l" golub u pobjedničkom krugu, "r" teta Ruža ili tijelo lovca; d: za koliko progovori; o: stalno mjesto; on: glas, kad oblačić iskoči
+export function say(w, t, d = 0, l = 1.5, o = null, on = null, own = 0) { if (t) queue.push({ w, t, at: tm + d, l, o, on, own }); }
+export const live = () => pool.filter(o => o.l > 0).map(o => [o.w, o.t, o.s.visible ? 1 : 0, o.T - o.l]);
+export function hushSay() { queue.length = 0; for (const o of pool) { o.l = 0; o.s.visible = false; } }
+const P = new THREE.Vector3(), Q = new THREE.Vector3(), R = { x: 0, y: 0, hw: 0, fr: 0, d: 1 };
+const wide = t => { const g = pool[0].c.getContext("2d"); g.font = F; return (Math.min(980, Math.ceil(g.measureText(t).width) + 84) + 24) / CH; };
+// mjesto oblačića na slici: cijel je u kadru, a ako bi morao daleko od glave, radije ga nema
+function place(W, cam, clip, hi, fr) {
+  R.fr = fr; R.hw = fr * W / cam.aspect; Q.copy(P).project(cam); R.y = Math.min(Q.y + (clip ? .1 : .07), hi - 2 * fr); const m = Math.max(0, .98 - R.hw); R.x = clamp(Q.x, -m, m);
+  return Q.z < 1 && Math.abs(Q.x) < 1.04 && Math.abs(R.x - Q.x) < R.hw + .06 && Q.y - R.y < .02 && Q.y > -.9;
+}
+// at(w, P, o, first): mjesto iznad glave onoga tko govori, ili false kad ga se ne vidi; H: visina slike u pikselima stranice; hi: gornji rub za oblačić; free: je li tu slobodno (natpisi, golub)
+export function updateSay(dt, cam, H, at, { clip = 0, hi = .84, free = null } = {}) {
+  tm += dt; const tg = Math.tan(cam.fov * Math.PI / 360), fr = clamp(clip ? .064 : .07, 38 / H, .12);
+  for (let i = queue.length; i--;) if (tm >= queue[i].at) {
+    const q = queue[i], late = tm > q.at + (free ? 1.9 : .4); if (!late && (!at(q.w, P, q.o, 1) || !place(q.W ??= wide(q.t), cam, clip, hi, fr) || free && !free(q.w, R))) { if (q.own) { queue.splice(i, 1); q.on?.(null); } continue; } /* pričeka da se natpis makne ili da se glava vidi */
+    queue.splice(i, 1); if (late) continue; const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
+  }
+  for (const o of pool) {
+    if (o.l <= 0) continue; o.l -= dt; const ok = o.l > 0 && at(o.w, P, o.o) && place(o.W, cam, clip, hi, fr); o.s.visible = !!ok; if (!ok) continue;
+    const u = o.T - o.l, k = u < .1 ? .3 + u * 8.5 : u < .18 ? 1.15 - (u - .1) * 1.9 : 1; o.a = Math.min(1, Math.max(0, (o.a ?? 1) + (!free || free(o.w, R) ? 1 : -1) * dt * 9)); if (u < .02) o.a = 1;
+    o.s.position.set(R.x, R.y, Q.z).unproject(cam); const h = 2 * tg * o.s.position.distanceTo(cam.position) * fr * k; o.s.scale.set(h * o.W, h, 1); o.s.material.rotation = Math.sin(u * 9) * .03 * Math.max(0, 1 - u * 1.4); o.s.material.opacity = clamp(o.l * 7, 0, 1) * o.a;
+  }
+}
+export const talking = w => pool.some(o => o.l > 0 && o.w === w && o.s.visible);
+
+// ---------------- tko, kada i što ----------------
+const last = {}; let any = -9, lt = 0;
+// usputna misao lovca koji traži
+export function muse(id, S) { const t = S.t, y = S.players[id]?.my || ""; if (t - any < 2 && t >= lt) return null; const q = line("trazi", y, Math.random() * 1e6); if (!q) return null; last[id] = any = lt = t; return [[id, q, 0, y, 0, null]]; }
+// domaćin za događaj bira šalu: [tko, tekst, za koliko, čiji glas, je li golub, mjesto]; putuje s događajem, pa je svi vide jednaku, i u isječku
+export function react(e, S, pid) {
+  const t = S.t, L = S.players; if (t < lt) { any = -9; for (const k in last) delete last[k]; } lt = t;
+  const out = [], h = Math.round((e.x || 0) * 37 + (e.z || 0) * 53 + (e.y || 0) * 11), my = id => L[id]?.my || "", go = (w, kind, d, type, gap, all, at) => { if (t - (last[w] ?? -9) < gap || t - any < all) return; const q = line(kind, type, h); if (!q) return; last[w] = any = t + d; out.push([w, q, d, type, w === "g" || w === "l" ? 1 : 0, at]); };
+  switch (e.k) {
+    case "zamjena": if (e.how === "bomba") go("g", "bomba", .4, e.my, 2, 1); else { go("g", e.j ? "ulov" : "uzeo", .6, e.my, 0, 0); if (h & 1) go(e.b, "oteto", 1.4, my(e.b), 3, -9); } break;
+    case "izmak": go("g", "izmak", .12, my(pid), 5, 2.4); break;
+    case "perje": if (e.nk) go("g", "perje", .4, my(pid), 1.5, .4); break;
+    case "kolo": if (e.L) go("l", "krug", 1.1, Object.values(L).find(q => q.pl === e.L.pl)?.my || "", 0, -9); break;
+    case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
+    case "nosi": go(e.id, "krivi", .5, my(e.id), 5, .8); break;
+    case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
+    case "gurni": if (e.to && !e.w) go(e.to, "guran", .12, my(e.to), 4, 1.5); break;
+    case "dostava": go("r", S.nk ? "gola" : "ruza", .3, "ruza", 0, -9, [e.x, e.y + 2.1, e.z]); break;
+  }
+  return out.length ? out : null;
+}
