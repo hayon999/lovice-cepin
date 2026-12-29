@@ -152,14 +152,16 @@ export const EVENTS = {
   dvije: { name: "Two Roses", desc: "Look for the moustache.", al: 1 },
   div: { name: "Giant pigeon", desc: "So are its droppings." },
 };
+// v6: lovci se razlikuju samo po oružju; jedna rečenica za izbor u izborniku i sobi
+export const HUN6 = { strijelac: "Rifle. Slow, but hits from far away.", zamkar: "Shotgun. Best up close.", tehnicar: "Pistol. Quick and easy to aim.", pekarica: "Baguette launcher. Big, slow loaves.", sokolar: "Blunderbuss. One huge blast.", kaskader: "Revolver. Quick, with a kick." };
 // tajni savjeti na učitavanju i dok se čeka meč; svaki mora odgovarati pravilima u sim.js
 export const TIPS = {
   golub: ["Hunters staring at you? Don't move. They're paying you.", "Sit on a hunter's head. Coins drop three times faster.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Someone dropped bread? Run with the flock, not away from it.", "Flour in the air? Stand still until it settles.", "Take a nap in the crowd. Sleeping pigeons don't coo.", "Drop your “mail” on a radar. It starts to lie."],
   lovac: ["A pigeon that coos may not be a pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch a teammate and pass it on.", "Yellow vents throw you onto the roof.", "Don't camp at Aunt Rose's door. She has a handbag.", "Shoot a duck, buy a coffee.", "Two radars cross where the pigeon sits.", "Throw bread and look for the one that isn't hungry.", "Bullets that almost hit the pigeon pay coins too."],
 };
 export const TIPS_S = {
-  golub: ["Hunter running at you? Tap Space and flutter with the others.", "Sit on a hunter's head. Nobody looks up there.", "Coins on the way give you energy. Sprint more.", "Buy hats for everyone. Then vanish in the crowd.", "Drop your “mail” on a hunter's face. They can't see.", "Hunters staring at you? Don't move. They're paying you.", "Someone dropped bread? Run with the flock, not away from it.", "Take a nap in the crowd. Sleeping pigeons don't coo."],
-  lovac: ["Run at the pigeons. The one that stays put is a player.", "Don't chase the pigeon. Cut it off at Aunt Rose.", "The first hit only plucks it. The second one makes you the pigeon.", "Shoot the wrong pigeon and the whole flock comes for you.", "Flock on you? Touch another hunter and pass it on.", "Steal the letter too close to Aunt Rose and she runs away.", "A pigeon that coos may not be a pigeon.", "Looking for the pigeon? Check your friends' heads."],
+  golub: ["Every golden crumb is a heart. Three crumbs, three hearts.", "A few pigeons run to a crumb? Run with them.", "Someone shouts BOO? Hop at once, like the others.", "A fat pigeon flies slower, but takes more hits.", "Keep FASTER for the moment someone aims at you.", "Poop on a hunter's face. They can't see a thing.", "Coins on the way make you faster."],
+  lovac: ["A golden crumb is gone? The pigeon stands right there.", "Shout BOO! from the middle of the flock.", "Some pigeons are simply chubby. Look for the one that keeps growing.", "Don't run after the pigeon. Cut it off at Aunt Rose.", "Whoever hits it last is the next pigeon.", "Shoot two wrong pigeons and the flock takes you for a ride.", "Don't wait at Aunt Rose's door. She has a handbag."],
 };
 export const EVENT_IDS = Object.keys(EVENTS); // al: vezan za uzbunu, pa ne dolazi u zadnjoj rundi
 export const EV_ICON = { magla: "🌫️", oluja: "⛈️", jato: "🐦", noc: "🔦", mjesec: "🌙", kruh: "🍞", macka: "🐈‍⬛", dvije: "👵👵", div: "🦖" };
