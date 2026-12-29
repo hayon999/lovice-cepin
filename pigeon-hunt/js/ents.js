@@ -150,7 +150,7 @@ function susDraw(dt, S, cam) {
   const L = Q ? Q.u - S.t : 0; susM.opacity = Q && L < 1.1 ? .45 + .55 * Math.abs(Math.sin(L * 9)) : 1;
   for (const [i, q] of SUS) {
     const on = Q && (i < 0 || Q.L.includes(i)); q.v = on ? Math.min(1, q.v + dt * 5) : Math.min(q.v, 1) - dt * 6; let p = null; if (i < 0) p = susB && { x: susB.x, y: susB.y - .42, z: susB.z }; else if (commonAt(i, S.t, S.away, susO) === 0) p = susO; if (!p || !on && q.v <= 0) { q.s.visible = false; if (!on) { SUS.delete(i); q.s.removeFromParent(); susFree.push(q.s); } continue; }
-    const d = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 9, v = Math.max(0, q.v), k = Math.min(1.5, Math.max(.42 * Math.min(1, .2 + d * .27), d * .062)) * (on ? v * (1 + Math.sin(v * Math.PI) * .55) : v); q.s.visible = v > 0; q.s.position.set(p.x, p.y + .78 + k * .5 + Math.sin(S.t * 5 + i) * .03 - (on ? 0 : (1 - v) * .5), p.z); q.s.scale.set(k, k, 1);
+    const d = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 9, v = Math.max(0, q.v), k = Math.min(1.5, Math.max(.42 * Math.min(1, .2 + d * .27), d * .062)) * (on ? v * (1 + Math.sin(v * Math.PI) * .55) : v) * (Q && Q.L.length < 3 ? 1.65 + .12 * Math.sin(S.t * 9) : 1); q.s.visible = v > 0; q.s.position.set(p.x, p.y + .78 + k * .5 + Math.sin(S.t * 5 + i) * .03 - (on ? 0 : (1 - v) * .5), p.z); q.s.scale.set(k, k, 1);
   }
 }
 function runOff(F, t) { const x = F.x - F.fx, z = F.z - F.fz, l = Math.hypot(x, z) || 1, d = Math.min((1.7 - (F.rt - t)) * 7, ray(F.fx, F.y + 1, F.fz, x / l, 0, z / l, 14) - .6); return { x: F.fx + x / l * Math.max(0, d), y: F.y, z: F.fz + z / l * Math.max(0, d), yaw: Math.atan2(x, z) }; }

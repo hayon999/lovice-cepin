@@ -84,7 +84,7 @@ export function updateSay(dt, cam, H, at, { clip = 0, hi = .84, free = null } = 
   }
   for (const o of pool) {
     if (o.l <= 0) continue; o.l -= dt; const ok = o.l > 0 && at(o.w, P, o.o) && place(o.W, cam, clip, hi, fr); o.s.visible = !!ok; if (!ok) continue;
-    const u = o.T - o.l, k = u < .1 ? .3 + u * 8.5 : u < .18 ? 1.15 - (u - .1) * 1.9 : 1; o.a = Math.min(1, Math.max(0, (o.a ?? 1) + (!free || free(o.w, R) ? 1 : -1) * dt * 9)); if (u < .02) o.a = 1;
+    const u = o.T - o.l, k = u < .1 ? .3 + u * 8.5 : u < .18 ? 1.15 - (u - .1) * 1.9 : 1; o.a = Math.min(1, Math.max(0, (o.a ?? 1) + (!free || free(o.w, R) ? 9 : -40) * dt)); if (u < .02) o.a = 1;
     o.s.position.set(R.x, R.y, Q.z).unproject(cam); const h = 2 * tg * o.s.position.distanceTo(cam.position) * fr * k; o.s.scale.set(h * o.W, h, 1); o.s.material.rotation = Math.sin(u * 9) * .03 * Math.max(0, 1 - u * 1.4); o.s.material.opacity = clamp(o.l * 7, 0, 1) * o.a;
   }
 }
