@@ -60,7 +60,7 @@ export class Lesson extends Rounds {
     } else if (S.ph === "hide") {
       // nakon prve mrvice lovac vikne, a vrijeme gotovo stane dok igrač ne poskoči
       if (L.n === "eat" && S.eat > 0 && this.oops < 2 && !this.hopped) { this.booT ??= t + 1.5; const id = this.hunters().filter(h => !(this.P[h].fall > 0)).sort((x, y) => hyp(this.P[x], b) - hyp(this.P[y], b))[0]; if (t > this.booT && id && hyp(this.P[id], b) < BOO.r - 1.5) { for (const k in S.players) S.players[k].cd.boo = 0; super.boo(id); if (this.bw) { this.frz = t + BOO.w + .22; this.go("hop"); } } }
-      if (L.n === "hop") { if (!this.bw) { S.slow = null; if (t - this.t0 > 0 && !S.red) { this.hopped = 1; this.go("eat"); this.emit({ k: "les", t: "hop" }); } } else if (this.frz && t > this.frz) { S.slow = { k: .05, u: this.bw.u }; this.frz = 0; } }
+      if (L.n === "hop") { if (!this.bw) { S.slow = null; if (t - this.t0 > 0 && !S.red) { this.hopped = 1; this.go("eat"); this.emit({ k: "les", t: "hop" }); } } else if (this.frz && t > this.frz) { S.slow = { k: .08, u: this.bw.u }; this.frz = 0; } }
     }
   }
   // Percy sjedi i kljuca; u drugom dijelu golub je igrač
