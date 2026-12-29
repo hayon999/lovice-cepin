@@ -20,6 +20,10 @@ function gun(q, p) {
 }
 // kratak metalni klik; hi = 1 zvonkiji
 function clk(p, at, f, v, hi) { const r = .97 + Math.random() * .06; nz(p, { t: .03, f: f * r, f2: f * .7, v: v * .9, q: 2.6, type: "bandpass", at, ref: 18 }); nz(p, { t: .008, f: 5000, v: v * .35, type: "highpass", at, ref: 12 }); tn(p, { f: f * .62 * r, f2: f * .5, t: hi ? .09 : .04, v: v * .16, type: "triangle", at, ref: 16 }); }
+// igračev glas u isječku: at je mjesto u snimci (s), rate brzina, len koliko snimke; vraća funkciju koja ga stiša
+export function playVoice(v, at, rate, len) {
+  if (!A) return null; if (!v.b) { v.b = A.createBuffer(1, v.d.length, v.sr); v.b.copyToChannel(v.d, 0); } const s = A.createBufferSource(), g = A.createGain(), n = A.currentTime; s.buffer = v.b; s.playbackRate.value = rate; g.gain.value = 1.25; s.connect(g); g.connect(fxG); s.start(n + Math.max(0, -at / rate), Math.max(0, at), Math.max(.05, len)); return () => { try { g.gain.setTargetAtTime(0, A.currentTime, .012); s.stop(A.currentTime + .06); } catch { } };
+}
 // zvuk igre za snimku isječka
 export function tap() { if (!A) return null; if (!tapD) { tapD = A.createMediaStreamDestination(); comp.connect(tapD); } return tapD.stream.getAudioTracks()[0] || null; }
 export const setVolume = (v, m = vol.mus) => { vol.fx = v; vol.mus = m; if (A) { fxG.gain.value = heartG.gain.value = v; musG.gain.value = m; } };
@@ -51,6 +55,8 @@ const SND = {
   dusa(p) { nz(p, { t: .7, f: 350, f2: 3400, v: .7, type: "bandpass", ref: 40 }); tn(p, { f: 260, f2: 1560, t: .6, v: .2, type: "triangle", ref: 40 }); tn(p, { f: 1180, f2: 240, t: .6, v: .16, ref: 40 }); for (const [i, f] of [784, 1175, 1568].entries()) tn(p, { f, t: .24, v: .12, at: .62 + i * .06, type: "triangle", ref: 40 }); },
   // runde: hrskanje mrvice, podrig, rastegnut trenutak, trzaj krila
   njam(p) { for (const [a, f] of [[0, 2600], [.1, 2100], [.21, 2900]]) { nz(p, { t: .06, f, f2: f * .55, v: 1.1, q: 1.6, type: "bandpass", at: a, ref: 40 }); nz(p, { t: .05, f: 700, f2: 260, v: .7, at: a + .01, ref: 34 }); } for (const [a, f] of [[.3, 784], [.38, 1175]]) tn(p, { f, t: .16, v: .2, at: a, type: "triangle", ref: 60 }); },
+  coo(p) { vox(p, 300, 430, .15, [520, 900], 2.4, 44); setTimeout(() => vox(p, 440, 250, .5, [560, 980], 3.4, 44), 150); },
+  kruli(p) { for (const [a, f, g, t, v] of [[0, 62, 118, .34, 2.6], [.3, 104, 58, .3, 2.8], [.56, 70, 132, .26, 2.2], [.8, 96, 46, .55, 2.6]]) setTimeout(() => { vox(p, f, g, t, [240, 520], v, 46); nz(p, { t: t * .9, f: 330, f2: 170, v: .9, q: 3, type: "bandpass", ref: 40 }); }, a * 1000); },
   stuc(p) { vox(p, 250, 640, .085, [760, 1650], 3, 26); nz(p, { t: .06, f: 1500, f2: 700, v: .3, ref: 26 }); },
   podrig(p) { vox(p, 128, 74, .62, [520, 1050], 1.9, 50); vox(p, 66, 44, .62, [420, 900], 1.1, 50); nz(p, { t: .5, f: 620, f2: 180, v: .5, ref: 40 }); },
   usporeno() { nz(null, { t: 1.1, f: 2400, f2: 90, v: .5, type: "bandpass", q: .8 }); tn(null, { f: 180, f2: 42, t: 1.1, v: .42 }); tn(null, { f: 660, f2: 165, t: .7, v: .08, type: "triangle" }); },
