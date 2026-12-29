@@ -5,8 +5,8 @@
 //   res   tko je dostavio, koliko tko ima i tko je sljedeći golub
 // Svaka mrvica je jedno srce (S.hp): svaki pogodak uzme jedno, a tko uzme zadnje, uđe u goluba. Pokradeni igrač ispadne iz goluba kao svoj lovac.
 import * as W from "./world.js";
-import { TYPES, RND, RACE, SWAP, BOO, TIME, WIND, SHOT_GAP, RUN, clamp, lerp, damp, wrap } from "./config.js";
-import { Game, COMMON_N, BR, EYE, commonAt, setQ, arenas, next4, route, rlen, raceAim, raceCoins, stepHunter, stepBird, flush, birdFloor, floorAt, flat, hitBox, inBoo, setTimeout2 as later, r1 } from "./sim.js";
+import { TYPES, RND, RIV, RACE, SWAP, BOO, TIME, WIND, SHOT_GAP, SHOT_R, RUN, clamp, lerp, damp, wrap } from "./config.js";
+import { Game, COMMON_N, BR, EYE, commonAt, setQ, arenas, next4, route, rlen, raceAim, raceCoins, stepHunter, findPath, wetAt, stepBird, flush, birdFloor, floorAt, flat, hitBox, inBoo, setTimeout2 as later, r1 } from "./sim.js";
 
 const O = {}, bot0 = () => ({ n: 0, path: [], next: 0, see: 0, mag: 99, cool: 0, ax: 0, ay: 0, cds: {}, rt: Math.random() * .3 });
 const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -26,7 +26,7 @@ export const TWIST_IDS = ["noc", "glave", "debeli", "stuc", "dupli", "mjesec", "
 export class Rounds extends Game {
   first() {
     const S = this.S, A = W.QUARTERS.flatMap((_, q) => arenas(q).map((c, a) => [q, a])).filter(([q, a]) => next4(q, a).length > 1);
-    Object.assign(S, { v6: 1, carry: 1, ev: [], skillAt: 1e9, cooAt: 1e9, round: 0, ph: "", pe: 0, hp: 1, eat: 0, cr: [], red: null, slow: null, res: null, lh: "", nk: 0, crown: this.opt.crown || null, party: this.opt.party || 0 }); this.ez = 1; [S.q, S.ar] = this.opt.at || A[this.R() * A.length | 0]; this.used = [S.q + "." + S.ar];
+    Object.assign(S, { v6: 1, carry: 1, ev: [], skillAt: 1e9, cooAt: 1e9, round: 0, ph: "", pe: 0, hp: 1, eat: 0, cr: [], red: null, slow: null, res: null, lh: "", nk: 0, crown: this.opt.crown || null, party: this.opt.party || 0, lg: this.opt.lg || 0 }); const k = this.k = clamp(this.opt.lv ?? .3, 0, 1.2); /* vještina računala: razmak i točnost hitaca, oko za krivog goluba, izmicanje */ [S.q, S.ar] = this.opt.at || A[this.R() * A.length | 0]; this.used = [S.q + "." + S.ar];
     for (const id in S.players) S.players[id].lr = 0; const e = this.emit; this.emit = () => { }; this.begin(); this.emit = e; // prvu karticu main nacrta iz stanja
   }
   hunters() { return Object.keys(this.P).filter(i => i !== this.pid); }
@@ -135,7 +135,7 @@ export class Rounds extends Game {
   // ---------------- korak ----------------
   update(dt) {
     const S = this.S; if (S.end) { S.t += dt; return; } setQ(S); S.t += dt; S.wait = Math.max(0, S.wait - dt); if (!S.wait) S.roundT += dt; const t = S.t, b = this.bird(), me = S.players[this.pid], on = !S.wait && (S.ph === "hide" || S.ph === "race"); b.hv = S.fin?.c ? 1 : 0;
-    for (const id in this.br) if (id === this.pid) this.birdBot(b, dt); else if (S.ph === "race" && !S.wait) { this.br[id].tool = 99; this.botHunter(id, dt); } else this.seekBot(id, dt);
+    for (const id in this.br) if (id === this.pid) this.birdBot(b, dt); else if (S.ph === "race" && !S.wait) { this.chaseBot(id, dt); } else this.seekBot(id, dt);
     if (S.slow && t > S.slow.u) S.slow = null; if (S.red && t > S.red.u) S.red = null;
     if (on) { me.gt += dt; if (S.mode === "vrijeme") { if (this.score(me, dt)) return; } else me.vr = me.gt; }
     if (S.ph === "card") { if (!S.wait) this.open6(); } else if (S.ph === "hide") this.hide(b, dt); else if (S.ph === "race") { this.race6(b); if (S.ph === "race" && !S.end) { this.trips(); this.handbag(dt); } } else if (S.ph === "res" && t >= S.pe) return this.turn();
@@ -151,7 +151,7 @@ export class Rounds extends Game {
   // zna samo ono što vidi i čovjek: gdje je nestala mrvica, tko nije poskočio i tko je deblji od ostalih
   seekBot(id, dt) {
     const S = this.S, p = this.P[id], B = this.br[id], t = S.t, R = Math.random, b = this.bird(), c = arenas(S.q)[S.ar], still = { f: 0, r: 0, yaw: p.yaw }; p.q = 0; p.aim = 0; if (S.ph !== "hide" || S.wait || p.fall > 0 || p.launch || p.mob > 0) { if (p.mob > 0 || p.fall > 0 || p.launch) B.tg = B.wu = B.lk = null, B.nx = t + .7; stepHunter(p, still, dt, S.ev); return; }
-    const at = q => q.me ? { x: b.x, y: b.y - BR, z: b.z } : commonAt(q.i, t, S.away, O) === 0 ? { x: O.x, y: O.y, z: O.z } : null, near = (x, z, r, f) => { const L = []; for (let i = 0; i < COMMON_N; i++) if (commonAt(i, t, S.away, O) === 0 && Math.hypot(O.x - x, O.z - z) < r) L.push({ i, w: 1 + chub(i) * f }); if (Math.hypot(b.x - x, b.z - z) < r) L.push({ me: 1, w: 1 + S.eat * f }); return L; }, draw = L => { let s = 0; for (const q of L) s += q.w; s *= R(); return L.find(q => (s -= q.w) <= 0) || L.at(-1); }, K = this.opt.bot ?? 1;
+    const at = q => q.me ? { x: b.x, y: b.y - BR, z: b.z } : commonAt(q.i, t, S.away, O) === 0 ? { x: O.x, y: O.y, z: O.z } : null, near = (x, z, r, f) => { const L = []; for (let i = 0; i < COMMON_N; i++) if (commonAt(i, t, S.away, O) === 0 && Math.hypot(O.x - x, O.z - z) < r) L.push({ i, w: 1 + chub(i) * f }); if (Math.hypot(b.x - x, b.z - z) < r) L.push({ me: 1, w: 1 + S.eat * f }); return L; }, draw = L => { let s = 0; for (const q of L) s += q.w; s *= R(); return L.find(q => (s -= q.w) <= 0) || L.at(-1); }, K = lerp(RIV.eye[0], RIV.eye[1], this.k);
     if (this.nom && B.nom !== this.nom && t > this.nom.t + .5 + B.rt) { B.nom = this.nom; if (hyp(p, this.nom) < 18 && R() < .8 * K) { const L = near(this.nom.x, this.nom.z, 2.7, .55); if (L.length) B.tg = { ...draw(L), t0: t + .3 + R() * .7, u: t + 4, ok: .8 }; } }
     if (S.tw === "stuc" && this.hicT !== B.hic) { if (B.hic && hyp(p, b) < 14 && R() < .3 * K) B.tg = { me: 1, t0: t + .5 + R() * .6, u: t + 3.4, ok: .8 }; B.hic = this.hicT; }
     if (S.red && B.red !== S.red.t && t > S.red.t + .15 + B.rt) { B.red = S.red.t; if (hyp(p, b) < BOO.r + 7 && R() < .7 * K) B.tg = { me: 1, t0: t, u: t + 3, ok: 1 }; }
@@ -170,18 +170,44 @@ export class Rounds extends Game {
     if (B.wu && !B.wu.l && t > B.wu.t - .3 && q) B.wu.l = { ...q }; if (B.wu && t >= B.wu.t) { const l = B.wu.l || q, T = B.tg; B.wu = null; B.tg = null; B.nx = t + 1 + R() * 1.4; B.cl = t + SHOT_GAP[0] * .7; if (!l || !q) return; const X = l.x - eye.x, Y = l.y + .35 - eye.y, Z = l.z - eye.z, D = Math.hypot(X, Y, Z), hit = hyp(l, q) < .75 && R() < T.ok; const j = hit ? 0 : .05 * (R() < .5 ? 1 : -1), d = [X / D + j, Y / D, Z / D - j]; this.emit({ k: "pucanj", id, w: S.players[id].role, o: [r1(eye.x + d[0] * .7), r1(eye.y - .1), r1(eye.z + d[2] * .7)], d }); if (hit) later(this, D / TYPES[S.players[id].role].weapon.speed, () => { if (S.end || S.ph !== "hide") return; T.me ? this.hurt(id, "metak") : this.wrongBird(id, T.i); }); }
   }
 
+  // ---------------- bot lovac u potjeri ----------------
+  // trči pred goluba, digne pušku (golub to vidi), nanišani i opali; vještina mu skraćuje pripremu i smanjuje rasap
+  chaseBot(id, dt) {
+    const S = this.S, p = this.P[id], B = this.br[id], role = S.players[id].role, w = TYPES[role].weapon, b = this.bird(), t = S.t, R = Math.random, k = this.k, F = S.fin, q = v => lerp(v[0], v[1], k), e = { x: p.x, y: p.y + EYE, z: p.z }, to = (x, z) => Math.atan2(-(x - p.x), -(z - p.z)); p.q = 0; p.aim = 0;
+    if (p.fall > 0 || p.mob > 0 || p.launch) { B.wu = null; B.see = 0; stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev); return; }
+    const D = Math.hypot(b.x - e.x, b.y - e.y, b.z - e.z); if ((B.dl = (B.dl ?? R() * .1) - dt) < 0) { B.dl = .12; B.vis = D < 70 && W.sees(e, b); } B.see = B.vis ? (B.see || 0) + dt : Math.max(0, (B.see || 0) - dt * 2);
+    if (t > (B.rp || 0)) { B.rp = t + .45 + R() * .35; const dF = hyp(F, b) || 1, m = Math.min(1, clamp(D / 9, 0, 2.2) * q(RIV.lead) * 8 / dF), x = b.x + (F.x - b.x) * m, z = b.z + (F.z - b.z) * m, A = findPath(p.x, p.z, x, z); B.path = A.length ? A : [[x, z]]; }
+    while (B.path.length && Math.hypot(B.path[0][0] - p.x, B.path[0][1] - p.z) < 1.5) B.path.shift(); const mv = B.path.length ? to(...B.path[0]) : p.yaw; let f = B.path.length ? 1 : 0;
+    // nišan: kamo će golub stići dok metak leti; malo prije hica se zaključa, pa ga nagli zaokret izbjegne
+    const tt = D / w.speed, L = q(RIV.lock), g = B.wu?.l || { x: b.x + (b.vx || 0) * (tt + (B.wu ? L : 0)), y: b.y + (b.vy || 0) * tt, z: b.z + (b.vz || 0) * (tt + (B.wu ? L : 0)) }, look = B.vis || B.wu, yaw = look ? to(g.x, g.z) : mv, pitch = look ? Math.atan2(g.y - e.y, Math.hypot(g.x - e.x, g.z - e.z)) : 0;
+    p.yaw = wrap(p.yaw + wrap(yaw - p.yaw) * damp(9, dt)); p.pitch = lerp(p.pitch || 0, pitch, damp(9, dt)); if (B.wu) { p.aim = 1; f *= q(RIV.move); }
+    if (f && p.y < 1.2 && [1.3, 2.4].some(d => wetAt(p.x - Math.sin(mv) * d, p.z - Math.cos(mv) * d))) { f = 0; B.path = []; B.rp = Math.min(B.rp, t + .3); }
+    const df = wrap(mv - p.yaw), x0 = p.x, z0 = p.z; B.jp = Math.max(0, (B.jp || 0) - dt); stepHunter(p, { yaw: p.yaw, f: f * Math.cos(df), r: -f * Math.sin(df) + (B.jp ? B.sd : 0), sprint: !B.wu, aim: p.aim, jump: B.jp > 0 }, dt, S.ev);
+    if (!p.fall && !p.launch && p.y < .6 && (wetAt(p.x + .6, p.z) || wetAt(p.x - .6, p.z)) && !(wetAt(x0 + .6, z0) || wetAt(x0 - .6, z0))) { p.x = x0; p.z = z0; p.vx = p.vz = 0; } if (p.high) { p.high = 0; this.act(id, { a: "pao" }); } if (p.fall || p.mob > 0) return;
+    if (f && Math.hypot(p.x - x0, p.z - z0) < 1.2 * dt) { if ((B.st = (B.st || 0) + dt) > .45) { B.st = 0; B.jp = .4; B.sd = R() < .5 ? .8 : -.8; B.rp = 0; } } else B.st = 0;
+    if (!B.wu && B.see > q(RIV.see) && D < Math.min(36, w.range * .8) && t > (B.cl || 0) && t > (this.wn || 0) && Math.abs(wrap(yaw - p.yaw)) < .3) { const d = Math.max(lerp(WIND[0], WIND[1], R()) * q(RIV.wind), S.safe - t); B.wu = { t: t + d, l: null }; this.wn = t + q(RIV.turn); this.emit({ k: "cilja", id, d: r1(d), x: r1(p.x), y: r1(p.y + EYE), z: r1(p.z), f: 0 }); }
+    if (B.wu && !B.wu.l && t > B.wu.t - L) { const h = L + tt; B.wu.l = { x: b.x + (b.vx || 0) * h, y: b.y + (b.vy || 0) * h, z: b.z + (b.vz || 0) * h }; B.wu.see = W.sees(e, b); }
+    if (B.wu && t >= B.wu.t) {
+      const l = B.wu.l, see = B.wu.see; B.wu = null; B.cl = t + q(RIV.gap) * (.8 + R() * .4); if (!l || !see) return; const g3 = () => (R() + R() + R() - 1.5) * 1.15, r = Math.hypot(l.x - e.x, l.y - e.y, l.z - e.z), n = (.3 + r * .011) * q(RIV.miss), X = l.x + g3() * n - e.x, Y = l.y + g3() * n - e.y, Z = l.z + g3() * n - e.z, h = Math.hypot(X, Y, Z) || 1, d = [X / h, Y / h, Z / h];
+      this.emit({ k: "pucanj", id, w: role, o: [r1(e.x + d[0] * .7), r1(e.y - .1), r1(e.z + d[2] * .7)], d }); const rad = SHOT_R * (S.ev.includes("div") ? 1.8 : 1) + (w.pellets > 1 ? .25 : 0) + (w.fat ? .3 : 0);
+      later(this, h / w.speed, () => { if (S.end || S.ph !== "race") return; const c = this.bird(), s = clamp((c.x - e.x) * d[0] + (c.y - e.y) * d[1] + (c.z - e.z) * d[2], 0, w.range); if (Math.hypot(e.x + d[0] * s - c.x, e.y + d[1] * s - c.y, e.z + d[2] * s - c.z) < rad && id !== this.pid) this.hurt(id, "metak"); else c.scare = S.t; });
+    }
+  }
+
   // ---------------- bot golub ----------------
   birdBot(p, dt) {
     const S = this.S, B = this.br[this.pid], t = S.t, R = Math.random, I = B.in ??= { yaw: p.yaw, pitch: 0 }; Object.assign(I, { up: false, boost: false, fwd: false, brake: false }); if (S.ph === "race" && !S.wait) return this.raceBot6(p, dt, B, I); if (S.ph === "res") return;
-    if (this.bw && B.bw !== this.bw) { B.bw = this.bw; if (R() < .76) { const q = this.bw; later(this, .25 + R() * .4, () => { if (this.bw === q) this.act(this.pid, { a: "poskok" }); }); } }
+    if (this.bw && B.bw !== this.bw) { B.bw = this.bw; if (R() < lerp(RIV.hop[0], RIV.hop[1], this.k)) { const q = this.bw; later(this, .25 + R() * .4, () => { if (this.bw === q) this.act(this.pid, { a: "poskok" }); }); } }
     if (S.ph === "hide" && !S.wait) { const L = S.cr.map((q, i) => ({ q, i, d: hyp(q, p) })).filter(e => !e.q.e), f = S.fan.find(f => t > f.t && t < f.t + 1.2 && f !== B.f && L.some(e => e.i === f.c && e.d < 12));
       if (f) { B.f = f; if (R() < .85) { B.c = f.c; B.go = t + .2 + R() * .5; } } if (B.c === undefined || S.cr[B.c].e) { B.c = L.sort((a, b) => a.d + R() * 5 - b.d - R() * 5)[0]?.i; B.go = t + 1 + R() * 2.2; }
       const q = S.cr[B.c]; if (q && t > B.go) { const d = hyp(q, p), g = S.fan.find(f => f.c === B.c && t < f.u), hot = this.hunters().some(id => hyp(this.P[id], q) < 2.6), slow = !g && hot && S.pe - t > 8; I.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)); p.ws = g ? RUN : RND.walk; I.fwd = d > .25 && !(slow && d < 4); } }
     p.pw = (p.pw || 0) + dt; I.brake = !I.fwd && p.pw % 2.3 < 1.5; stepBird(p, I, dt, S.ev);
   }
   raceBot6(p, dt, B, I) {
-    const S = this.S, t = S.t, F = S.fin, R = Math.random; if (p.perched) flush(p); const g = raceAim(F, p); let foe = 99, fh = null; for (const h of this.hunters()) { const q = this.P[h], e = hyp(q, p); if (e < foe) { foe = e; fh = q; } }
-    I.yaw = Math.atan2(-(g[0] - p.x), -(g[1] - p.z)) + Math.sin(t * 2.3) * .16 + (t < (B.dg || 0) ? B.ds * .7 : 0); I.pitch = clamp((2.3 + Math.sin(t * 1.9) * .9 - p.y) * .35, -.5, .5); I.fwd = true; if ((foe < 8 || t < (B.dg || 0)) && t > (B.da ??= t + 1.2)) { B.da = t + RND.dash[1] + R() * 1.5; p.turbo = RND.dash[0]; this.emit({ k: "nalet", id: this.pid, x: r1(p.x), y: r1(p.y), z: r1(p.z) }); }
+    const S = this.S, t = S.t, F = S.fin, R = Math.random; if (p.perched) flush(p); const g = raceAim(F, p); let foe = 99, fh = null, am = 0; for (const h of this.hunters()) { const q = this.P[h], e = hyp(q, p); if (e < foe) { foe = e; fh = q; } if (!S.players[h].bot && e < 46 && Math.abs(wrap(Math.atan2(-(p.x - q.x), -(p.z - q.z)) - q.yaw)) < .1 + 1.2 / Math.max(4, e)) am = 1; }
+    // igrač ga nišani: nakon kratkog straha naglo skrene, pa neko vrijeme leti ravno i opet ga se može pogoditi
+    B.am = am ? (B.am || 0) + dt : Math.max(0, (B.am || 0) - dt * 2); if (B.am > lerp(RIV.fear[0], RIV.fear[1], this.k) && t > (B.jk || 0)) { B.jk = t + lerp(RIV.jink[0], RIV.jink[1], this.k) * (.75 + R() * .5); B.dg = t + .3 + R() * .3; B.ds = (R() < .5 ? 1 : -1) * lerp(1.2, 1.7, this.k); B.dv = R() < .5 ? 1.6 : -1; }
+    const dg = t < (B.dg || 0); I.yaw = Math.atan2(-(g[0] - p.x), -(g[1] - p.z)) + Math.sin(t * lerp(2.3, 3.4, this.k)) * lerp(.16, foe < 34 ? .62 : .2, this.k) + (dg ? B.ds * .7 : 0); I.pitch = clamp((2.3 + Math.sin(t * 1.9) * lerp(.9, 1.5, this.k) + (dg ? B.dv || 0 : 0) - p.y) * .35, -.5, .5); I.fwd = true; if ((foe < 8 || t < (B.dg || 0)) && t > (B.da ??= t + 1.2)) { B.da = t + RND.dash[1] + R() * 1.5; p.turbo = RND.dash[0]; this.emit({ k: "nalet", id: this.pid, x: r1(p.x), y: r1(p.y), z: r1(p.z) }); }
     if (fh && foe < 7 && t > (B.poop || 0)) { B.poop = t + 4; this.act(this.pid, { a: "izmet", x: p.x, y: p.y - .4, z: p.z, vx: p.vx * .3, vy: -1, vz: p.vz * .3 }); } p.cs = Math.max(0, (p.cs || 0) - dt * .4); p.hk = pace(S, p.cs); p.en = 100; stepBird(p, I, dt, S.ev);
   }
 }
