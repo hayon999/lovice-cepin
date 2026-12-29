@@ -23,7 +23,7 @@ export const rideOf = c => ({ t: RIDE.s, T: RIDE.s, x: c[0], y: c[1], z: c[2], r
 // poneki golub u jatu je bucmast i sam od sebe, da debljina ne bude siguran dokaz
 const mpOf = s => s > RND.mp ? 0 : s <= 9 ? 2 : 3;
 // Longest pigeon: zadnjih osam sekundi mora se odletjeti u komadu, a kad bi dostava pobijedila sama, teta Ruža zatvori
-export const lastS = () => TIME.last, shutS = S => S.mode === "vrijeme" && S.goal - (Object.values(S.players).find(p => p.role === "golub")?.vr || 0) <= TIME.last + TIME.rose;
+export const lastS = p => TIME.lst[Math.min(p?.za || 0, TIME.lst.length - 1)], shutS = S => S.mode === "vrijeme" && S.goal - (Object.values(S.players).find(p => p.role === "golub")?.vr || 0) <= TIME.last + TIME.rose;
 // visina goluba na nečijoj glavi; velike glave su i više
 // tko zaostane za golubom, trči malo brže, da potjera ostane na okupu
 export const trk = (S, d) => S.ph === "race" && !S.hot ? 1 + RND.trk[0] * clamp((d - RND.trk[1]) / RND.trk[2], 0, 1) : 1;
@@ -252,7 +252,7 @@ export class Rounds extends Game {
   }
   // igrač B iz sjedala id preuzme goluba, a A ispadne iz njega kao svoj lovac
   take(id, hit) {
-    const S = this.S, t = S.t, g = this.pid, A = S.players[g], B = S.players[id], b = this.bird(), h = this.P[id], ox = r1(h.x), oy = r1(h.y), oz = r1(h.z), an = B.name, bn = A.name; S.players[g] = B; S.players[id] = A; B.role = "golub"; A.role = A.my; A.cd = {}; B.cd = {}; S.sw++; if (hit) { this.swT = t + RND.hold - (B.bot ? 0 : .8); this.nx = t + this.calm6(); } if (this.lp) delete this.lp[id]; let az = 0; if (S.mode === "vrijeme" && A.vr > S.goal - TIME.last) { az = hit ? 1 : 0; A.vr = S.goal - TIME.last; } /* zadnje sekunde vrijede samo u komadu */ S.done = B.pis; B.lr = S.round; b.stun = 0; b.cs = 0; const rv = hit === 1 && A.rob?.[B.pl] ? 1 : 0; if (hit === 1) { B.rob ??= {}; B.rob[A.pl] = (B.rob[A.pl] || 0) + 1; }
+    const S = this.S, t = S.t, g = this.pid, A = S.players[g], B = S.players[id], b = this.bird(), h = this.P[id], ox = r1(h.x), oy = r1(h.y), oz = r1(h.z), an = B.name, bn = A.name; S.players[g] = B; S.players[id] = A; B.role = "golub"; A.role = A.my; A.cd = {}; B.cd = {}; S.sw++; if (hit) { this.swT = t + RND.hold - (B.bot ? 0 : .8); this.nx = t + this.calm6(); } if (this.lp) delete this.lp[id]; let az = 0; if (S.mode === "vrijeme" && A.vr > S.goal - lastS(A)) { if (hit) { A.za = (A.za || 0) + 1; az = lastS(A); } A.vr = S.goal - lastS(A); } /* zadnje sekunde vrijede samo u komadu, ali svaki idući pokušaj je kraći */ S.done = B.pis; B.lr = S.round; b.stun = 0; b.cs = 0; const rv = hit === 1 && A.rob?.[B.pl] ? 1 : 0; if (hit === 1) { B.rob ??= {}; B.rob[A.pl] = (B.rob[A.pl] || 0) + 1; }
     for (const q of [g, id]) if (S.players[q].bot) this.br[q] = bot0(); else delete this.br[q]; this.fell[id] = t + SWAP.dizzy + 1; this.pun[id] = 0; this.mc[id] = null; this.cc = t + 2;
     if (hit) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), [lx, lz] = landAt(b.x, b.y - .4, b.z, b.yaw) || [b.x, b.z]; Object.assign(h, { x: r1(lx), y: r1(Math.max(floorAt(lx, lz, b.y) + .02, b.y - .4)), z: r1(lz), yaw: b.yaw, pitch: 0, vx: s * 2, vz: c * 2, vy: 4, ground: false, launch: null, ride: null, soft: 0, drop: 0, mob: 0, up: 0, rush: 0, stun: 0, fall: hit > 1 ? HOT.dz : SWAP.dizzy, fk: 2, aim: 0 }); }
     return { a: g, b: id, an, bn, hk: B.hat || B.my, my: B.my, rv, rn: B.rob?.[A.pl] || 0, n: S.sw, av: S.mode === "vrijeme" ? r1(A.vr || 0) : undefined, az, ox, oy, oz, hx: h.x, hy: h.y, hz: h.z, hw: r1(h.yaw) };

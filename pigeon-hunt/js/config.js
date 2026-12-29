@@ -43,10 +43,12 @@ export const RIDE = { s: 3.4, v: 9.5, h: 6, min: .55, r: 1.8, drop: 9 };
 export const HOT = { t: [12, 17], st: 1.7, go: 1.3, r: 1.6, imm: 3.4, R: 12.5, v: 1.24, add: 4.6, max: 26, kb: [12, .42], kg: 1.5, w: 6.5, dz: .55, card: [4.6, 3.2] };
 // Join the flock (zaraza): st koliko se ljudi imaju razbježati, go stanka goluba nakon dodira, up nakon koliko preobraženi smije loviti, r dodir na nogama, rd dodir u skoku, R polumjer kruga na početku i na kraju, sh za koliko se sekundi stisne, last koliko zadnji čovjek mora izdržati, Rl krug u toj završnici, v i vl trk preobraženih i zadnjeg čovjeka, bv brzina goluba, dive razmak skokova računala, sec sekunde za pobjednika u igri na vrijeme
 // gurni: arm doseg, cone koliko ispred sebe, gap razmak, dn koliko gurnuti leži, imm koliko ga se poslije ne može opet, kv brzina kojom odleti
+// retrovizor: far dokle vidi, on i off koliko goniča mora biti iza leđa (radijani), da se upali i da se ugasi, hot od koje udaljenosti pocrveni
+export const MIR = { far: 28, on: 1.05, off: .8, hot: 6 };
 export const ZAR = { br: 1.95, brl: 1.5, jo: .55, hop: [.2, .6], st: 1.9, go: 1.3, lgo: 1.6, up: 1, r: 1.1, rd: 1.2, R: [16, 11], sh: 12, last: 6, Rl: 14, v: 1.02, vl: 1.12, bl: .8, bv: .92, acc: .06, dive: [4.2, 2.4], sec: 5, arm: 2.7, armL: 3.1, gu: [.12, .42], cone: .1, gap: 1.2, dn: 1, imm: .5, kv: 8.5 };
 export const NAT = { Gwen: .3, Vito: .2, Olga: .15, Nina: .1, Dolores: .05, Ringo: 0, Otto: -.05, Babs: -.15, Walt: -.2, Kevin: -.3 };
 export const RIV = { bb: .7, see: [.8, .3], wind: [1.1, .8], lock: [.34, .2], gap: [5, 2.2], turn: [.6, .35], miss: [5, 2.2], rad: .85, roll: [.5, 1], lead: [.3, .95], move: [.2, .8], eye: [.9, 1.6], hop: [.7, .93], fear: [1, .2], jink: [3, 1.1], zig: .22, zig2: .45, jig: .42, dd: .85, see2: .13, back: [6, 2.6], fast: 1, bob: [.9, .6] };
-export const TIME = { need: 60, near: 5.5, x2: 2, hat: 3, rose: 5, last: 8 }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji
+export const TIME = { need: 60, near: 5.5, x2: 2, hat: 3, rose: 5, last: 8, lst: [8, 6, 5, 4] }; // način „vrijeme”: sekunde za pobjedu, koliko jato ostaje na jednom mjestu, množitelji; lst: koliko treba izdržati u komadu za pobjedu, a svaki put kad ti pred kraj otmu tijelo, idući put treba manje
 // golub na lovčevoj glavi: dokle doseže skok, koliko sekundi vrijedi jedno srce, kad to javi ostalima i kad nositelju nešto postane čudno; bot: nakon koliko ga računala primijete
 export const TOP = { r: 2.8, lag: 1.5, eat: 1.8, cd: 5, y: 2.14, tell: 2.4, hint: 3.2, bot: [4.2, 2] };
 export const BOO = { first: 3.5, r: 6.5, cd: 4.5, all: 2.4, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
