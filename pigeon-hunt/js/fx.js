@@ -12,7 +12,7 @@ export function shout(x, y, z, t, col = "#f7c42e") {
 }
 export function wave(x, y, z, r) { if (!SC) return; let o = waves.find(q => q.l <= 0); if (!o) { o = { m: new THREE.Mesh(new THREE.RingGeometry(.86, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#f7c42e", transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4 })) }; SC.add(o.m); waves.push(o); } Object.assign(o, { l: .6, r }); o.m.position.set(x, y, z); o.m.visible = true; }
 function drawShouts(dt, cam) {
-  for (const o of shouts) if (o.l > 0) { o.l -= dt; const u = 1.05 - o.l, k = u < .12 ? u / .12 * 1.25 : u < .22 ? 1.25 - (u - .12) * 2.5 : 1, d = cam ? Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z) : 10, s = k * Math.min(5, Math.max(.75, d * .13)); o.s.position.set(o.x, o.y + s * .3 + u * .25, o.z); o.s.scale.set(s * o.w, s, 1); o.s.material.opacity = Math.min(1, o.l * 4); if (o.l <= 0) o.s.visible = false; }
+  for (const o of shouts) if (o.l > 0) { o.l -= dt; const u = 1.05 - o.l, k = u < .12 ? u / .12 * 1.25 : u < .22 ? 1.25 - (u - .12) * 2.5 : 1, d = cam ? Math.hypot(o.x - cam.x, o.y - cam.y, o.z - cam.z) : 10, s = k * Math.min(5, Math.max(.4, d * .105)); o.s.position.set(o.x, o.y + s * .3 + u * .25, o.z); o.s.scale.set(s * o.w, s, 1); o.s.material.opacity = Math.min(1, o.l * 4); if (o.l <= 0) o.s.visible = false; }
   for (const o of waves) if (o.l > 0) { o.l -= dt; const u = 1 - Math.max(0, o.l) / .6, e = 1 - (1 - u) ** 2; o.m.scale.setScalar(Math.max(.05, o.r * e)); o.m.material.opacity = .85 * (1 - u); if (o.l <= 0) o.m.visible = false; }
 }
 export function initFx(scene) {
