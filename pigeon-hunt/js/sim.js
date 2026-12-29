@@ -486,7 +486,7 @@ export class Game {
     if (!S.rd) this.shoo(b); if (tm) { if (this.score(me, dt * S.k)) return; } else { me.vr = me.gt; if (S.k > 1) { const e = dt * (S.k - 1); S.alarm.u -= e; if (S.circ?.al) S.circ.u -= e; } /* uz lovca Ruža dolazi brže */ } if (t >= S.alarm.u) this.race(b);
   }
   // sekunde kao golub; tko prvi skupi S.goal, pobijedio je, gdje god bio
-  score(me, d) { const S = this.S, v = me.vr; me.vr = Math.min(S.goal, v + d); const z = S.v6 ? Math.max(TIME.last[1], TIME.last[0] - (me.f8 || 0)) : 10; if (v < S.goal - z && me.vr >= S.goal - z) this.emit({ k: "skoro", id: this.pid, s: z }); if (me.vr < S.goal) return false; this.finish("golub", this.pid); return true; }
+  score(me, d) { const S = this.S, v = me.vr; me.vr = Math.min(S.goal, v + d); const z = S.v6 ? TIME.last : 10; if (v < S.goal - z && me.vr >= S.goal - z) this.emit({ k: "skoro", id: this.pid, s: z }); if (me.vr < S.goal) return false; this.finish("golub", this.pid); return true; }
   // potjera: teta Ruža čeka na idućem trgu, cijelo jato odleti onamo, a golub s teškim pismom leti nisko ulicama i svi trče za njim
   race(b) {
     const S = this.S, t = S.t, L = next4(S.q, S.ar), U = this.used.slice(-3), G = L.map(k => { const c = arenas(k.q)[k.a]; return { ...k, l: rlen(route(b.x, b.z, c.x, c.z)), old: U.includes(k.q + "." + k.a) }; }), ok = G.filter(k => !k.old && k.l >= RACE.d[0] + 6 && k.l < RACE.d[1] + 8), N = ok.length ? ok[this.R() * ok.length | 0] : G.sort((x, y) => y.l - y.old * 30 - x.l + x.old * 30)[0]; if (!N) return this.finale(b); /* put od goluba do Ruže ne smije biti ni prekratak */
@@ -666,7 +666,7 @@ export function leapAt(p, b, yaw) {
 export function leap(p, q) { p.fall = LEAP.slide; p.fk = 4; p.dy = p.yaw = q.yaw; p.vx = -Math.sin(q.yaw) * LEAP.v; p.vz = -Math.cos(q.yaw) * LEAP.v; p.vy = q.vy; p.ground = p.knock = false; p.up = p.aim = p.jam = 0; }
 // koliko su ruke daleko od goluba
 export const reach = (p, b) => { const l = Math.hypot(p.vx, p.vz) || 1; return Math.hypot(p.x + p.vx / l * LEAP.f - b.x, p.y + LEAP.y - b.y, p.z + p.vz / l * LEAP.f - b.z); };
-export function applyFall(p, a) { if (a.fk !== 3) { p.vx = a.vx; p.vy = a.vy; p.vz = a.vz; p.ground = false; p.knock = true; } else p.vx = p.vz = 0; p.up = 0; if (!p.fall) { p.fall = a.s; p.fk = a.fk; } }
+export function applyFall(p, a) { if (a.fk !== 3) { p.vx = a.vx; p.vy = a.vy; p.vz = a.vz; p.ground = false; p.knock = true; } else p.vx = p.vz = 0; p.up = 0; if (!p.fall || a.how === "gurnut") { p.fall = a.s; p.fk = a.fk; } }
 // pogođen glumac poleti
 export function toss(p, yaw) { flush(p); p.yaw = yaw; p.vy = 11; p.sp = 17; p.lift = .7; p.stun = 0; }
 // ljudi među lovcima; s ekipom se vrata u potjeri otvaraju dulje

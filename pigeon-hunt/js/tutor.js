@@ -20,7 +20,7 @@ export class Lesson extends Rounds {
     { // trg i susjed s najviše neba: kamera u tečaju ne smije zapeti u granama
       const L = W.QUARTERS.flatMap((_, q) => arenas(q).map((_, a) => { const N = next4(q, a).map(k => shade(k.q, k.a)).sort((x, y) => x - y); return [q, a, shade(q, a) + (N.length > 1 ? N[0] * 1.5 : 1e6)]; })).sort((x, y) => x[2] - y[2]); if (L.length && !this.opt.at) this.opt = { ...this.opt, at: L[this.opt.rnd ?? Math.random() * Math.min(3, L.length) | 0].slice(0, 2) };
     }
-    super.first(); const S = this.S, me = this.opt.me; this.me = me; this.touch = this.opt.touch; this.part = 1; this.cardT = 2.3; this.oops = 0;
+    super.first(); const S = this.S, me = this.opt.me; this.me = me; this.touch = this.opt.touch; this.part = 1; this.cardT = 1.7; this.oops = 0;
     S.les = { n: "", task: b => this.task(b), keys: b => this.keys(b), marks: m => this.marks(m) }; S.cr = []; S.wait = 0; S.ph = "hide"; S.pe = this.ft = BIG; for (const id in S.players) S.players[id].cd.boo = 0; this.go("walk");
   }
   go(n) { const S = this.S; if (S.les.n === n && this.t0 !== undefined) return; S.les.n = n; this.t0 = S.t; if (n === "head") S.cr = S.cr.filter(q => q.e); }
@@ -94,7 +94,7 @@ export class Lesson extends Rounds {
       if (S.ph === "hide" && L.n === "walk" && S.circ && hyp(p, b) < BOO.r - 1.4) this.go("boo"); if (S.ph === "hide" && L.n === "boo" && hyp(p, b) > BOO.r - .2) this.go("walk");
       if (S.ph === "hide" && L.n === "wait" && !this.bw) this.go("boo");
       if (S.ph === "race" && L.n === "fly" && this.sh && t > this.t0 + 1.2) { // vidi ga ispred sebe, ili ga upravo prolazi
-        const h = this.P[this.sh], x = h.x - b.x, z = h.z - b.z; if (Math.hypot(x, z) < 19 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b) || -(x * Math.sin(b.yaw) + z * Math.cos(b.yaw)) < 8 && hyp(b, S.fin) < this.d0 * .7 || hyp(b, S.fin) < this.d0 * .4) { this.tb = t + AIM; this.go("roll"); S.slow = { k: .5, u: t + BIG }; this.emit({ k: "cilja", id: this.sh, d: AIM, x: r1(h.x), y: r1(h.y + EYE), z: r1(h.z), f: 0 }); }
+        const h = this.P[this.sh], x = h.x - b.x, z = h.z - b.z; if (Math.hypot(x, z) < 19 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b) || -(x * Math.sin(b.yaw) + z * Math.cos(b.yaw)) < 8 && hyp(b, S.fin) < this.d0 * .7 || hyp(b, S.fin) < this.d0 * .4) { this.tb = t + AIM; S.safe = Math.min(S.safe, r1(t)); this.go("roll"); S.slow = { k: .5, u: t + BIG }; this.emit({ k: "cilja", id: this.sh, d: AIM, x: r1(h.x), y: r1(h.y + EYE), z: r1(h.z), f: 0 }); }
       }
       if (L.n === "roll") { const w = this.tb - t; L.aim = { id: this.sh, k: clamp(w / AIM, 0, 1) }; if (!L.now && w < .08) { L.now = 1; S.slow = { k: .03, u: t + BIG }; } } // krug se stisnuo: vrijeme čeka da se okrene
       if (S.ph === "res") L.n = "res";

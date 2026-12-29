@@ -27,6 +27,7 @@ export function playVoice(v, at, rate, len) {
 // zvuk igre za snimku isječka
 export function tap() { if (!A) return null; if (!tapD) { tapD = A.createMediaStreamDestination(); comp.connect(tapD); } return tapD.stream.getAudioTracks()[0] || null; }
 export const setVolume = (v, m = vol.mus) => { vol.fx = v; vol.mus = m; if (A) { fxG.gain.value = heartG.gain.value = v; musG.gain.value = m; } };
+export const talkBus = () => A && comp ? { A, out: comp, ear } : null; // kamo ide govor prijatelja
 export const setEar = (p, yaw) => { ear = { x: p.x, y: p.y, z: p.z, yaw }; };
 export function setWind(v) { if (A) { windG.gain.setTargetAtTime(clamp(v, 0, .6), now(), .15); wind.f.frequency.setTargetAtTime(300 + v * 1800, now(), .2); } }
 // razina glazbe: -1 tišina, 0 mirno, 1 lovac blizu, 2 uzbuna, 3 završna potjera; hush = golub glumi pred lovcem

@@ -20,9 +20,9 @@ export const worn = st => { const k = st.get("hat", ""); return st.get("hats", [
 export const clean = ok, count = st => st.get("hats", []).length;
 // nakon meča: zbroji podvige, otvori najviše jednu novu stvar i odmah je stavi na glavu
 export function after(st, my, won, streak) {
-  const c = { ...st.get("cl", {}) }, own = [...st.get("hats", [])]; for (const k of new Set(ITEMS.map(q => q.c))) if (my[k] && k !== "pob" && k !== "niz") c[k] = (c[k] || 0) + my[k];
+  const c0 = st.get("cl", {}), c = { ...c0 }, own = [...st.get("hats", [])]; for (const k of new Set(ITEMS.map(q => q.c))) if (my[k] && k !== "pob" && k !== "niz") c[k] = (c[k] || 0) + my[k];
   if (won) { c.pob = (c.pob || 0) + 1; c.niz = Math.max(c.niz || 0, streak || 1); } st.set("cl", c);
-  const has = q => (c[q.c] || 0) >= q.z, wait = ITEMS.filter(q => !own.includes(q.k) && has(q)), neu = wait.shift() || null; if (neu) { own.push(neu.k); st.set("hats", own); st.set("hat", neu.k); }
+  const has = q => (c[q.c] || 0) >= q.z, now = q => (c0[q.c] || 0) < q.z, wait = ITEMS.filter(q => !own.includes(q.k) && has(q)).sort((a, b) => now(b) - now(a) || a.i - b.i), n0 = wait.shift(), neu = n0 ? { ...n0, old: !now(n0) } : null; if (neu) { own.push(neu.k); st.set("hats", own); st.set("hat", neu.k); }
   const next = ITEMS.filter(q => !own.includes(q.k) && !has(q)).map(q => ({ ...q, v: c[q.c] || 0 })).sort((a, b) => b.v / b.z - a.v / a.z || a.i - b.i)[0] || null;
   return { neu, next, more: wait.length, n: own.length };
 }
@@ -35,7 +35,7 @@ const low = t => t[0].toLowerCase() + t.slice(1);
 const pic = (q, off) => `<i class="hi${off ? " off" : ""}" style="background-position:${q.i % 6 * 20}% ${q.i > 5 ? 100 : 0}%"></i>`, bar = q => q.z > 1 ? `<u><s style="width:${Math.min(100, q.v / q.z * 100)}%"></s></u><em>${Math.min(q.v, q.z)}/${q.z}</em>` : "";
 // kućica na kraju meča: nova stvar ili ona kojoj je igrač najbliži
 export function endCard(r) {
-  if (r.neu) return `${pic(r.neu)}<span><b>New hat: ${r.neu.n}!</b>${r.neu.did}<small>${r.more ? "One more is waiting. Play again to open it." : r.next ? `Next: ${low(r.next.how)}${r.next.z > 1 ? ` (${r.next.v}/${r.next.z})` : ""}` : "That's all of them!"}</small></span>`;
+  if (r.neu) return `${pic(r.neu)}<span><b>New hat: ${r.neu.n}!</b>${r.neu.old ? "You earned it in an earlier match." : r.neu.did}<small>${r.more ? "One more is waiting. Play again to open it." : r.next ? `Next: ${low(r.next.how)}${r.next.z > 1 ? ` (${r.next.v}/${r.next.z})` : ""}` : "That's all of them!"}</small></span>`;
   return r.next ? `${pic(r.next, 1)}<span><b>Next hat: ${r.next.how}</b>${bar(r.next) || "Do it once and it's yours."}</span>` : "";
 }
 export function grid(st) { const c = st.get("cl", {}), own = st.get("hats", []), w = worn(st); return ITEMS.map(q => { const o = own.includes(q.k); q = { ...q, v: c[q.c] || 0 }; return `<button type="button" data-k="${o ? q.k : ""}" class="${o ? q.k === w ? "on" : "" : "no"}" ${o ? `aria-pressed="${q.k === w}"` : "disabled"}>${pic(q, !o)}<b>${o ? q.n : q.v >= q.z ? "Play one match to open it" : q.how}</b>${o ? "" : bar(q)}</button>`; }).join(""); }

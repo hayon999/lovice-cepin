@@ -30,6 +30,17 @@ const q1 = Q(), q2 = Q(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), UP = V(0, 1, 0
 // kruna pobjednika zadnjeg meča: nazubljena traka s kuglicama; y je visina kape svakog lovca
 const HAT = { strijelac: [.2, .125], zamkar: [.155, .115], tehnicar: [.13, .115], pekarica: [.235, .125], sokolar: [.175, .13], kaskader: [.15, .13], ruza: [.17, .12] };
 export const WEAR = 1.3; // stvari iz ormara su na lovcu malo veće, da se vide izdaleka
+// glava lovca kao samostalna mreža u koordinatama kosti glave: golub u letu nosi glavu igrača koji ga vodi
+const heads = {}, NECK = .02;
+export function faceOf(kind) {
+  if (heads[kind] || !src[kind]) return heads[kind] || null; const root = src[kind], bone = root.getObjectByName("head"), out = []; root.updateMatrixWorld(true);
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry, n = g.attributes.position.count, on = new Uint8Array(n), M4 = new THREE.Matrix4();
+    if (o.isSkinnedMesh) { const L = o.skeleton.bones, hi = L.indexOf(bone); if (hi < 0) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight; M4.copy(o.skeleton.boneInverses[hi]).multiply(o.bindMatrix); const at = new Map(); for (let i = 0; i < L.length; i++) { let q = L[i]; while (q && q !== bone) q = q.parent; at.set(i, q ? 1 : 0); } for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (at.get(si.getComponent(i, k))) w += sw.getComponent(i, k); on[i] = w > .5 ? 1 : 0; } }
+    else { let q = o; while (q && q !== bone) q = q.parent; if (!q) return; on.fill(1); M4.copy(bone.matrixWorld).invert().multiply(o.matrixWorld); }
+    const ix = g.index ? g.index.array : Array.from({ length: n }, (_, i) => i), I = [], map = new Int32Array(n).fill(-1), use = []; for (let i = 0; i < ix.length; i += 3) if (on[ix[i]] && on[ix[i + 1]] && on[ix[i + 2]]) for (let k = 0; k < 3; k++) { const v = ix[i + k]; if (map[v] < 0) { map[v] = use.length; use.push(v); } I.push(map[v]); } if (!I.length) return;
+    const h = new THREE.BufferGeometry(); for (const a of ["position", "normal", "uv", "color"]) { const q = g.attributes[a]; if (!q) continue; const s = q.itemSize, A = new Float32Array(use.length * s); use.forEach((v, i) => { for (let k = 0; k < s; k++) A[i * s + k] = q.getComponent(v, k); }); h.setAttribute(a, new THREE.BufferAttribute(A, s)); } h.setIndex(I); h.applyMatrix4(M4); out.push({ geo: h, mat: o.material.clone(), cast: o.castShadow }); });
+  return heads[kind] = { parts: out, top: (HAT[kind] || HAT.ruza)[0], r: (HAT[kind] || HAT.ruza)[1] };
+}
 let plG = null;
 function plumeMesh() {
   if (!plG) { const n = 9, L = .6, W = .088, P = [], C = [], I = [], a = new THREE.Color("#f0a206"), b = new THREE.Color("#ffdf80"), d = new THREE.Color("#b06c00"); for (let i = 0; i <= n; i++) { const t = i / n, w = t < .14 ? .005 : W * Math.pow(Math.sin(Math.PI * Math.min(1, .16 + (t - .14) * .977)), .62), y = L * t, z = -L * .34 * t * t; P.push(-w, y, z - w * .3, 0, y + w * .1, z, w, y, z - w * .3); const e = i % 2 ? a : d.clone().lerp(a, .6); for (const c of [e, b, e]) C.push(c.r, c.g, c.b); if (i) { const k = i * 3; for (const j of [0, 1]) I.push(k - 3 + j, k - 2 + j, k + j, k - 2 + j, k + 1 + j, k + j); } }

@@ -11,6 +11,7 @@ export class Net {
     // Znak života svake 2 s. Interval, ne crtanje, jer crtanje stane čim netko prijeđe na drugu karticu.
     this.iv = setInterval(() => this.beat(), 1000); this.bye = () => { try { this.hail({ m: "bok" }); const t = performance.now(); while (performance.now() - t < 150); /* kratko čekanje da poruka ode prije nego preglednik ugasi karticu */ for (const c of this.links()) c.peerConnection?.close(); } catch { /* stranica se ionako zatvara */ } }; addEventListener("pagehide", this.bye); this.back = e => { if (e.persisted) location.reload(); }; addEventListener("pageshow", this.back);
   }
+  get addr() { return PRE + this.code; } // adresa domaćina
   links() { return this.isHost ? [...this.conns.values(), ...[...this.wait.values()].map(q => q.c)] : this.up ? [this.up] : []; }
   hail(d) { for (const c of this.links()) if (c.open) c.send(d); }
   beat() {
