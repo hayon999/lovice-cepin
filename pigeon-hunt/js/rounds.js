@@ -36,7 +36,7 @@ export class Rounds extends Game {
   begin(sw = null) {
     const S = this.S, t = S.t, b = this.bird(), c = arenas(S.q)[S.ar], L = this.hunters(), H = {}; if (this.opt.party) { if (!this.tbag?.length) { this.tbag = [...TWIST_IDS]; for (let i = this.tbag.length - 1; i > 0; i--) { const j = this.R() * (i + 1) | 0; [this.tbag[i], this.tbag[j]] = [this.tbag[j], this.tbag[i]]; } } S.tw = (typeof window !== "undefined" && window.__tw) || this.tbag.pop(); } else S.tw = S.round === SUR_AT - 1 && this.opt.sur || ""; const T = (this.cardT ?? RND.card[S.round ? 1 : 0] * ((this.opt.exp || 0) > 3 ? .72 : 1)) + (S.tw && S.round ? 1 : 0); S.ev = TW_EV[S.tw] || [];
     Object.assign(S, { ph: "card", wait: T, pe: r1(t + T), roundT: 0, q0: -1, ar0: -1, away: {}, po: {}, fan: [], sh: {}, gad: [], slip: [], boo: null, fin: null, alarm: null, red: null, slow: null, hp: 1, eat: 0, nk: 0, lh: "", reveal: 0, safe: 0, out: 0, k: 0 }); S.round++; setQ(S);
-    this.bw = this.nom = null; this.poops.length = 0; this.camp = {}; this.mc = {}; this.wr = {}; this.et = 0; S.circ = { x: c.x, y: c.y, z: c.z, r: SWAP.r, u: 1e9, al: 1 };
+    this.sr = 0; this.bw = this.nom = null; this.poops.length = 0; this.camp = {}; this.mc = {}; this.wr = {}; this.et = 0; S.circ = { x: c.x, y: c.y, z: c.z, r: SWAP.r, u: 1e9, al: 1 };
     this.edge(c, L.length).forEach((p, k) => { const id = L[k], h = this.P[id]; H[id] = [p[0], r1(p[1] + .05), p[2], r1(Math.atan2(p[0] - c.x, p[2] - c.z))]; Object.assign(h, { x: H[id][0], y: H[id][1], z: H[id][2], yaw: H[id][3], pitch: 0, vx: 0, vy: 0, vz: 0, ground: true, launch: null, fall: 0, up: 0, mob: 0, stun: 0, rush: 0, aim: 0 }); if (this.br[id]) this.br[id] = bot0(); S.players[id].cd = {}; });
     Object.assign(b, { x: c.x, z: c.z, stun: 0, turbo: 0, cs: 0 }); this.possess(b); for (const i in S.away) S.away[i].b = t + 200; if (this.br[this.pid]) this.br[this.pid] = bot0(); this.crumbs(c, b); S.players[this.pid].lr = S.round; S.done = S.players[this.pid].pis;
     this.emit({ k: "kartica", n: S.round, sw, H, b: [r1(b.x), r1(b.y), r1(b.z), r1(b.yaw)], q: S.q, ar: S.ar, cr: S.cr, s: T, circ: S.circ, away: S.away, tw: S.tw, ev: S.ev }); this.hicT = t + T + 3 + this.R() * 2;
@@ -107,7 +107,7 @@ export class Rounds extends Game {
   steal(by, how) {
     const S = this.S, t = S.t, P = S.players[by], b = this.bird(); if (S.end || S.wait || !P || by === this.pid || t < S.safe || S.ph !== "hide" && S.ph !== "race") return false; P.hits++; S.lh = P.pl;
     if (S.ph === "hide" ? S.eat > 0 : S.hp > 1) { if (S.ph === "race") S.hp--; S.nk = S.hp === 1 ? 1 : 0; P.perje = (P.perje || 0) + 1; if (S.ph === "race") S.safe = r1(t + RACE.gap); if (this.br[this.pid]) b.turbo = Math.max(b.turbo || 0, .5); this.emit({ k: "perje", id: by, hp: S.hp, nk: S.nk, x: r1(b.x), y: r1(b.y), z: r1(b.z), s: RACE.gap }); if (S.ph === "hide") this.chase("hit", by); return true; }
-    const at = { x: r1(b.x), y: r1(b.y), z: r1(b.z) }, e = this.take(by, 1); P.ukrao = (P.ukrao || 0) + 1; S.hp = RND.body; S.nk = 0; let go = null, ran = 0; if (S.ph === "hide") go = this.leave6(b); else { const n = S.fin.n; this.handover(b); ran = S.fin.n > n ? 1 : 0; S.pe = S.fin.u; }
+    const at = { x: r1(b.x), y: r1(b.y), z: r1(b.z) }, e = this.take(by, 1); P.ukrao = (P.ukrao || 0) + 1; S.hp = RND.body + Math.min(2, this.sr++); /* svaka sljedeća krađa u istoj rundi teža je za jedno srce, da se golub ne mijenja svakih pet sekundi */ S.nk = 0; let go = null, ran = 0; if (S.ph === "hide") go = this.leave6(b); else { const n = S.fin.n; this.handover(b); ran = S.fin.n > n ? 1 : 0; S.pe = S.fin.u; }
     S.safe = r1(t + RND.air[1]); S.slow = { k: RND.slow[0], u: r1(t + RND.slow[1] * 1.25) }; this.fly(b); this.emit({ k: "zamjena", how: "pogodak", ...e, ...at, go, ran, F: S.fin, hp: S.hp, sf: S.safe, slow: S.slow }); return true;
   }
   // igrač B iz sjedala id preuzme goluba, a A ispadne iz njega kao svoj lovac
@@ -120,9 +120,9 @@ export class Rounds extends Game {
 
   // ---------------- 4. rezultat ----------------
   deliver() { const S = this.S, me = S.players[this.pid], tm = S.mode === "vrijeme", F = S.fin; me.pis = Math.min(S.need, me.pis + (S.tw === "dupli" ? 2 : 1)); S.done = me.pis; if (tm) me.vr = Math.min(S.goal, me.vr + TIME.rose); this.emit({ k: "dostava", id: this.pid, n: me.pis, v: r1(me.vr || 0), x: F.x, y: F.y, z: F.z }); if (tm ? me.vr >= S.goal : me.pis >= S.need) return this.finish("golub", this.pid); this.result("dostava"); }
-  // tko je sljedeći: tko ga je zadnji pogodio, osim ako netko predugo čeka na red
+  // tko je sljedeći: tko ga je zadnji pogodio, ali nitko ne čeka na red dulje od kruga (učetvero najviše 3 runde), pa je svatko u meču barem jednom golub
   pick() {
-    const S = this.S, P = S.players, L = this.hunters().map(id => P[id]), n = L.length + 1, wait = L.filter(p => S.round - p.lr >= n).sort((a, b) => a.lr - b.lr || this.R() - .5)[0], hit = L.find(p => p.pl === S.lh); if (wait) return { pl: wait.pl, why: "wait" }; if (hit) return { pl: hit.pl, why: "hit" };
+    const S = this.S, P = S.players, L = this.hunters().map(id => P[id]), n = L.length + 1, wait = L.filter(p => S.round - p.lr >= Math.max(2, n - 1)).sort((a, b) => a.lr - b.lr || this.R() - .5)[0], hit = L.find(p => p.pl === S.lh); if (wait) return { pl: wait.pl, why: "wait" }; if (hit) return { pl: hit.pl, why: "hit" };
     return { pl: L.sort((a, b) => a.lr - b.lr || (a.pis - b.pis) || this.R() - .5)[0].pl, why: "wait" };
   }
   result(how) {
