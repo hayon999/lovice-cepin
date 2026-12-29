@@ -2,7 +2,7 @@
 // mapa: ?map=snow|city u adresi, inače spremljeni izbor; oko Božića je početna snježna
 const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
 export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
-export const VER = "9";             // ocjene mečeva vode se po inačici
+export const VER = "10";             // ocjene mečeva vode se po inačici
 // završnica: teta Ruža dođe u krug s kruhom i cijelo jato potrči k njoj; pravi golub mora do nje i kraj nje izdržati hold sekundi. r: koliko blizu, time: koliko ona čeka, back: koliko sekundi sata izgubi tko ne uspije, more: koliko se još igra na istom mjestu nakon krađe, d: koliko daleko od goluba stane, w: koliko jato okleva
 export const FIN = { r: 2.3, hold: 1.3, time: 11, back: 10, more: 14, d: [11, 19], w: .9, near: 6, safe: 1.2 };
 // potjera s pismom do idućeg trga. d: put (m), v: brzine teškog goluba (klizi, W, sprint), top: najveća visina, safe: zaštita na startu, hp: koliko pogodaka izdrži, gap: zaštita kad izgubi perje, r: koliko blizu Ruže, time: koliko ona čeka (puta dulje od leta i još toliko s), near: ukradu li goluba bliže od ovoga, Ruža pobjegne, run: koliko daleko (m), more: koliko najmanje još čeka, max: koliko puta bježi, coin: razmak novčića na putu, en: snaga koju novčić vrati
@@ -26,7 +26,7 @@ export const RND = { card: [4.4, 2.8, 2.5, 1.9], hide: 16, growl: [8.5, 8, 3.4],
 export const BUB = { r: 1.05, hit: .9, gap: .3, own: 1.4, min: 1 };
 // okret u zraku: dok se golub vrti, meci ga promaše. Jedan ima uvijek, a svaka pojedena mrvica donese još jedan
 // pf: koliko prije najavljenog udarca okret vrijedi kao savršen (besplatan je i radi i bez okreta u zalihi), sf0 i cd0: prerani okret bez zalihe, got: koliko okreta ima ukradeno tijelo
-export const ROLL = { pf: .5, pfk: .87, pfm: .25, sf0: .3, cd0: 1.2, got: 2, s: .5, sf: 1, sfb: .5, cd: 1, cdb: 1.4, side: 2.4, base: 1, max: 4, rob: 1, near: 1.7, slow: [.35, .1] };
+export const ROLL = { pf: .5, pfk: .87, pfm: .25, pfh: .7, sf0: .3, cd0: 1.2, got: 2, s: .5, sf: 1, sfb: .5, cd: 1, cdb: 1.4, side: 2.4, base: 1, max: 4, rob: 1, near: 1.7, slow: [.35, .1] };
 // razmak između hitaca u rundama: nitko ne puni pušku, a svi lovci pogađaju otprilike jednako često
 export const GAP6 = { strijelac: 1.15, zamkar: 1.05, tehnicar: .75, pekarica: 1, sokolar: 1.15, kaskader: .85 };
 // solo: protivnici po ligama (ime, vještina); pobjeda vodi u iduću, uvjerljiva ligu i preskoči, a svaki poraz ih malo olakša

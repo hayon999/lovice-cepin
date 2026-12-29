@@ -253,7 +253,7 @@ export function makeHud(X) { // X: pristup stanju iz main.js
       case "zaraza": {
         if (!host) { s.hot = e.hot; if (e.slow) s.slow = e.slow; } const lp = e.hot.last, L1 = lp ? plN(lp) : "", v = name(e.id); quiet(1); tick = 0; if (lp) play("potjera");
         if (e.id === X.me) { X.shake(.7); X.hurt(.35); beat("You're a pigeon now!", lp ? `Catch ${L1} and get ${prize()}!` : TOUCH ? "Catch the humans. Dive at them!" : "Catch the humans. Space to dive!", 1.9, 5, "bad"); }
-        else if (lp && isMe(lp)) { play("usporeno"); X.shake(.4); beat("LAST HUMAN!", `${TOUCH ? "SHOVE" : "Click to shove"} them all away for ${K.ZAR.last} seconds!`, 2.2, 5, "good"); }
+        else if (lp && isMe(lp)) { play("usporeno"); X.shake(.4); beat("LAST HUMAN!", `${TOUCH ? "Tap SHOVE" : "Click"} to throw them all off!`, 2.2, 5, "good"); }
         else if (e.by === X.me) { X.hitm(); beat(`You got ${v}!`, lp ? `Only ${L1} is left` : `${e.left} humans left`, 1.3, 4, "good"); }
         else if (lp) beat(`${L1} is the last human!`, b || turned(s, X.me) ? `Catch ${L1} and get ${prize()}!` : "", 1.6, 4); else note(`${v} joined the flock`, 1.8); return true; }
       case "zarkraj": if (!host) { s.hot = e.hot; s.circ = null; s.slow = null; for (const k in P()) if (P()[k].pl === e.w) { P()[k].pis = Math.max(P()[k].pis || 0, e.n); P()[k].vr = Math.max(P()[k].vr || 0, e.v || 0); } } return true;

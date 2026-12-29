@@ -247,7 +247,8 @@ function againT(t) { const s = S(), T = s?.v6 && s.end?.nx && TWISTS[s.end.nx]; 
 function night6(s) {
   const W = s.win6; if (s.lg || !W) return ""; const my = s.players[me], P = Object.values(s.players), L = P.map(p => [W[p.pl] || 0, p]).sort((a, b) => b[0] - a[0] || (a[1] === my ? -1 : 1)), mine = W[my.pl] || 0, [a, p] = L[0], b = L[1]?.[0] || 0; if (L.reduce((n, q) => n + q[0], 0) < 2) return "";
   if (p === my) return a === b ? `It's ${a}:${b} tonight. The next match decides!` : a - b === 1 ? `You lead ${a}:${b} tonight. ${L[1][1].name} is one win behind!` : `You lead ${a}:${b} tonight.`;
-  return a - mine === 1 ? `${p.name} leads ${a}:${mine} tonight. One win and you're even!` : `${p.name} leads ${a}:${mine} tonight. Stop them!`;
+  const T = L.filter(q => q[0] === a), who = T.length < 3 ? T.map(q => q[1].name).join(" and ") + (T.length > 1 ? " lead" : " leads") : "Everyone else leads"; // vodećih može biti više
+  return `${who} ${a}:${mine} tonight. ${a - mine === 1 ? "One win and you're even!" : T.length > 1 ? "Catch them!" : "Stop them!"}`;
 }
 // jedna do dvije rečenice na kraju: kruna, pa osveta ili zanimljivost
 function end6(s) {
