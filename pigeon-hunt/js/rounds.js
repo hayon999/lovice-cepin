@@ -20,12 +20,13 @@ export const pace = (S, cs) => (1 - RND.fat * fatOf(S)) * (1 + RND.cs * clamp(cs
 export const runWith = (S, p, yaw) => { for (const f of S.fan) { if (S.t < f.t || S.t > f.u) continue; const d = hyp(f, p); if (d > 1 && d < 12 && Math.abs(wrap(Math.atan2(-(f.x - p.x), -(f.z - p.z)) - yaw)) < .9) return f; } return null; };
 
 // iznenađenja: noc noć, glave velike glave, debeli cijelo jato je debelo, stuc golub štuca, dupli pismo vrijedi dvostruko, mjesec visoki skokovi, div golub u letu naraste
+export const SUR_AT = 3, SUR = ["glave", "noc", "stuc", "debeli", "mjesec"]; // u Letters i Longest pigeon: jedna najavljena runda iznenađenja po meču, tek kad igrači znaju igru
 export const TWIST_IDS = ["noc", "glave", "debeli", "stuc", "dupli", "mjesec", "div"], TW_EV = { noc: ["noc"], mjesec: ["mjesec"] };
 
 export class Rounds extends Game {
   first() {
     const S = this.S, A = W.QUARTERS.flatMap((_, q) => arenas(q).map((c, a) => [q, a])).filter(([q, a]) => next4(q, a).length > 1);
-    Object.assign(S, { v6: 1, carry: 1, ev: [], skillAt: 1e9, cooAt: 1e9, round: 0, ph: "", pe: 0, hp: 1, eat: 0, cr: [], red: null, slow: null, res: null, lh: "", nk: 0 }); this.ez = 1; [S.q, S.ar] = this.opt.at || A[this.R() * A.length | 0]; this.used = [S.q + "." + S.ar];
+    Object.assign(S, { v6: 1, carry: 1, ev: [], skillAt: 1e9, cooAt: 1e9, round: 0, ph: "", pe: 0, hp: 1, eat: 0, cr: [], red: null, slow: null, res: null, lh: "", nk: 0, crown: this.opt.crown || null, party: this.opt.party || 0 }); this.ez = 1; [S.q, S.ar] = this.opt.at || A[this.R() * A.length | 0]; this.used = [S.q + "." + S.ar];
     for (const id in S.players) S.players[id].lr = 0; const e = this.emit; this.emit = () => { }; this.begin(); this.emit = e; // prvu karticu main nacrta iz stanja
   }
   hunters() { return Object.keys(this.P).filter(i => i !== this.pid); }
@@ -33,7 +34,7 @@ export class Rounds extends Game {
 
   // ---------------- 1. kartica ----------------
   begin(sw = null) {
-    const S = this.S, t = S.t, b = this.bird(), c = arenas(S.q)[S.ar], L = this.hunters(), H = {}; if (this.opt.party) { if (!this.tbag?.length) { this.tbag = [...TWIST_IDS]; for (let i = this.tbag.length - 1; i > 0; i--) { const j = this.R() * (i + 1) | 0; [this.tbag[i], this.tbag[j]] = [this.tbag[j], this.tbag[i]]; } } S.tw = (typeof window !== "undefined" && window.__tw) || this.tbag.pop(); } else S.tw = ""; const T = (this.cardT ?? RND.card[S.round ? 1 : 0]) + (S.tw && S.round ? 1 : 0); S.ev = TW_EV[S.tw] || [];
+    const S = this.S, t = S.t, b = this.bird(), c = arenas(S.q)[S.ar], L = this.hunters(), H = {}; if (this.opt.party) { if (!this.tbag?.length) { this.tbag = [...TWIST_IDS]; for (let i = this.tbag.length - 1; i > 0; i--) { const j = this.R() * (i + 1) | 0; [this.tbag[i], this.tbag[j]] = [this.tbag[j], this.tbag[i]]; } } S.tw = (typeof window !== "undefined" && window.__tw) || this.tbag.pop(); } else S.tw = S.round === SUR_AT - 1 && this.opt.sur || ""; const T = (this.cardT ?? RND.card[S.round ? 1 : 0] * ((this.opt.exp || 0) > 3 ? .78 : 1)) + (S.tw && S.round ? 1 : 0); S.ev = TW_EV[S.tw] || [];
     Object.assign(S, { ph: "card", wait: T, pe: r1(t + T), roundT: 0, q0: -1, ar0: -1, away: {}, po: {}, fan: [], sh: {}, gad: [], slip: [], boo: null, fin: null, alarm: null, red: null, slow: null, hp: 1, eat: 0, nk: 0, lh: "", reveal: 0, safe: 0, out: 0, k: 0 }); S.round++; setQ(S);
     this.bw = this.nom = null; this.poops.length = 0; this.camp = {}; this.mc = {}; this.wr = {}; this.et = 0; S.circ = { x: c.x, y: c.y, z: c.z, r: SWAP.r, u: 1e9, al: 1 };
     this.edge(c, L.length).forEach((p, k) => { const id = L[k], h = this.P[id]; H[id] = [p[0], r1(p[1] + .05), p[2], r1(Math.atan2(p[0] - c.x, p[2] - c.z))]; Object.assign(h, { x: H[id][0], y: H[id][1], z: H[id][2], yaw: H[id][3], pitch: 0, vx: 0, vy: 0, vz: 0, ground: true, launch: null, fall: 0, up: 0, mob: 0, stun: 0, rush: 0, aim: 0 }); if (this.br[id]) this.br[id] = bot0(); S.players[id].cd = {}; });
@@ -111,10 +112,10 @@ export class Rounds extends Game {
   }
   // igrač B iz sjedala id preuzme goluba, a A ispadne iz njega kao svoj lovac
   take(id, hit) {
-    const S = this.S, t = S.t, g = this.pid, A = S.players[g], B = S.players[id], b = this.bird(), h = this.P[id], ox = r1(h.x), oy = r1(h.y), oz = r1(h.z), an = B.name, bn = A.name; S.players[g] = B; S.players[id] = A; B.role = "golub"; A.role = A.my; A.cd = {}; B.cd = {}; S.sw++; S.done = B.pis; B.lr = S.round; b.stun = 0; b.cs = 0;
+    const S = this.S, t = S.t, g = this.pid, A = S.players[g], B = S.players[id], b = this.bird(), h = this.P[id], ox = r1(h.x), oy = r1(h.y), oz = r1(h.z), an = B.name, bn = A.name; S.players[g] = B; S.players[id] = A; B.role = "golub"; A.role = A.my; A.cd = {}; B.cd = {}; S.sw++; S.done = B.pis; B.lr = S.round; b.stun = 0; b.cs = 0; const rv = hit && A.rob?.[B.pl] ? 1 : 0; if (hit) { B.rob ??= {}; B.rob[A.pl] = (B.rob[A.pl] || 0) + 1; }
     for (const q of [g, id]) if (S.players[q].bot) this.br[q] = bot0(); else delete this.br[q]; this.fell[id] = t + SWAP.dizzy + 1; this.pun[id] = 0; this.mc[id] = null; this.cc = t + 2;
     if (hit) { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), f = [1, .5, 0].find(k => !hitBox(b.x + s * k, Math.max(.05, b.y - .4), b.z + c * k)) ?? 0; Object.assign(h, { x: r1(b.x + s * f), y: r1(Math.max(floorAt(b.x, b.z, b.y) + .02, b.y - .4)), z: r1(b.z + c * f), yaw: b.yaw, pitch: 0, vx: s * 2, vz: c * 2, vy: 4, ground: false, launch: null, mob: 0, up: 0, rush: 0, stun: 0, fall: SWAP.dizzy, fk: 2, aim: 0 }); }
-    return { a: g, b: id, an, bn, n: S.sw, ox, oy, oz, hx: h.x, hy: h.y, hz: h.z, hw: r1(h.yaw) };
+    return { a: g, b: id, an, bn, rv, rn: B.rob?.[A.pl] || 0, n: S.sw, ox, oy, oz, hx: h.x, hy: h.y, hz: h.z, hw: r1(h.yaw) };
   }
 
   // ---------------- 4. rezultat ----------------
@@ -125,7 +126,7 @@ export class Rounds extends Game {
     return { pl: L.sort((a, b) => a.lr - b.lr || (a.pis - b.pis) || this.R() - .5)[0].pl, why: "wait" };
   }
   result(how) {
-    const S = this.S, t = S.t, F = S.fin, b = this.bird(), T = this.resT ?? RND.res, nx = this.pick(), a = Math.atan2(b.x - F.x, b.z - F.z), ok = how === "dostava"; S.ph = "res"; S.wait = T; S.pe = r1(t + T); S.slow = null; S.safe = 1e9; if (S.tw === "div") S.ev = []; S.res = { how, id: S.players[this.pid].pl, nx: nx.pl, why: nx.why };
+    const S = this.S, t = S.t, F = S.fin, b = this.bird(), T = this.resT ?? RND.res * ((this.opt.exp || 0) > 3 ? .86 : 1), nx = this.pick(), a = Math.atan2(b.x - F.x, b.z - F.z), ok = how === "dostava"; S.ph = "res"; S.wait = T; S.pe = r1(t + T); S.slow = null; S.safe = 1e9; if (S.tw === "div") S.ev = []; S.res = { how, id: S.players[this.pid].pl, nx: nx.pl, why: nx.why, sp: !this.opt.party && this.opt.sur && S.round === SUR_AT - 1 ? 1 : 0 };
     if (ok) Object.assign(b, { x: F.x + Math.sin(a) * 1.5, z: F.z + Math.cos(a) * 1.5, yaw: a }); b.y = Math.max(0, birdFloor({ x: b.x, y: b.y, z: b.z })) + BR; Object.assign(b, { perched: 1, act: 0, sp: 0, vx: 0, vy: 0, vz: 0, turbo: 0, lift: 0, pitch: 0, bank: 0 }); for (const id of this.hunters()) Object.assign(this.P[id], { vx: 0, vz: 0, mob: 0 });
     this.emit({ k: "rezultat", ...S.res, s: T, b: [r1(b.x), r1(b.y), r1(b.z), r1(b.yaw)], x: F.x, y: F.y, z: F.z });
   }

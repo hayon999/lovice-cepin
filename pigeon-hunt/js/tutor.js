@@ -27,7 +27,7 @@ export class Lesson extends Rounds {
       case "boo": return ["📣", "One of them is Percy", "Shout BOO! Real pigeons jump"];
       case "wait": return ["👀", "Who didn't jump?", "Real pigeons jump at once"];
       case "shoot": return ["🎯", "Percy didn't jump. Shoot!", "The hit puts you in Percy's body"];
-      case "fly": { const b = this.bird(); return ["💌", "Fly to Aunt Rose!", `<em class="hp">${"<i></i>".repeat(Math.max(1, S.hp))}</em>${S.hp > 1 ? T ? "Just steer. The wings do the rest" : "Steer with the mouse" : "Last heart! One more hit and they take your body"}`, F ? `${Math.max(0, Math.round(hyp(b, F) - 2.8))}<small>m</small>` : ""]; }
+      case "fly": { const b = this.bird(); return ["💌", "Fly to Aunt Rose!", `<em class="hp">${"<i></i>".repeat(Math.max(1, S.hp))}</em>${S.hp > 1 ? T ? "Just steer. The wings do the rest" : "Steer with the mouse" : "Last heart! Don't get hit"}`, F ? `${Math.max(0, Math.round(hyp(b, F) - 2.8))}<small>m</small>` : ""]; }
       case "eat": return ["🥨", S.eat ? S.eat > 1 ? "One more crumb" : "Eat the next crumb" : "Eat the golden crumbs", `${hp(S.eat)}${S.eat ? "Every crumb is a heart" : T ? "Left thumb walks" : "W A S D walks"}`];
       case "hop": return ["🐦", "They shouted BOO! Hop!", "Real pigeons jump at once, so jump with them"];
     }
@@ -43,7 +43,7 @@ export class Lesson extends Rounds {
   steal(by, how) { const S = this.S, bot = S.players[by]?.bot; if (this.part === 2 || S.ph === "race" && !this.hit || bot && !this.hit) return false; if (S.ph === "race") return super.steal(by, how); const ok = super.steal(by, how); if (ok && S.fin) { S.fin.u = S.pe = S.t + BIG; this.go("fly"); } return ok; }
   pick() { return { pl: this.me, why: "les" }; }
   chase(how, by) { if (this.part === 2) return this.done(); return super.chase(how, by); }
-  boo(id) { super.boo(id); const S = this.S; if (id === this.who()) { S.players[id].cd.boo = r1(S.t + 1.6); if (this.bw) this.go("wait"); } }
+  boo(id) { super.boo(id); const S = this.S; if (id === this.who()) { S.players[id].cd.boo = r1(S.t + 1.6); if (this.bw) { this.go("wait"); S.slow = { k: .34, u: r1(S.t + BOO.w + BOO.hop + .1) }; } } }
   busted(b) { super.busted(b); const S = this.S; if (this.part === 1) { if (S.red) S.red.u = S.t + BIG; this.go("shoot"); } else { S.slow = null; this.oops++; this.booT = S.t + 3; this.go("eat"); } }
   begin(sw) { super.begin(sw); const S = this.S; if (this.t0 !== undefined && S.round > 1) { this.part = 2; this.crumbs(S.circ, this.bird()); this.S.les.n = "card"; } }
   open6() { super.open6(); this.S.pe = this.S.t + BIG; if (this.part === 2) this.go("eat"); }

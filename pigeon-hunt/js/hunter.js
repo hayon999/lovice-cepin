@@ -24,6 +24,15 @@ const ORDER = ["hips", "spine", "chest", "neck", "head", "clav_L", "uparm_L", "l
 const mt = {}; const mat = (k, o) => mt[k] ??= new THREE.MeshStandardMaterial(o);
 const bx = (w, h, l, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); return o; };
 const q1 = Q(), q2 = Q(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), UP = V(0, 1, 0);
+// kruna pobjednika zadnjeg meča: nazubljena traka s kuglicama; y je visina kape svakog lovca
+const HAT = { strijelac: [.2, .125], zamkar: [.155, .115], tehnicar: [.13, .115], pekarica: [.235, .125], sokolar: [.175, .13], kaskader: [.15, .13], ruza: [.17, .12] };
+export function crownMesh(r = .12) {
+  const g = new THREE.Group(), m = mat("kruna", { color: "#f4b52e", roughness: .3, metalness: .75, emissive: "#7a4c00", emissiveIntensity: .55, side: THREE.DoubleSide }), n = 5, N = n * 2, P = [], I = [];
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), h = i % 2 ? .55 : 1.25; P.push(s * r, 0, c * r, s * r * 1.16, h * r, c * r * 1.16); if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k, k + 1, k - 1); } }
+  const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); q.setIndex(I); q.computeVertexNormals(); const o = new THREE.Mesh(q, m), t = new THREE.Mesh(new THREE.TorusGeometry(r, r * .1, 8, 24).rotateX(Math.PI / 2), m); g.add(o, t);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(r * .15, 10, 8), m), j = new THREE.Mesh(new THREE.SphereGeometry(r * .13, 8, 6), mat(i % 2 ? "krg" : "krr", { color: i % 2 ? "#57c785" : "#e5533d", roughness: .25 })); b.position.set(Math.sin(a) * r * 1.16, r * 1.33, Math.cos(a) * r * 1.16); const e = a + Math.PI / n; j.position.set(Math.sin(e) * r * 1.05, r * .3, Math.cos(e) * r * 1.05); g.add(b, j); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
 export class Person {
   constructor(kind) {
     this.kind = kind; this.group = new THREE.Group(); const m = SkeletonUtils.clone(src[kind]); this.group.add(m); this.B = {}; this.R = {}; this.mq = {}; this.mp = {};
@@ -40,6 +49,7 @@ export class Person {
     const A = Q().setFromUnitVectors(this.R[b].clone().sub(this.R[a]).normalize(), mid.clone().sub(pa).normalize()), Bq = Q().setFromUnitVectors(this.R[c].clone().sub(this.R[b]).normalize(), end.clone().sub(mid).normalize());
     this.set(a, par, A); this.set(b, a, Bq); this.set(c, b, endQ ? endQ(Bq) : Bq);
   }
+  crown(on) { if (on && !this.kr) { const [y, r] = HAT[this.kind] || HAT.ruza; this.kr = crownMesh(r); this.kr.position.set(0, y, -.005); this.B.head.add(this.kr); } if (this.kr) this.kr.visible = !!on; }
   flinch() { this.fz = 1; }
   // Zorin laso i mreža koja joj padne na glavu
   lasso(dt) {
