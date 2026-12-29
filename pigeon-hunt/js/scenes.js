@@ -1,6 +1,6 @@
 // Kazališni završeci. Svaki ishod ima dvije verzije.
 import * as THREE from "three";
-import { Person } from "./hunter.js";
+import { Person, crownMesh } from "./hunter.js";
 import { makePigeon } from "./pigeon.js";
 import { feathers, firework, puff, decal } from "./fx.js";
 import { play } from "./audio.js";
@@ -21,7 +21,7 @@ export class EndScene {
     types.forEach((k, i) => { const p = new Person(k); const a = (i - (n - 1) / 2) * .34, R = 11.5; p.base = [X + Math.sin(a) * R, .1, Z + Math.cos(a) * R]; p.group.position.set(...p.base); p.group.rotation.y = w ? a + Math.PI : a; this.g.add(p.group); this.who.push(p); if (w && end.v < 3) for (let q = 0; q < 9; q++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.05 + Math.random() * .05, 8, 6).scale(1, .5, 1), new THREE.MeshStandardMaterial({ color: "#f3f2e6", roughness: .3 })); const b = q < 4 ? "head" : "chest", an = Math.random() * 6.28; s.position.set(Math.sin(an) * .1, q < 4 ? .22 + Math.random() * .04 : .05 + Math.random() * .16, q < 4 ? Math.cos(an) * .1 : .15 + Math.random() * .03); p.B[b].add(s); } });
     if (end.v === 3) { const o = this.who[wi]; if (o) { this.g.remove(o.group); this.who.splice(wi, 1); } this.los = makePigeon(); this.los.group.scale.setScalar(2.2); this.g.add(this.los.group); this.tw = label(nm.win, "#f7c42e", 1.25); this.tl = label(nm.last, "#f6efdc"); this.g.add(this.tw, this.tl); }
     if (w && end.v === 2) this.fl = Array.from({ length: 13 }, (_, i) => { const p = makePigeon({ simple: true }), a = i * 2.4, r = 1 + Math.sqrt(i) * .62; p.group.position.set(X + Math.cos(a) * r, .43, Z + 13 + Math.sin(a) * r); p.group.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); this.g.add(p.group); return p; });
-    this.ruza = new Person("ruza"); this.g.add(this.ruza.group); this.ruza.group.position.set(X + 6.5, .1, Z + 9); this.ruza.group.rotation.y = .4; this.bird = makePigeon(); this.g.add(this.bird.group);
+    this.ruza = new Person("ruza"); this.g.add(this.ruza.group); this.ruza.group.position.set(X + 6.5, .1, Z + 9); this.ruza.group.rotation.y = .4; this.bird = makePigeon(); this.g.add(this.bird.group); if (nm?.crown) this.bird.crown(1, crownMesh);
     if (w && !end.v) { const gold = new THREE.MeshStandardMaterial({ color: "#e0a63a", metalness: 1, roughness: .24 }); const s = this.st = makePigeon(); s.group.traverse(o => o.isMesh && (o.material = gold)); s.update(.5, { flap: 0, perched: 1, letter: 1 }, 0); s.update(.5, { flap: 0, perched: 1, letter: 1 }, 0); s.group.scale.setScalar(4.2); this.g.add(s.group); this.lift = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.5, 7, 32), new THREE.MeshStandardMaterial({ color: "#d9d2c2", roughness: .6 })); this.g.add(this.lift); }
     if (!w && end.v === 1) { this.halo = new THREE.Mesh(new THREE.TorusGeometry(.2, .025, 8, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffe9a0" })); this.g.add(this.halo); this.bird.mats.body.color.set("#ffffff"); }
     this.g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); play(w ? "pobjeda" : "poraz");
@@ -65,7 +65,7 @@ export class LobbyScene {
   constructor(scene, cam, box) { this.sc = scene; this.cam = cam; this.box = box; this.g = new THREE.Group(); scene.add(this.g); this.m = new Map(); this.t = 0; const mt = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8 }); this.crate = new THREE.Group(); for (const [w, h, y, c] of [[.86, .8, .4, "#a3743f"], [.92, .09, .06, "#7a5229"], [.92, .09, .76, "#7a5229"]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mt(c)); o.position.y = y; o.castShadow = o.receiveShadow = true; this.crate.add(o); } this.g.add(this.crate); }
   // list: { id, name, sub, role, bot, me, any }
   set(list) {
-    const live = new Set(), n = list.length; list.forEach((p, i) => { live.add(p.id); let o = this.m.get(p.id); const was = !!o; if (o && (o.role !== p.role || o.any !== !!p.any)) { this.drop(p.id, o); o = null; } const x = X + (i - (n - 1) / 2) * 1.5;
+    const live = new Set(), n = list.length; list.forEach((p, i) => { live.add(p.id); let o = this.m.get(p.id); const was = !!o; if (o && (o.role !== p.role || o.any !== !!p.any)) { this.drop(p.id, o); o = null; } const g = list.findIndex(q => q.role === "golub"), x = X + (i - (n - 1) / 2) * 1.5 + (g < 0 ? 0 : Math.sign(i - g) * .45); /* golub na sanduku treba mjesta za krila */
       if (!o) { const f = p.role === "golub" ? makePigeon() : new Person(p.role), el = document.createElement("div"); o = { f, el, role: p.role, any: !!p.any, x, at: this.t, air: this.n && !was && !p.bot ? 1 : 0 }; if (p.any) this.shade(f, p.role); this.g.add(f.group); this.box.append(el); this.m.set(p.id, o); f.group.position.set(x, .1, Z + 13); if (!o.air) puff(x, 1, Z + 13, 16, { c: "#f3ead6", v: 2.4, l: .5, s: .35, a: .7 }); }
       o.to = x; o.el.className = p.me ? "me" : p.bot ? "bot" : ""; o.el.innerHTML = "<b></b><span></span>"; o.el.firstChild.textContent = p.name; o.el.lastChild.textContent = p.sub; });
     for (const [id, o] of this.m) if (!live.has(id)) this.drop(id, o); this.n = n;

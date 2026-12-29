@@ -41,6 +41,10 @@ export function ray(ox, oy, oz, dx, dy, dz, max) {
   return best;
 }
 export function inCrown(x, y, z, pad = 0) { for (const c of crowns) { const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = c.r + pad; if (dx * dx + dy * dy + dz * dz < r * r) return c; } return null; }
+// smreke su stošci, a kugle iz crowns ih samo otprilike prate; kamera isječka mora znati točno
+const cones = [], inCone = (x, y, z, pad = 0) => cones.some(c => y > c.y - pad && y < c.y + c.h && Math.hypot(x - c.x, z - c.z) < c.R * (1 - Math.max(0, y - c.y) / c.h) + pad);
+export const leafy = (x, y, z, pad = 0) => !!inCrown(x, y, z, pad) || inCone(x, y, z, pad);
+export function veil(a, b) { let n = crownBetween(a, b); if (cones.length) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), k = Math.max(3, Math.ceil(L / .35)); for (let i = 0; i < k; i++) { const t = i / k; if (inCone(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) n += L / k; } } return n; }
 export function crownBetween(a, b) { // ukupna debljina krošnji na crti
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1; let sum = 0;
   for (const c of crowns) { const t = clamp(((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / (L * L), 0, 1), px = a.x + dx * t - c.x, py = a.y + dy * t - c.y, pz = a.z + dz * t - c.z, d2 = px * px + py * py + pz * pz, r2 = c.r * c.r; if (d2 < r2) sum += 2 * Math.sqrt(r2 - d2); }
@@ -194,12 +198,12 @@ export function buildWorld({ grass = 9000 } = {}) {
     const hasBox = (x, z, pad) => { let hit = false; near(x, z, pad, b => { if (b.y1 > .3 && x + pad > b.x0 && x - pad < b.x1 && z + pad > b.z0 && z - pad < b.z1) hit = true; }); return hit; };
     const pines = [], pine = (x, z, s = 1) => {
       pines.push([x, z]); M.cyl("drvo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
-      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); }
+      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); cones.push({ x, z, y: y0, h, R }); }
     };
     // ---- 1. Christmas Market: veliki bor, kućice u krugu ----
     trod(-27, -27, 27, 27, C("#c9c4bd"));
     { M.cyl("drvo", 0, 0, 0, 1.3, .7, 9, C("#4f3b2e"), 12); box(-1.1, 0, -1.1, 1.1, 27, 1.1, "deblo"); const og = ["#d8402f", "#f0a52a", "#3f7fd6", "#f6efdc"].map(C);
-      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("glatko", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("glatko", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 });
+      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("glatko", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("glatko", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 }); cones.push({ x: 0, z: 0, y: y0, h, R });
         for (let k = 0; k < 9; k++) { const a = k * .7 + i * 1.3, q = .25 + (k % 3) * .22, rr = R * (1 - q) + .15; M.geo(k % 2 ? "zuto" : "glatko", new THREE.IcosahedronGeometry(k % 2 ? .22 : .38, 1), k % 2 ? C("#fff1cf") : og[(k + i) % 4], tr4(Math.cos(a) * rr, y0 + h * q, Math.sin(a) * rr)); } }
       M.geo("zuto", new THREE.OctahedronGeometry(1.25, 0), C("#ffe27a"), tr4(0, 31.6, 0)); M.cyl("glatko", 0, 0, 0, 2.6, 2.4, .5, C("#8a4b3a"), 16); box(-2.3, 0, -2.3, 2.3, .5, 2.3, "sitno"); }
     for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4, x = Math.cos(a) * 24, z = Math.sin(a) * 24, al = k % 4 === 1 || k % 4 === 2; house(x - (al ? 3 : 2.4), z - (al ? 2.4 : 3), x + (al ? 3 : 2.4), z + (al ? 2.4 : 3), 1, [C("#b5654a"), C("#8c5a3c"), C("#a8743c"), C("#7d4a3a")][k % 4], al);
@@ -373,6 +377,8 @@ const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.tim
   #endif
   float a=${amt}*(1.+uW*3.); transformed.x+=sin(uT*1.6+wp.x*.35+wp.z*.3)*a+sin(uT*4.3+wp.y*2.+wp.x)*a*.35; transformed.z+=cos(uT*1.3+wp.z*.4)*a*.7; }`); }; return mat; };
 const oneNormal = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; return mat; };
+// lišće uz samu kameru se prorijedi, da krošnja nikad ne zakloni cijeli ekran
+const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition); if(nd<6.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.6,6.,nd)) discard;"); }; return mat; };
 function buildTrees(list, root, r) {
   const kinds = { lipa: [[0, 6.6, 0, 3.1], [1.9, 5.6, .6, 2.3], [-1.6, 5.8, 1.1, 2.3], [-.4, 5.5, -1.9, 2.3], [.5, 8.4, .1, 2]], jesen: [[0, 6, 0, 2.8], [1.6, 5.2, -.8, 2], [-1.5, 5.4, .7, 2.1], [.2, 7.6, .2, 1.9]], topola: [[0, 4.6, 0, 1.6], [0, 6.8, 0, 1.75], [.1, 9, 0, 1.55], [0, 11, 0, 1.1]] };
   const bark = new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 });
@@ -388,7 +394,7 @@ function buildTrees(list, root, r) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     const map = T.leafCard(k, 31), mat = windy(new THREE.MeshStandardMaterial({ map, alphaTest: .45, side: THREE.DoubleSide, roughness: .9 }), .045);
     // lišće ne smije potamnjeti na stražnjoj strani
-    oneNormal(mat);
+    nearFade(oneNormal(mat));
     const me = new THREE.InstancedMesh(g, mat, L.length); me.castShadow = true; me.receiveShadow = true;
     me.customDepthMaterial = windy(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: .45 }), .045);
     const tg = [new THREE.CylinderGeometry(.13, .3, k === "topola" ? 9 : 6, 8).translate(0, k === "topola" ? 4.5 : 3, 0)]; if (k !== "topola") for (let i = 0; i < 4; i++) tg.push(new THREE.CylinderGeometry(.05, .12, 3, 5).translate(0, 1.5, 0).rotateZ(.75).rotateY(i * 1.6 + .4).translate(0, 3 + i * .35, 0));

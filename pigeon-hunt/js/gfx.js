@@ -16,7 +16,7 @@ export let renderer, scene, camera, sun, hemi, composer, sky;
 let gtao, bloom, smaa, grade, env, pm, qual = 2, slow = 0, quick = 0, autoQ = true, frameT = 0;
 export const quality = () => qual;
 
-const SUN = new THREE.Vector3(-.46, .72, .52).normalize();
+export const SUN = new THREE.Vector3(-.46, .72, .52).normalize();
 const LOOK = { // boje i jačine po vremenu
   dan:   { top: "#5f86ab", mid: "#aebfca", low: "#d8dcd8", fog: "#b9cbd0", f0: 230, f1: 860, sun: "#ffe6bd", si: 5.1, hi: .74, env: .8, exp: 1.0, cloud: .55, emi: 0, wind: 0 },
   magla: { top: "#a7b0b4", mid: "#b6bdbf", low: "#bcc2c2", fog: "#b3babb", f0: 6, f1: 82, sun: "#f2eee4", si: 1.3, hi: .9, env: .75, exp: 1.1, cloud: .9, emi: .5, wind: .1 },
@@ -34,6 +34,7 @@ export function setWeather(list, now = false) {
   if (list.includes("noc") && list.includes("magla")) { l.f0 = 5; l.f1 = 95; } if (list.includes("oluja")) l.wind = 1; if (list.includes("magla") && list.includes("oluja")) l.f1 = 100;
   for (const k of KC) { goal[k].set(l[k]); if (now) cur[k].copy(goal[k]); } for (const k of KN) { goal[k] = l[k]; if (now) cur[k] = l[k]; }
 }
+let gain = 1; export const setGain = v => { gain = v; }; // isječak u hladu dobije malo više svjetla
 let flash = 0; export const lightning = () => { flash = 1; }, calm = () => { flash = 0; };
 
 export function initGfx(canvas, q = 2) {
@@ -87,7 +88,7 @@ export function updateGfx(dt, t, focus) {
   flash = Math.max(0, flash - dt * 3); const fl = flash > .55 || (flash > .2 && flash < .35) ? flash : 0;
   scene.fog.color.copy(cur.fog); scene.fog.near = cur.f0; scene.fog.far = cur.f1; const u = sky.material.uniforms; u.t.value = t; u.cl.value = cur.cloud; u.si.value = Math.min(1, cur.si / 2.5); u.star.value = clamp(cur.emi - .8, 0, 1); u.fl.value = fl;
   // u magli i nebo mora biti magla
-  sky.position.copy(camera.position); sun.color.copy(cur.sun); sun.intensity = cur.si + fl * 5; hemi.intensity = cur.hi + fl * 2; scene.environmentIntensity = cur.env; renderer.toneMappingExposure = cur.exp;
+  sky.position.copy(camera.position); sun.color.copy(cur.sun); sun.intensity = cur.si + fl * 5; hemi.intensity = cur.hi + fl * 2; scene.environmentIntensity = cur.env; renderer.toneMappingExposure = cur.exp * gain;
   W.wind.value = cur.wind; W.time.value = t; for (const m of W.emissive) { m.userData.e ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.e + cur.emi * (m === W.mats.izlog ? .3 : .65); }
   if (W.water) W.water.offset.set(Math.sin(t * .1) * .02, t * .03); if (W.blades) W.blades.rotation.z = t * (.5 + cur.wind);
   const s = sun.shadow.camera.right * 2 / sun.shadow.mapSize.x * 4; snap.copy(focus).divideScalar(s).round().multiplyScalar(s); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(SUN, 210);
