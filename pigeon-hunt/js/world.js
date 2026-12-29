@@ -28,6 +28,15 @@ export function near(x, z, r, fn) {
   const seen = new Set();
   for (let i = Math.floor((x - r) / G); i <= Math.floor((x + r) / G); i++) for (let j = Math.floor((z - r) / G); j <= Math.floor((z + r) / G); j++) { const l = grid.get(key(i, j)); if (l) for (const b of l) if (!seen.has(b)) { seen.add(b); fn(b); } }
 }
+// vanjska kamera ne smije stajati u zidu ni tik uza nj: kugla polumjera r oko nje istisne se iz svake kutije
+export function roomy(p, r = .4) {
+  for (let k = 0; k < 4; k++) { let hit = 0;
+    near(p.x, p.z, r + .1, b => { const x = clamp(p.x, b.x0, b.x1), y = clamp(p.y, b.y0, b.y1), z = clamp(p.z, b.z0, b.z1), dx = p.x - x, dy = p.y - y, dz = p.z - z, d = Math.hypot(dx, dy, dz); if (d >= r) return; hit = 1;
+      if (d > 1e-4) { const f = (r + .01 - d) / d; p.x += dx * f; p.y += dy * f; p.z += dz * f; return; }
+      const a = p.x - b.x0, c = b.x1 - p.x, e = p.z - b.z0, f = b.z1 - p.z, g = b.y1 - p.y, m = Math.min(a, c, e, f, g); if (m === a) p.x = b.x0 - r; else if (m === c) p.x = b.x1 + r; else if (m === e) p.z = b.z0 - r; else if (m === f) p.z = b.z1 + r; else p.y = b.y1 + r; });
+    if (!hit) break; }
+  return p;
+}
 export function groundY(x, z) { return x > RIVER.x0 && x < RIVER.x1 && Math.abs(z) < HALF + 200 ? RIVER.bed : 0; }
 // udaljenost do prve prepreke na zraci (ili max)
 export function ray(ox, oy, oz, dx, dy, dz, max) {
