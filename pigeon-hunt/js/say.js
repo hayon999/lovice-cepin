@@ -1,7 +1,7 @@
 // Likovi govore: kratka šala u oblačiću iznad glave, uz brbljanje bez pravih riječi. To nikad nije uputa.
 // Na ekranu su najviše dva oblačića, a isti redak se ne ponovi dok se ostali ne izredaju. Isto radi u partiji i u isječku.
 import * as THREE from "three";
-import { clamp } from "./config.js";
+import { clamp, KIP } from "./config.js";
 
 // _ vrijedi za sve, ostalo za pojedinog lovca
 const LINES = {
@@ -26,6 +26,11 @@ const LINES = {
   // golub bomba prešla je na njega
   // prijatelj ga je gurnuo među golubove
   guran: { _: ["TRAITOR!", "HEY!", "We were friends!", "Not cool!", "I'll remember this!"], sokolar: ["Respect your elders!"], kaskader: ["I do my own falls!"] },
+  // „Statues”: ulovljen, i teta Ruža koja ga je ulovila
+  kipnuo: { _: ["I didn't move!", "It was the wind!", "I only blinked!", "I sneezed!", "Is that... a HANDBAG?!", "My leg itched!"], tehnicar: ["Lag! That was lag!"], strijelac: ["My knee clicked!"], sokolar: ["At my age?!"], kaskader: ["Worth it!"], pekarica: ["I smelled bread!"], zamkar: ["A twig moved!"] },
+  vidim: { _: ["I SAW THAT!", "Eyes in my back!", "Caught you, sweetie!", "You blinked!", "Nice try, dear!", "BAG!"] },
+  sumnja: { _: ["Who moved?!", "Hmmmm...", "I heard something.", "Such lovely statues.", "Nobody moves!"] },
+  stigao: { _: ["How did you get here?!", "I looked away for ONE second!", "You again?!", "Fine. You win."] },
   // teta Ruža kad golub stigne, i kad stigne gol
   ruza: { _: ["For me?", "Finally!", "You're late, sweetie!", "Such a good bird!", "Is it from my son?"] },
   gola: { _: ["Where are your clothes?!", "Oh my!", "Cover yourself!", "In MY street?!", "You'll catch a cold!"] },
@@ -84,6 +89,8 @@ const last = {}; let any = -9, lt = 0;
 // usputna misao lovca koji traži
 export function muse(id, S) { const t = S.t, y = S.players[id]?.my || ""; if (t - any < 2 && t >= lt) return null; const q = line("trazi", y, Math.random() * 1e6); if (!q) return null; last[id] = any = lt = t; return [[id, q, 0, y, 0, null]]; }
 // domaćin za događaj bira šalu: [tko, tekst, za koliko, čiji glas, je li golub, mjesto]; putuje s događajem, pa je svi vide jednaku, i u isječku
+// glava divovske tete Ruže
+const RH = S => [S.ln.x, S.ln.y + 2.05 * KIP.big, S.ln.z];
 export function react(e, S, pid) {
   const t = S.t, L = S.players; if (t < lt) { any = -9; for (const k in last) delete last[k]; } lt = t;
   const out = [], h = Math.round((e.x || 0) * 37 + (e.z || 0) * 53 + (e.y || 0) * 11), my = id => L[id]?.my || "", go = (w, kind, d, type, gap, all, at) => { if (t - (last[w] ?? -9) < gap || t - any < all) return; const q = line(kind, type, h); if (!q) return; last[w] = any = t + d; out.push([w, q, d, type, w === "g" || w === "l" ? 1 : 0, at]); };
@@ -96,6 +103,9 @@ export function react(e, S, pid) {
     case "nosi": go(e.id, "krivi", .5, my(e.id), 5, .8); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
     case "gurni": if (e.to && !e.w) go(e.to, "guran", .12, my(e.to), 4, 1.5); break;
+    case "kip": if (e.f === 3 && S.ln && (h + S.hot.n) % 2 === 0) go("r", "sumnja", .15, "ruza", 5, 1.5, RH(S)); break;
+    case "kipudar": if (S.ln && (h & 1 || e.id === pid)) go("r", "vidim", .1, "ruza", 1.6, .5, RH(S)); else go(e.id === pid ? "g" : e.id, e.by ? "guran" : "kipnuo", .7, my(e.id), 3, .5); break;
+    case "kipkraj": if (S.ln) go("r", "stigao", .5, "ruza", 0, -9, RH(S)); break;
     case "dostava": go("r", S.nk ? "gola" : "ruza", .3, "ruza", 0, -9, [e.x, e.y + 2.1, e.z]); break;
   }
   return out.length ? out : null;
