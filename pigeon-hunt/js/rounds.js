@@ -8,7 +8,7 @@
 // Okret (S.rl): dok se golub vrti (S.rol), meci ga promaše. Svaka pojedena mrvica donese jedan okret.
 import * as W from "./world.js";
 import * as Kip from "./statues.js"; import * as Egg from "./eggs.js";
-import { BUB, TYPES, LEAP, KIP, RND, NAT, RIV, RACE, SWAP, BOO, TIME, WIND, SHOT_GAP, SHOT_R, RUN, TOP, RIDE, MOON, BONK, HOT, ZAR, EGG, ROLL, GAP6, clamp, lerp, damp, wrap } from "./config.js";
+import { BUB, WOB, TYPES, LEAP, KIP, RND, NAT, RIV, RACE, SWAP, BOO, TIME, WIND, SHOT_GAP, SHOT_R, RUN, TOP, RIDE, MOON, BONK, HOT, ZAR, EGG, ROLL, GAP6, clamp, lerp, damp, wrap } from "./config.js";
 import { Game, COMMON_N, BR, EYE, commonAt, setQ, arenas, next4, route, rlen, raceAim, raceCoins, stepHunter, landAt, findPath, wetAt, stepBird, flush, birdFloor, floorAt, flat, hitBox, inBoo, setTimeout2 as later, r1, seen, rideAt, rideT, inT, homeOf, lapOf, lapEnd, leapAt, leap, reach } from "./sim.js";
 
 const O = {}, bot0 = () => ({ n: 0, path: [], next: 0, see: 0, mag: 99, cool: 0, ax: 0, ay: 0, cds: {}, rt: Math.random() * .3 });
@@ -230,6 +230,10 @@ export class Rounds extends Game {
       if (m < ROLL.near && Q && !Q.k && t < Math.max(Q.u, S.safe) + .08) { const P = S.players[this.pid]; P.izmak = (P.izmak || 0) + 1; this.dgN = (this.dgN || 0) + 1; if (this.dgN === 1 && (!this.br[this.pid] || !this.br[q.id]) && t > (this.slwT || 0)) { this.slwT = t + 3; S.slow = { k: ROLL.slow[0], u: r1(t + ROLL.slow[1]) }; } this.emit({ k: "izmak", id: this.pid, by: q.id, n: this.dgN, m: r1(m), slow: S.slow, x: r1(b.x), y: r1(b.y), z: r1(b.z) }); return false; }
       return s1 < q.l; });
   }
+  close(id, how, m) {
+    const S = this.S, t = S.t, b = this.bird(); if (how !== "metak" || this.br[id] || S.hot || S.ph !== "race") return super.close(id, how, m); if (S.end || S.wait || m > WOB.m || b.perched || id === this.pid || t < S.safe || t < (this.wbT || 0) || S.rol && !S.rol.k && t < S.rol.u) return;
+    this.wbT = t + WOB.cd; S.players[this.pid].tijesno = (S.players[this.pid].tijesno || 0) + 1; if (this.br[this.pid]) { b.wob = t + WOB.s; b.turbo = 0; b.sp *= .78; } this.emit({ k: "close", id, how, c: 0, m: r1(m), wb: 1, x: r1(b.x), y: r1(b.y), z: r1(b.z) });
+  }
   pluck() { return 0; } // izmet zaslijepi i na njemu se poskliznu, ali pero ostaje onomu tko ga je zaradio
   race6(b) {
     const S = this.S, F = S.fin, t = S.t; S.reveal = t + .3; this.bullets6(b); this.leaps6(b);
@@ -296,7 +300,7 @@ export class Rounds extends Game {
   }
   zarT(id, by, how, ppl) {
     const S = this.S, t = S.t, Q = S.hot, h = this.P[id], q = by === this.pid ? this.bird() : this.P[by], V = S.players[id], B = S.players[by], x = h.x - q.x, z = h.z - q.z, l = Math.hypot(x, z) || 1; B.ptic = (B.ptic || 0) + 1; if (ppl.length < 2) return this.zarEnd(by, id, how);
-    const lp = ppl.length === 2 ? S.players[ppl.find(o => o !== id)].pl : ""; S.hot = { ...Q, p: 0, n: Q.n + 1, L: { ...Q.L, [V.pl]: r1(t + ZAR.up) }, go: r1(lp ? t + ZAR.lgo : by === this.pid ? t + ZAR.go : Q.go), last: lp, u: lp ? r1(t + ZAR.last) : Q.u }; if (lp) { S.slow = { k: LEAP.slow[0], u: r1(t + .4) }; this.jzF = 0; }
+    const lp = ppl.length === 2 ? S.players[ppl.find(o => o !== id)].pl : ""; S.hot = { ...Q, p: 0, n: Q.n + 1, L: { ...Q.L, [V.pl]: r1(t + ZAR.up) }, go: r1(lp ? t + ZAR.lgo : by === this.pid ? t + ZAR.go : Q.go), last: lp, u: lp ? r1(t + ZAR.last) : Q.u }; if (lp) { S.slow = { k: LEAP.slow[0], u: r1(t + .4) }; this.jzF = 0; const z = ppl.find(o => o !== id); this.jzT ??= {}; this.jzT[z] = Math.max(this.jzT[z] || 0, t + ZAR.air + .3); if (this.jzA?.[z] && this.jzA[z].c < t + .9) { delete this.jzA[z]; this.emit({ k: "zarzam", id: "", to: z, d: 0 }); } }
     this.emit({ k: "zaraza", id, by, how, left: ppl.length - 1, hot: S.hot, slow: S.slow, x: r1(h.x), y: r1(h.y), z: r1(h.z) }); this.trip(id, "golub", .7, 1, x / l * 4, 4.5, z / l * 4, by, true); this.fell[id] = t + ZAR.up - .2;
   }
   zarEnd(by, id, how) {
@@ -334,7 +338,7 @@ export class Rounds extends Game {
   flockB(id, dt) {
     const S = this.S, t = S.t, p = this.P[id], B = this.br[id], Q = S.hot, R = Math.random, k = Math.min(1.1, this.kk(id)), m = Math.min(1, k); p.q = p.aim = 0; p.nv = 1; p.ch = ZAR.v * lerp(.9, 1, m); B.wu = null; const L = this.hunters().filter(o => !Q.L[S.players[o].pl] && !this.P[o].launch);
     if (p.fall > 0 || p.mob > 0 || p.launch || !L.length || t < Q.L[S.players[id].pl] - .3) { stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev); ringIn(p, S.circ); return; }
-    if (!(t < B.zu) || !L.includes(B.zq)) { B.zu = t + .7 + R() * .8; B.zq = L.map(o => [hyp(this.P[o], p) + R() * 5, o]).sort((a, b) => a[0] - b[0])[0][1]; B.rp = 0; } const g = this.P[B.zq], d = hyp(g, p);
+    if (!(t < B.zu) || !L.includes(B.zq)) { B.zu = t + .7 + R() * .8; B.zq = L.map(o => [hyp(this.P[o], p) + R() * 5 + (t < (this.jzT?.[o] || 0) + 1.6 ? 7 : 0), o]).sort((a, b) => a[0] - b[0])[0][1]; B.rp = 0; } const g = this.P[B.zq], d = hyp(g, p);
     if (t > (B.rp || 0)) { B.rp = t + .2 + R() * .2; const e = Math.min(.55, d / 14) * Math.min(1, k + .15), x = g.x + (g.vx || 0) * e, z = g.z + (g.vz || 0) * e, D = Math.hypot(x - p.x, z - p.z) || 1; B.path = W.ray(p.x, p.y + .9, p.z, (x - p.x) / D, 0, (z - p.z) / D, D) > D - .5 ? [[x, z]] : findPath(p.x, p.z, g.x, g.z); if (!B.path.length) B.path = [[x, z]]; }
     while (B.path.length > 1 && Math.hypot(B.path[0][0] - p.x, B.path[0][1] - p.z) < 1.3) B.path.shift(); p.yaw = wrap(p.yaw + wrap(Math.atan2(-(B.path[0][0] - p.x), -(B.path[0][1] - p.z)) - p.yaw) * damp(9, dt)); p.pitch = 0;
     const er = lerp(LEAP.err[0], LEAP.err[1], m), at = o => { const g = this.P[o]; return leapAt(p, { x: g.x, y: g.y + 1, z: g.z, vx: g.vx, vy: 0, vz: g.vz }, p.yaw); };
@@ -364,7 +368,7 @@ export class Rounds extends Game {
   // golub bomba kojim upravlja računalo: juri najbližega tko ju nije upravo predao
   hotBird(p, dt, B, I) {
     const S = this.S, t = S.t, Q = S.hot, R = Math.random, k = this.kk(this.pid); if (p.perched) flush(p); if (Q.z === 1 && this.zalet(p, dt, B, I)) return; let hm = 1;
-    if (!(t < B.hu) || !this.P[B.hq] || S.players[B.hq]?.role === "golub" || turned(S, B.hq)) { B.hu = t + lerp(1.7, .8, Math.min(1, k)); const L = this.hunters().filter(id => !(S.players[id].pl === Q.by && t < Q.iu) && !turned(S, id)).map(id => [hyp(this.P[id], p) + R() * 5 + (this.P[id].launch ? 30 : 0) + (Q.z === 1 && !Q.n && !S.players[id].bot ? 6 : 0), id]).sort((a, b) => a[0] - b[0]); B.hq = L[0]?.[1]; B.hw = (R() - .5) * lerp(.9, .25, k); }
+    if (!(t < B.hu) || !this.P[B.hq] || S.players[B.hq]?.role === "golub" || turned(S, B.hq)) { B.hu = t + lerp(1.7, .8, Math.min(1, k)); const L = this.hunters().filter(id => !(S.players[id].pl === Q.by && t < Q.iu) && !turned(S, id)).map(id => [hyp(this.P[id], p) + R() * 5 + (this.P[id].launch ? 30 : 0) + (Q.z === 1 && !Q.n && !S.players[id].bot ? 6 : 0) + (Q.z === 1 && t < (this.jzT?.[id] || 0) + 1.6 ? 7 : 0), id]).sort((a, b) => a[0] - b[0]); B.hq = L[0]?.[1]; B.hw = (R() - .5) * lerp(.9, .25, k); }
     const h = this.P[B.hq]; if (h) { const d = hyp(h, p), m = Math.min(.5, d / 16) * Math.min(1, k + .2), pl = Q.z === 1 && !S.players[B.hq].bot; if (pl) { const T = lerp(ZAR.T[0], ZAR.T[1], this.jak(this.pid)); if (d < 4.2) hm = .6; if (d > 2 && d < 8 && t + T >= Q.go && this.slob(B.hq, T) && W.ray(p.x, p.y, p.z, (h.x - p.x) / d, 0, (h.z - p.z) / d, d) > d - .7) { this.digni(p, B, B.hq, t + T); this.najavi([this.pid], B.hq, T); return void this.zalet(p, dt, B, I); } } let x = h.x + (h.vx || 0) * m, z = h.z + (h.vz || 0) * m; if ((B.wl = (B.wl || 0) - dt) < 0) { B.wl = .3; const D = Math.hypot(x - p.x, z - p.z) || 1; B.via = W.ray(p.x, p.y, p.z, (x - p.x) / D, 0, (z - p.z) / D, D) < D - 1 ? findPath(p.x, p.z, h.x, h.z) : null; } if (B.via?.length) { while (B.via.length > 1 && Math.hypot(B.via[0][0] - p.x, B.via[0][1] - p.z) < 2) B.via.shift(); [x, z] = B.via[0]; }
       const slow = t < Q.go ? 1 : 0; I.yaw = Math.atan2(-(x - p.x), -(z - p.z)) + Math.sin(t * 2.6) * lerp(.4, .1, k) + (B.hw || 0) * (d > 5 ? 1 : .3); I.pitch = clamp(((d < 7 ? h.y : Math.max(0, birdFloor(p))) + 1.35 - p.y) * .45, -.5, .5); I.fwd = !slow; I.brake = !!slow; if (!slow && !Q.last && !pl && d < 9 && d > 2.5 && t > (B.da ??= t + .8)) { B.da = t + RND.dash[1] + R() * lerp(2.5, .6, k); p.turbo = .4; this.emit({ k: "nalet", id: this.pid, x: r1(p.x), y: r1(p.y), z: r1(p.z) }); } }
     p.cs = 0; p.hv = 1; p.hk = hotV(S) * lerp(.88, 1, Math.min(1, k)) * hm; p.en = 100; stepBird(p, I, dt, S.ev); knock(p, dt); ringIn(p, S.circ);
@@ -478,7 +482,7 @@ export class Rounds extends Game {
   // ---------------- bot lovac u potjeri ----------------
   // trči pred goluba, digne pušku (golub to vidi), nanišani i opali; vještina mu skraćuje pripremu i smanjuje rasap
   // liga: kad igrač vodi, protivnici se trgnu, a kad gubi, malo popuste
-  drift() { const S = this.S, L = Object.values(S.players), H = L.filter(p => !p.bot); if (!this.opt.lg || H.length !== 1) return 0; const v = p => S.mode === "vrijeme" ? (p.vr || 0) / (S.goal / 3) : p.pis || 0; return clamp((v(H[0]) - Math.max(0, ...L.filter(p => p.bot).map(v))) * .3, -.25, .6) * clamp(1.35 - this.k, .35, 1); }
+  drift() { const S = this.S, L = Object.values(S.players), H = L.filter(p => !p.bot); if (!this.opt.lg || H.length !== 1) return 0; const v = p => S.mode === "vrijeme" ? (p.vr || 0) / (S.goal / 3) : p.pis || 0; return clamp((v(H[0]) - Math.max(0, ...L.filter(p => p.bot).map(v))) * RIV.dr[0], RIV.dr[1], RIV.dr[2]) * clamp(1.35 - this.k, .35, 1); }
   kk(id) {
     const P = this.S.players; if (!this.nat) { const L = Object.values(P).filter(q => q.bot), v = L.map((q, i) => NAT[q.name] ?? [.2, 0, -.2][i % 3]), m = v.reduce((a, b) => a + b, 0) / (L.length || 1); this.nat = {}; L.forEach((q, i) => { this.nat[q.pl] = clamp(v[i] - m, -.3, .3); }); }
     return clamp(this.k + this.drift() + (this.nat[P[id].pl] || 0) * lerp(.6, 1, Math.min(1, this.k)), 0, 1.8);
@@ -570,6 +574,6 @@ export class Rounds extends Game {
     // igrač ga nišani: nakon kratkog straha naglo skrene, pa neko vrijeme leti ravno i opet ga se može pogoditi
     B.am = am ? (B.am || 0) + dt : Math.max(0, (B.am || 0) - dt * 2); if (B.am > lerp(RIV.fear[0], RIV.fear[1], kb) * lerp(1, .6, k2) && t > (B.jk || 0)) { B.jk = t + lerp(RIV.jink[0], RIV.jink[1], kb) * lerp(1, .65, k2) * (.75 + R() * .5); B.dg = t + .3 + R() * .3; B.ds = (R() < .5 ? 1 : -1) * lerp(1.2, 1.7, kb); B.dv = R() < .5 ? 1.6 : -1; }
     const dg = t < (B.dg || 0); I.yaw = Math.atan2(-(g[0] - p.x), -(g[1] - p.z)) + Math.sin(t * lerp(2.3, 3.4, kb)) * lerp(.16, foe < 34 ? lerp(RIV.zig, RIV.zig2, k2) : .2, kb) + (dg ? B.ds * RIV.jig : 0); I.pitch = clamp((2.3 + Math.sin(t * 1.9) * lerp(RIV.bob[0], RIV.bob[1], kb) + (dg ? B.dv || 0 : 0) - p.y) * .35, -.5, .5); I.fwd = true;
-    if (fh && foe < (S.tw === "glave" ? 7.5 : 6) && t > (B.poop || 0)) { B.poop = t + (S.tw === "glave" ? 1.6 : 4.5) + R() * 2; this.act(this.pid, { a: "izmet", x: p.x, y: p.y - .4, z: p.z, vx: p.vx * .3, vy: -1, vz: p.vz * .3 }); } p.cs = Math.max(0, (p.cs || 0) - dt * .4); p.hk = pace(S, p.cs); p.en = 100; stepBird(p, I, dt, S.ev);
+    if (fh && foe < (S.tw === "glave" ? 7.5 : 6) && t > (B.poop || 0)) { B.poop = t + (S.tw === "glave" ? 1.6 : 4.5) + R() * 2; this.act(this.pid, { a: "izmet", x: p.x, y: p.y - .4, z: p.z, vx: p.vx * .3, vy: -1, vz: p.vz * .3 }); } p.cs = Math.max(0, (p.cs || 0) - dt * .4); p.hk = pace(S, p.cs) * (t < (p.wob || 0) ? WOB.k : 1); p.en = 100; stepBird(p, I, dt, S.ev);
   }
 }

@@ -13,6 +13,8 @@ const LINES = {
   oteto: { _: ["HEY! That's MY body!", "Give it back!", "I was winning!", "Rude!", "I want a refund!"], strijelac: ["I just had it cleaned!"], zamkar: ["That was a loan!"], tehnicar: ["Connection lost."], pekarica: ["My dough!"], sokolar: ["Kids these days!", "My back!"], kaskader: ["Cut! CUT!"] },
   // izmaknuo se metku ili skoku
   izmak: { _: ["Nope!", "Missed me!", "Too slow!", "Not today!", "Bye-bye!"], strijelac: ["Amateurs!"], zamkar: ["Nice try!"], tehnicar: ["404: bird not found"], pekarica: ["Butterfingers!"], sokolar: ["My knees still work!"], kaskader: ["Did you film that?"] },
+  // metak je prošao tik uz njega
+  zamalo: { _: ["I'm flying here!", "That was my EAR!", "Careful! CAREFUL!", "Who gave you a gun?!", "Watch it!"], strijelac: ["Call that a shot?"], zamkar: ["Missed by a feather!"], tehnicar: ["Warning! WARNING!"], pekarica: ["My buns!"], sokolar: ["I felt the wind!"], kaskader: ["Closer! CLOSER!"] },
   // ostao bez perja
   perje: { _: ["Don't look!", "My feathers!", "It's cold up here!", "Stop staring!", "That was my good side!"], strijelac: ["Eyes up, please!"], zamkar: ["You saw nothing!"], tehnicar: ["Who took my skin?"], pekarica: ["I'm not a roast!"], sokolar: ["I'm too old for this!"], kaskader: ["Wardrobe! WARDROBE!"] },
   // dostavio pismo i leti pobjednički krug
@@ -101,6 +103,7 @@ export function react(e, S, pid) {
   switch (e.k) {
     case "zamjena": if (e.how === "bomba") go("g", "bomba", .4, e.my, 2, 1); else { go("g", e.j ? "ulov" : "uzeo", .6, e.my, 0, 0); if (h & 1) go(e.b, "oteto", 1.4, my(e.b), 3, -9); } break;
     case "izmak": go("g", "izmak", .12, my(pid), 5, 2.4); break;
+    case "close": if (e.wb) go("g", "zamalo", .15, my(pid), 4, 1.8); break;
     case "perje": if (e.nk) go("g", "perje", .4, my(pid), 1.5, .4); break;
     case "kolo": if (e.L) go("l", "krug", 1.1, Object.values(L).find(q => q.pl === e.L.pl)?.my || "", 0, -9); break;
     case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
