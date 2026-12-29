@@ -25,7 +25,8 @@ export const RND = { card: [4.4, 2.8, 2.5, 1.9], hide: 20, growl: [10, 9, 3.6], 
 // mjehur od sapunice nakon uzleta, krađe i pogotka: svaki hitac mu skine hit sekundi, pa lovac ne čeka nego ga probuši
 export const BUB = { r: 1.05, hit: .9, gap: .3, own: 1.4, min: 1 };
 // okret u zraku: dok se golub vrti, meci ga promaše. Jedan ima uvijek, a svaka pojedena mrvica donese još jedan
-export const ROLL = { s: .5, sf: 1, sfb: .5, cd: 1, cdb: 1.4, side: 2.4, base: 1, max: 4, rob: 1, near: 1.7, slow: [.35, .1] };
+// pf: koliko prije najavljenog udarca okret vrijedi kao savršen (besplatan je i radi i bez okreta u zalihi), sf0 i cd0: prerani okret bez zalihe, got: koliko okreta ima ukradeno tijelo
+export const ROLL = { pf: .5, pfk: .87, pfm: .25, sf0: .3, cd0: 1.2, got: 2, s: .5, sf: 1, sfb: .5, cd: 1, cdb: 1.4, side: 2.4, base: 1, max: 4, rob: 1, near: 1.7, slow: [.35, .1] };
 // razmak između hitaca u rundama: nitko ne puni pušku, a svi lovci pogađaju otprilike jednako često
 export const GAP6 = { strijelac: 1.15, zamkar: 1.05, tehnicar: .75, pekarica: 1, sokolar: 1.15, kaskader: .85 };
 // solo: protivnici po ligama (ime, vještina); pobjeda vodi u iduću, uvjerljiva ligu i preskoči, a svaki poraz ih malo olakša
@@ -40,7 +41,7 @@ export const LEAP = { v: 13, vy: [4.6, 8.6], f: .95, y: 1.2, r: 1.1, max: .7, he
 export const MOON = { r: 1.55, y: 1.25, gap: .5, pp: 1.8 };
 export const RIDE = { s: 3.4, v: 9.5, h: 6, min: .55, r: 1.8, drop: 9 };
 // golub bomba (Party): t koliko sekundi otkucava, st koliko drugi imaju da se razbježe, go koliko novi nositelj čeka prije nego što smije dalje, r dodir, imm zaštita onoga tko ju je upravo predao, R polumjer kruga, v brzina, add najmanje sekundi nakon predaje, max najdulje sve skupa, kb koliko ju i koliko dugo gura hitac, kg razmak guranja, w koga sruši prasak, dz koliko leži tko ju je predao, card kartica
-export const HOT = { t: [12, 17], st: 1.7, go: 1.3, r: 1.6, imm: 3.4, R: 12.5, v: 1.24, add: 4.6, max: 26, kb: [12, .42], kg: 1.5, w: 6.5, dz: .55, card: [4.6, 3.2] };
+export const HOT = { t: [12, 17], st: 1.7, go: 1.3, r: 1.6, imm: 3.4, R: 12.5, v: 1.24, add: 4.6, max: 26, kb: [12, .42], kg: 2.8, w: 6.5, dz: .55, card: [4.6, 3.2] };
 // Join the flock (zaraza): st koliko se ljudi imaju razbježati, go stanka goluba nakon dodira, up nakon koliko preobraženi smije loviti, r dodir na nogama, rd dodir u skoku, R polumjer kruga na početku i na kraju, sh za koliko se sekundi stisne, last koliko zadnji čovjek mora izdržati, Rl krug u toj završnici, v i vl trk preobraženih i zadnjeg čovjeka, bv brzina goluba, dive razmak skokova računala, sec sekunde za pobjednika u igri na vrijeme
 // gurni: arm doseg, cone koliko ispred sebe, gap razmak, dn koliko gurnuti leži, imm koliko ga se poslije ne može opet, kv brzina kojom odleti
 // retrovizor: far dokle vidi, on i off koliko goniča mora biti iza leđa (radijani), da se upali i da se ugasi, hot od koje udaljenosti pocrveni
