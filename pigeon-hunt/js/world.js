@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { HALF, rng, clamp, lerp, SNOW } from "./config.js";
 import * as T from "./textures.js";
-import { HOLE, PEEK } from "./xray.js";
+import { HOLE, PEEK, LENS, LENS_F, lens } from "./xray.js";
 
 export const boxes = [];      // sudari: {x0,y0,z0,x1,y1,z1}
 export const crowns = [];     // krošnje: {x,y,z,r}
@@ -106,6 +106,7 @@ export function buildWorld({ grass = 9000 } = {}) {
   mats.lim = std({ roughness: .3, metalness: .35 }); mats.staklence = std({ roughness: .06, metalness: .6, color: C("#1b2329") });
   mats.tkanina = nearFade(std({ roughness: .95, side: THREE.DoubleSide })); mats.tkanina.customProgramCacheKey = () => "tkanina"; mats.zuto = std({ roughness: .5, emissive: C("#ffc36b"), emissiveIntensity: .3 }); W.emissive.push(mats.zuto);
 
+  for (const k of ["metal", "zuto", "lim", "drvo"]) lens(mats[k]);
   // ---- tlo ----
   const H = HALF, R = RIVER;
   const flat = (k, x0, z0, x1, z1, y, s, col = WHITE) => M.quad(k, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [[x0 * s, -z1 * s], [x1 * s, -z1 * s], [x1 * s, -z0 * s], [x0 * s, -z0 * s]], col);
@@ -379,10 +380,10 @@ const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.tim
   float a=${amt}*(1.+uW*3.); transformed.x+=sin(uT*1.6+wp.x*.35+wp.z*.3)*a+sin(uT*4.3+wp.y*2.+wp.x)*a*.35; transformed.z+=cos(uT*1.3+wp.z*.4)*a*.7; }`); }; return mat; };
 const oneNormal = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; return mat; };
 // lišće uz samu kameru se prorijedi, da krošnja nikad ne zakloni cijeli ekran
-const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.fragmentShader = "uniform vec4 uHole;\n" + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK); }; return mat; };
+const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.fragmentShader = "uniform vec4 uHole; uniform float uLens;\n" + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK + LENS_F); }; return mat; };
 function buildTrees(list, root, r) {
   const kinds = { lipa: [[0, 6.6, 0, 3.1], [1.9, 5.6, .6, 2.3], [-1.6, 5.8, 1.1, 2.3], [-.4, 5.5, -1.9, 2.3], [.5, 8.4, .1, 2]], jesen: [[0, 6, 0, 2.8], [1.6, 5.2, -.8, 2], [-1.5, 5.4, .7, 2.1], [.2, 7.6, .2, 1.9]], topola: [[0, 4.6, 0, 1.6], [0, 6.8, 0, 1.75], [.1, 9, 0, 1.55], [0, 11, 0, 1.1]] };
-  const bark = new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 });
+  const bark = lens(new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 }));
   for (const k in kinds) {
     const L = list.filter(t => t.kind === k); if (!L.length) continue;
     const pos = [], nor = [], uv = [], q = new THREE.Quaternion(), v = new THREE.Vector3();
@@ -419,7 +420,7 @@ function buildBackdrop(root, r) { // brda i dalji grad iza ruba mape
 const H0 = HALF;
 function buildGrass(root, r, n, onPath, clear) {
   const g = mergeGeometries([0, 1.05, 2.1].map(a => new THREE.PlaneGeometry(1, .5).translate(0, .25, 0).rotateY(a))); { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0); }
-  const me = new THREE.InstancedMesh(g, oneNormal(windy(new THREE.MeshStandardMaterial({ map: T.grassCard(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), .02)), n), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
+  const me = new THREE.InstancedMesh(g, lens(oneNormal(windy(new THREE.MeshStandardMaterial({ map: T.grassCard(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), .02))), n), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
   while (i < n) { const e = r() < .3, x = e ? 119 + r() * 41 : -30 + r() * 109, z = e ? -150 + r() * 300 : 51 + r() * 100; if (!e && (onPath(x, z) || clear.some(([a, b, q]) => Math.hypot(x - a, z - b) < q - 2))) continue; const s = .6 + r() * .7; m.makeRotationY(r() * 6).scale(new THREE.Vector3(s, s * (.7 + r() * .6), s)).setPosition(x, .04, z); me.setMatrixAt(i, m); me.setColorAt(i++, c.setHSL(.18 + r() * .06, .3, .7 + r() * .25)); }
   me.receiveShadow = true; me.computeBoundingSphere(); root.add(me); W.grass = me;
 }

@@ -1,5 +1,6 @@
 // Golub pismonoša: pravi golub s pojedinačnim perima, kapom i torbom.
 import * as THREE from "three";
+import { lens } from "./xray.js";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { clamp, damp, lerp, rng, SNOW } from "./config.js";
 import { stance, sm, PZ, PZ_IN } from "./stance.js";
@@ -90,7 +91,7 @@ let messG; const mess = () => messG ??= (() => { const l = [], r = rng(9), P = (
 export class Commons {
   constructor(scene, n) {
     makePigeon(); const std = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, ...o }), body = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, iridescence: .55, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 420], sheen: .3 }), feat = std({ side: THREE.DoubleSide }), bits = std({ roughness: .5 }), hd = this.hd = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), ft = this.ft = new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage), own = g => { const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute("uHd", hd); o.setAttribute("uFt", ft); return o; };
-    this.p = [[G.body, bend(body), 1], [G.face, bend(std({ roughness: .5 })), 1], [G.tail, feat], [G.fold, feat], [G.foldL, feat], [G.leg, bits], [G.leg, bits], [G.uni, bend(std(KAPA)), 1], [G.sun, feat]].map(([g, m, h]) => { const o = new THREE.InstancedMesh(h ? own(g) : g, m, n); o.castShadow = g === G.body || g === G.leg || g === G.sun; if (h) o.customDepthMaterial = this.dm ??= depthM(); o.receiveShadow = true; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }); this.k = new Float32Array(n);
+    this.p = [[G.body, bend(body), 1], [G.face, bend(std({ roughness: .5 })), 1], [G.tail, feat], [G.fold, feat], [G.foldL, feat], [G.leg, bits], [G.leg, bits], [G.uni, bend(std(KAPA)), 1], [G.sun, feat]].map(([g, m, h]) => { const o = new THREE.InstancedMesh(h ? own(g) : g, m, n); o.castShadow = g === G.body || g === G.leg || g === G.sun; if (h) o.customDepthMaterial = this.dm ??= depthM(); o.receiveShadow = true; o.frustumCulled = false; o.count = 0; scene.add(o); return o; }); new Set(this.p.map(o => o.material)).forEach(lens); this.k = new Float32Array(n);
   }
   begin(caps) { this.n = this.ns = 0; this.caps = caps; }
   put(i, o, dt, t) { // o: {x, y (tlo), z, yaw, walk, peck, coo, pz, pk, ft}
