@@ -373,6 +373,8 @@ const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.tim
   #endif
   float a=${amt}*(1.+uW*3.); transformed.x+=sin(uT*1.6+wp.x*.35+wp.z*.3)*a+sin(uT*4.3+wp.y*2.+wp.x)*a*.35; transformed.z+=cos(uT*1.3+wp.z*.4)*a*.7; }`); }; return mat; };
 const oneNormal = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; return mat; };
+// lišće uz samu kameru se prorijedi, da krošnja nikad ne zakloni cijeli ekran
+const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition); if(nd<6.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.6,6.,nd)) discard;"); }; return mat; };
 function buildTrees(list, root, r) {
   const kinds = { lipa: [[0, 6.6, 0, 3.1], [1.9, 5.6, .6, 2.3], [-1.6, 5.8, 1.1, 2.3], [-.4, 5.5, -1.9, 2.3], [.5, 8.4, .1, 2]], jesen: [[0, 6, 0, 2.8], [1.6, 5.2, -.8, 2], [-1.5, 5.4, .7, 2.1], [.2, 7.6, .2, 1.9]], topola: [[0, 4.6, 0, 1.6], [0, 6.8, 0, 1.75], [.1, 9, 0, 1.55], [0, 11, 0, 1.1]] };
   const bark = new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 });
@@ -388,7 +390,7 @@ function buildTrees(list, root, r) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     const map = T.leafCard(k, 31), mat = windy(new THREE.MeshStandardMaterial({ map, alphaTest: .45, side: THREE.DoubleSide, roughness: .9 }), .045);
     // lišće ne smije potamnjeti na stražnjoj strani
-    oneNormal(mat);
+    nearFade(oneNormal(mat));
     const me = new THREE.InstancedMesh(g, mat, L.length); me.castShadow = true; me.receiveShadow = true;
     me.customDepthMaterial = windy(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: .45 }), .045);
     const tg = [new THREE.CylinderGeometry(.13, .3, k === "topola" ? 9 : 6, 8).translate(0, k === "topola" ? 4.5 : 3, 0)]; if (k !== "topola") for (let i = 0; i < 4; i++) tg.push(new THREE.CylinderGeometry(.05, .12, 3, 5).translate(0, 1.5, 0).rotateZ(.75).rotateY(i * 1.6 + .4).translate(0, 3 + i * .35, 0));

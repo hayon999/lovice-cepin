@@ -15,9 +15,9 @@ export function makeHud(X) { // X: pristup stanju iz main.js
   const TOUCH = X.TOUCH, store = X.store; let beatU = 0, beatP = 0, noteU = 0, cardK = "", taskK = "", tick = 0, nom = null, cut = 0, moved = 0;
   const S = () => X.G.S, P = () => S().players, pid = () => X.G.pid, bird = () => X.G.P[pid()], amB = () => X.me === pid(), name = k => P()[k]?.name || "Someone", bn = () => name(pid()), tm = () => S().mode === "vrijeme", isMe = pl => P()[X.me]?.pl === pl;
   // jedan veliki natpis; važniji (p) prekida slabijega
-  const beat = (a, b = "", s = 1.6, p = 1, c = "") => { if (X.time < beatU && p < beatP) return; const e = $("#beat"); e.className = c; e.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}`; void e.offsetWidth; e.classList.add("on"); beatU = X.time + s; beatP = p; };
+  const beat = (a, b = "", s = 1.6, p = 1, c = "") => { if (X.time < beatU && p < beatP) return; $("#task").classList.remove("pop"); const e = $("#beat"); e.className = c; e.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ""}`; void e.offsetWidth; e.classList.add("on"); beatU = X.time + s; beatP = p; };
   // jedan mali redak ispod upute
-  const note = (t, s = 2) => { $("#note6").textContent = t; cls($("#note6"), "on", 1); noteU = X.time + s; };
+  const note = (t, s = 2) => { if (X.time < beatU && beatP > 2) return; $("#task").classList.remove("pop"); $("#note6").textContent = t; cls($("#note6"), "on", 1); noteU = X.time + s; };
   const quiet = keep => { noteU = 0; cls($("#note6"), "on", 0); if (!keep) Fx.hush(); }; // nova faza: stara sitna poruka više ne vrijedi
   const left = v => Math.max(0, Math.ceil(v)), need = k => tm() ? S().goal - (P()[k].vr || 0) : S().need - (P()[k].pis || 0), worth = () => S().tw === "dupli" ? 2 : 1, point = () => tm() ? need(pid()) <= 20 : need(pid()) <= worth(); // može li golub pobijediti već u ovoj rundi
   const hearts = (n, of = 0) => `<em class="hp">${Array.from({ length: Math.max(n, of) }, (_, i) => `<i class="${i < n ? "" : "o"}"></i>`).join("")}</em>`;
@@ -50,7 +50,7 @@ export function makeHud(X) { // X: pristup stanju iz main.js
     else { ic = b ? "💌" : "🎯"; a = b ? "Fly to Aunt Rose!" : `Shoot ${g}!`; t = `${hearts(hp)}${b ? hp > 1 ? "Every hit costs a heart" : "Last heart! Don't get hit" : hp > 1 ? "The last hit makes you the pigeon" : "One more hit and you're the pigeon!"}`; const F = s.fin; c = F ? `${Math.max(0, Math.round(Math.hypot(X.bv.x - F.x, X.bv.z - F.z) - RACE.r))}<small>m</small>` : ""; hot = F && F.u - s.t < 5; }
     if (tm() && need(pid()) <= 10.5) { c = left(need(pid())); t = b ? "Stay alive and you win!" : `${esc(g)} wins in ${c} seconds!`; hot = 1; if (c > 0 && c < 6 && c !== tick) play("odbroj"); tick = c; }
     if (q) { ic = q[0]; a = q[1]; t = q[2] ?? ""; c = q[3] ?? ""; }
-    set(e, `<i>${ic}</i><div><b>${esc(a)}</b><span>${t}</span></div>${c !== "" ? `<u class="${hot ? "hot" : ""}">${c}</u>` : ""}`); const k = s.ph + s.round + X.me + (s.les?.n ?? ""); if (k !== taskK) { taskK = k; e.classList.remove("pop"); if (q ? X.time > beatU && s.ph === "hide" && !(s.les.n === "eat" && s.eat) : s.ph === "hide") { void e.offsetWidth; e.classList.add("pop"); } }
+    set(e, `<i>${ic}</i><div><b>${esc(a)}</b><span>${t}</span></div>${c !== "" ? `<u class="${hot ? "hot" : ""}">${c}</u>` : ""}`); const k = s.ph + s.round + X.me + (s.les?.n ?? ""); if (k !== taskK) { taskK = k; e.classList.remove("pop"); if (q ? X.time > beatU && s.ph === "hide" && !(s.les.n === "eat" && s.eat) : s.ph === "hide" && store.get(b ? "c6b" : "c6h", 0) < 5) { void e.offsetWidth; e.classList.add("pop"); } }
   }
   // ---------------- tko koliko ima ----------------
   function score() {

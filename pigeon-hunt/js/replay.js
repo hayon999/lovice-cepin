@@ -60,7 +60,7 @@ function rec6(e, S, t, b) {
   else if (k === "nosi") offer("nosi", t + .6, .98, { id: e.id });
   else if (k === "napad") offer("kriva", t + 1.3, .9, { id: e.id });
   else if (k === "perje" && e.nk) offer("perje", t + .1, .86 + clamp(1 - D(e.id) / 40, 0, 1) * .06, { id: e.id });
-  else if (k === "dostava" && S.fin?.c) { const id = Object.keys(H).sort((a, b) => D(a) - D(b))[0], m = id ? D(id) : 99, w = S.players[e.id].pis >= S.need && S.mode === "pisma"; offer("stigao", t, .84 + (S.hp < 2 ? .04 : 0) + clamp(1 - m / 25, 0, 1) * .08 + (w ? .05 : 0), { id, m, w, rx: S.fin.x, ry: S.fin.y, rz: S.fin.z }); }
+  else if (k === "dostava" && S.fin?.c) { const id = Object.keys(H).sort((a, b) => D(a) - D(b))[0], m = id ? D(id) : 99, w = e.n >= S.need && S.mode === "pisma"; offer("stigao", t, .84 + (S.hp < 2 ? .04 : 0) + clamp(1 - m / 25, 0, 1) * .08 + (w ? .05 : 0), { id, m, w, rx: S.fin.x, ry: S.fin.y, rz: S.fin.z }); }
   else if (k === "pljas" && e.id && !e.f && !evs.some(q => q.e.k === "napad" && q.t > t - 6) && (h => h && !h.fall && !h.launch && h.ground !== false)(H[e.id])) offer("izmet", t + .1, .89, { id: e.id });
   else if (k === "pad" && e.how === "torba") offer("pad", t + .25, .85, { id: e.id, how: e.how, by: e.by });
   else if (k === "close" && e.how === "lovac") offer("tik", t, .74 + .05 * (3 - e.m), { id: e.id, m: e.m });
