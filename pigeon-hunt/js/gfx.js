@@ -96,22 +96,6 @@ export function updateGfx(dt, t, focus) {
   const s = sun.shadow.camera.right * 2 / sun.shadow.mapSize.x * 4; snap.copy(focus).divideScalar(s).round().multiplyScalar(s); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(SUN, 210);
   const key = goal.top.getHexString(); if (key !== envKey || (envAt && t > envAt)) { if (key !== envKey) { envAt = envKey ? t + 3 : 0; envKey = key; } else envAt = 0; buildEnv(); }
 }
-// retrovizor: isti prizor još jednom, unatrag, u malu sliku pri vrhu ekrana. R je pravokutnik u pikselima stranice, a prozirnost
-let mir = null, mirN = 0; const mirV = new THREE.Vector2();
-export function mirror(eye, at, fov, R, a) {
-  if (!mir) {
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }), sc = new THREE.Scene(), m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, uniforms: { t: { value: rt.texture }, s: { value: new THREE.Vector2(3, 1) }, r: { value: 12 }, a: { value: 1 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }",
-      fragmentShader: `varying vec2 u; uniform sampler2D t; uniform vec2 s; uniform float r,a;
-        void main(){ vec2 p=abs((u-.5)*s)-s*.5+r; if(length(max(p,0.))>r) discard; gl_FragColor=vec4(texture2D(t,vec2(1.-u.x,u.y)).rgb,1.);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          vec3 c=gl_FragColor.rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.08); c=(c-.5)*1.2+.5; vec2 q=u-.5; c*=1.-dot(q,q)*.7; gl_FragColor=vec4(clamp(c,0.,1.),a); }` });
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); mir = { rt, sc, m, c: new THREE.PerspectiveCamera(20, 3, .12, 600) };
-  }
-  const dp = renderer.getPixelRatio(), w = Math.max(4, Math.round(R.w * dp)), h = Math.max(4, Math.round(R.h * dp)), c = mir.c, tg = renderer.getRenderTarget(); if (mir.rt.width !== w || mir.rt.height !== h) { mir.rt.setSize(w, h); mirN = 0; }
-  if (qual > 0 || !(mirN++ & 1)) { /* slabija računala osvježe ga svaku drugu sliku */ const au = renderer.shadowMap.autoUpdate; c.aspect = w / h; c.fov = fov; c.position.copy(eye); c.lookAt(at); c.updateProjectionMatrix(); c.updateMatrixWorld(); renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(mir.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(tg); renderer.shadowMap.autoUpdate = au; }
-  mir.m.uniforms.s.value.set(R.w, R.h); mir.m.uniforms.r.value = R.r; mir.m.uniforms.a.value = a; renderer.getSize(mirV); const ac = renderer.autoClear; renderer.autoClear = false; renderer.setViewport(R.x, mirV.y - R.y - R.h, R.w, R.h); renderer.render(mir.sc, c); renderer.setViewport(0, 0, mirV.x, mirV.y); renderer.autoClear = ac;
-}
 export function draw(dt) {
   if (qual > 0) composer.render(dt); else renderer.render(scene, camera);
   if (!autoQ) return; frameT = frameT * .95 + dt * .05; // sporo računalo samo dobije lakšu sliku
