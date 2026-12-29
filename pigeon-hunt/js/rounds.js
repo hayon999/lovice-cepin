@@ -53,7 +53,7 @@ export const TWIST_IDS = ["noc", "glave", "debeli", "stuc", "dupli", "mjesec", "
 export class Rounds extends Game {
   first() {
     const S = this.S, A = W.QUARTERS.flatMap((_, q) => arenas(q).map((c, a) => [q, a])).filter(([q, a]) => next4(q, a).length > 1);
-    Object.assign(S, { v6: 1, carry: 1, ev: [], skillAt: 1e9, cooAt: 1e9, round: 0, ph: "", pe: 0, hp: 1, eat: 0, cr: [], red: null, slow: null, res: null, lh: "", nk: 0, fz: {}, rl: 0, rol: null, calm: 0, lap: null, pick: null, rd: null, crown: this.opt.crown || null, party: this.opt.party || 0, lg: this.opt.lg || 0 }); const k = this.k = clamp(this.opt.lv ?? .3, 0, 1.8); /* vještina računala: razmak i točnost hitaca, oko za krivog goluba, izmicanje */ [S.q, S.ar] = this.opt.at || A[this.R() * A.length | 0]; this.used = [S.q + "." + S.ar];
+    Object.assign(S, { v6: 1, carry: 1, ev: [], skillAt: 1e9, cooAt: 1e9, round: 0, ph: "", pe: 0, hp: 1, eat: 0, cr: [], red: null, slow: null, res: null, lh: "", nk: 0, fz: {}, rl: 0, rol: null, calm: 0, lap: null, pick: null, rd: null, crown: this.opt.crown || null, wins: this.opt.wins || null, party: this.opt.party || 0, lg: this.opt.lg || 0 }); const k = this.k = clamp(this.opt.lv ?? .3, 0, 1.8); /* vještina računala: razmak i točnost hitaca, oko za krivog goluba, izmicanje */ [S.q, S.ar] = this.opt.at || A[this.R() * A.length | 0]; this.used = [S.q + "." + S.ar];
     for (const id in S.players) S.players[id].lr = 0; const e = this.emit; this.emit = () => { }; this.begin(); this.land1(); this.emit = (q, x) => { e(q, x); if (q.k === "pucanj") this.shot6(q); }; // prvu karticu main nacrta iz stanja
   }
   // početak meča bez karte i crnog ekrana: jato sleti pred lovce, a golub je već u njemu; iznenađenje se otkrije kad traženje počne
@@ -84,6 +84,8 @@ export class Rounds extends Game {
     const tm = S.mode === "vrijeme", P = Object.values(S.players), end = tm ? P.some(p => mpOf(S.goal - (p.vr || 0))) : Math.max(...P.map(p => p.pis || 0)) + 1 >= S.need, L = (old ? tm ? SUR.filter(x => x !== "dupli") : SUR : SUR1).filter(x => x !== S.tw && !(pack2(x) && end) && !(x === "dupli" && Math.max(...P.map(p => p.pis || 0)) + 2 > S.need)); // jato i bomba ne mogu odlučiti meč
     if (i === 0 && typeof k === "string") return k; return old ? this.lru(L)[0] : L.find(x => !(this.opt.sd || []).includes(x)) || this.lru(L)[0];
   }
+  // iznenađenje koje čeka u idućem meču: cijela nova runda, i to ona koja se najdulje nije igrala
+  peek() { return this.opt.party || this.S.les || this.opt.sur === undefined ? "" : this.lru(((this.opt.exp || 0) > 0 ? SUR : SUR1).filter(pack2))[0]; }
   // tri zlatne mrvice, svaka na svojoj strani trga; najbliža je par koraka od goluba
   crumbs(c, b, near = 4.5) {
     const S = this.S; let best = null, top = -1e9;
@@ -360,7 +362,7 @@ export class Rounds extends Game {
     const at = {}; for (const k of ["x", "y", "z", "yaw", "pitch", "bank", "vx", "vy", "vz", "sp"]) at[k] = b[k] || 0; const tw = pa ? this.draw3(3) : [this.sur(S.round + 1)].filter(Boolean); S.round++; const id = this.seat(pl), h = this.P[id], sw = this.take(id, ok ? 0 : 2), P = S.players[this.pid], L = this.hunters(); P.hid = (P.hid || 0) + 1;
     Object.assign(S, { ph: "hide", wait: 0, roundT: 0, away: {}, po: {}, fan: [], sh: {}, gad: [], slip: [], boo: null, sus: null, fin: null, alarm: null, red: null, slow: null, rl: 0, rol: null, eat: 0, nk: 0, lh: "", reveal: 0, safe: 0, out: 0, k: 0, fd: 0, hat: null, hot: null, ln: null, tw: "", ev: [], rd: null, mp: S.mode === "vrijeme" ? mpOf(S.goal - (P.vr || 0)) : 0 }); setQ(S);
     this.rh = {}; this.bw = this.nom = this.ring = null; this.bl = []; this.lp = {}; this.gp = {}; this.poops.length = 0; this.camp = {}; this.mc = {}; this.wr = {}; this.et = this.full = 0; this.nx7 = 1;
-    const up = S.q0 >= 0 && t - S.qt < rideT(), T = pa ? RND.pk7[(this.opt.exp || 0) > 3 ? 1 : 0] : RND.calm[ok ? 0 : 1]; S.calm = r1(Math.max(t + T, up ? S.qt + rideT() + (how === "bum" || how === "zar" || how === "kip" ? .3 : 1.2) : 0)); S.hg = r1(S.calm + RND.growl[0]); S.pe = r1(S.calm + RND.hide); this.hT = S.calm; this.fl = null; this.hatT = S.calm + .8; this.ft = t + RND.fan[0]; S.circ = { x: c.x, y: c.y, z: c.z, r: SWAP.r, u: 1e9, al: 1 };
+    const up = S.q0 >= 0 && t - S.qt < rideT(), T = pa ? RND.pk7[(this.opt.exp || 0) > 3 ? 1 : 0] : RND.calm[ok ? 0 : 1]; S.calm = r1(Math.max(t + T, up ? S.qt + rideT() + (how === "bum" || how === "zar" || how === "kip" ? .3 : 1) : 0)); S.hg = r1(S.calm + RND.growl[0]); S.pe = r1(S.calm + RND.hide); this.hT = S.calm; this.fl = null; this.hatT = S.calm + .8; this.ft = t + RND.fan[0]; S.circ = { x: c.x, y: c.y, z: c.z, r: SWAP.r, u: 1e9, al: 1 };
     const oh = [sw.ox, sw.oy, sw.oz]; if (ok) { Object.assign(h, at, { ground: false, launch: null, ride: this.br[id] ? lapOf(c) : null, soft: 0, drop: 0, fall: 0, up: 0, stun: 0, rush: 0, aim: 0, perched: 0, act: 0, lift: 0, turbo: 0, mob: RND.lapT }); S.lap = { id, pl: D.pl, t: r1(t), u: r1(t + RND.lapT), nk, h: 0, F }; this.fell[id] = S.lap.u + 1; } else S.lap = null;
     const q = this.slipIn(b, c, up); if (S.mp || !pa && pack2(tw[0])) S.cr = []; /* nema skrivanja, pa ni mrvica */ else this.crumbs(c, q); for (const o in S.players) { S.players[o].cd = { boo: r1(S.calm + .3) }; if (this.br[o]) this.br[o] = bot0(); }
     // tko je predaleko, njega jato donese na novi trg

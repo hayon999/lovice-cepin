@@ -6,7 +6,7 @@
 import * as W from "./world.js";
 import { BOO, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
 import { Rounds, topY } from "./rounds.js";
-import { EYE, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, r1 } from "./sim.js";
+import { EYE, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, birdFloor, r1 } from "./sim.js";
 
 const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), BIG = 1e6, AIM = 1; // AIM: koliko traje nišanjenje u lekciji
 const dots = (n, of = ROLL.max) => `<em class="rl">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "" : "o"}"></i>`).join("")}</em>`;
@@ -57,7 +57,11 @@ export class Lesson extends Rounds {
   // skok na glavu: dok sjedi, svake dvije sekunde jedna mrvica; tko siđe prerano, može odmah opet
   mount(id) { super.mount(id); if (this.S.hat) this.go("top"); }
   off(how) { super.off(how); this.hatT = 0; if (this.S.les.n === "top") this.go("head"); }
-  crumbs(c, b, near) { super.crumbs(c, b, near); if (this.part === 1) this.S.cr = []; }
+  // u lekciji su mrvice jedna do druge, da se između njih ne gega predugo
+  crumbs(c, b, near) {
+    if (this.part !== 1) for (let k = 0; k < 60; k++) { const L = [], a = this.R() * 6.283; let x = b.x, z = b.z; for (let i = 0; i < 3; i++) { const u = a + (i % 2 ? .8 : -.4); x -= Math.sin(u) * 2.4; z -= Math.cos(u) * 2.4; const y = birdFloor({ x, y: b.y + .6, z }); if (Math.abs(y - b.y) > .5 || hitBox(x, y + .1, z) || wetAt(x, z)) break; L.push({ x: r1(x), y: r1(y), z: r1(z), e: 0 }); } if (L.length === 3) { this.S.cr = L; return; } }
+    super.crumbs(c, b, near); if (this.part === 1) this.S.cr = [];
+  }
   wrongBird(id, i) { const S = this.S, o = {}; if (S.ph !== "hide" || !(i >= 0 && i < COMMON_N) || commonAt(i, S.t, S.away, o) === 2) return; S.away[i] = { a: S.t, b: S.t + 90, k: 1 }; this.emit({ k: "krivi", id, x: r1(o.x), y: r1(o.y + .3), z: r1(o.z) }); this.scatter(o.x, o.z, 1.7, 0, 1); }
   // pogađa samo igrač: prvi pogodak je pero, drugi tijelo; vremena ima koliko hoće
   steal(by, how) {
