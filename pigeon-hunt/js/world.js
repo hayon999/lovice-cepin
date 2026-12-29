@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { HALF, rng, clamp, lerp, SNOW } from "./config.js";
 import * as T from "./textures.js";
-import { HOLE, PEEK, LENS, LENS_F, lens } from "./xray.js";
+import { HOLE, PEEK, LENS, LENS_F, lens, mown } from "./xray.js";
 
 export const boxes = [];      // sudari: {x0,y0,z0,x1,y1,z1}
 export const crowns = [];     // krošnje: {x,y,z,r}
@@ -429,7 +429,7 @@ function buildBackdrop(root, r) { // brda i dalji grad iza ruba mape
 const H0 = HALF;
 function buildGrass(root, r, n, onPath, clear) {
   const g = mergeGeometries([0, 1.05, 2.1].map(a => new THREE.PlaneGeometry(1, .5).translate(0, .25, 0).rotateY(a))); { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0); }
-  const me = new THREE.InstancedMesh(g, lens(oneNormal(windy(new THREE.MeshStandardMaterial({ map: T.grassCard(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), .02))), n), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
+  const me = new THREE.InstancedMesh(g, mown(lens(oneNormal(windy(new THREE.MeshStandardMaterial({ map: T.grassCard(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), .02)))), n), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
   while (i < n) { const e = r() < .3, x = e ? 119 + r() * 41 : -30 + r() * 109, z = e ? -150 + r() * 300 : 51 + r() * 100; if (!e && (onPath(x, z) || clear.some(([a, b, q]) => Math.hypot(x - a, z - b) < q - 2))) continue; const s = .6 + r() * .7; m.makeRotationY(r() * 6).scale(new THREE.Vector3(s, s * (.7 + r() * .6), s)).setPosition(x, .04, z); me.setMatrixAt(i, m); me.setColorAt(i++, c.setHSL(.18 + r() * .06, .3, .7 + r() * .25)); }
   me.receiveShadow = true; me.computeBoundingSphere(); root.add(me); W.grass = me;
 }

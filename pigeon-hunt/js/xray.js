@@ -10,6 +10,9 @@ export function holeAt(cam, p) { if (!p) { HOLE.value.w = 0; return; } HV.set(p.
 // isječak: ništa ne stoji između kamere i glavnog lika. Trava, ptice, tuđa tijela i šeširi ispred njega nestanu, a ono uz sam objektiv nestane svugdje.
 // LENS je razmak u metrima koji ostaje netaknut ispred lika (0: ne radi)
 export const LENS = { value: 0 };
+// na podiju nema trave: MOW je crta od (x, y) do (z, w), a MOWR koliko se oko nje pokosi
+export const MOW = { value: new Vector4(0, 0, 0, 0) }, MOWR = { value: 0 };
+export const mown = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob?.(s); s.uniforms.uMow = MOW; s.uniforms.uMowR = MOWR; s.vertexShader = "uniform vec4 uMow; uniform float uMowR;\n" + s.vertexShader.replace("#include <project_vertex>", "#ifdef USE_INSTANCING\n if(uMowR>0.){ vec2 q=instanceMatrix[3].xz-uMow.xy, b=uMow.zw-uMow.xy; float h=clamp(dot(q,b)/max(dot(b,b),.0001),0.,1.); if(length(q-b*h)<uMowR) transformed*=0.; }\n#endif\n#include <project_vertex>"); }; return mat; };
 export const LENS_U = "uniform vec4 uHole; uniform float uLens;\n", LENS_F = `
   if (uLens > .01 && uHole.w > 1.) { float ld = length(vViewPosition), la = acos(clamp(dot(-vViewPosition / ld, uHole.xyz), -1., 1.)) * uHole.w, lq = clamp(uHole.w - uLens, .3, 1.8), lk = max((1. - smoothstep(1.5, 2.7, la)) * (1. - smoothstep(uHole.w - uLens - .4, uHole.w - uLens, ld)), 1. - smoothstep(lq * .65, lq, ld)); if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < lk * 1.01) discard; }`;
 export const lens = mat => { const ob = mat.onBeforeCompile, ck = mat.customProgramCacheKey(); mat.onBeforeCompile = function (s, r) { ob.call(this, s, r); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.fragmentShader = LENS_U + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>" + LENS_F); }; mat.customProgramCacheKey = () => "lens" + ck; return mat; };

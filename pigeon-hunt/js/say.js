@@ -31,6 +31,10 @@ const LINES = {
   vidim: { _: ["I SAW THAT!", "Eyes in my back!", "Caught you, sweetie!", "You blinked!", "Nice try, dear!", "BAG!"] },
   sumnja: { _: ["Who moved?!", "Hmmmm...", "I heard something.", "Such lovely statues.", "Nobody moves!"] },
   stigao: { _: ["How did you get here?!", "I looked away for ONE second!", "You again?!", "Fine. You win."] },
+  // „Musical eggs”: sirovo jaje na glavi, sigurno na jajetu, i majka kojoj se upravo izleglo pile
+  sirovo: { _: ["That's raw!", "I asked for scrambled!", "It's in my ears!", "Anyone got toast?", "Is it on my hat?!", "Sunny side up..."], pekarica: ["Needs salt!"], tehnicar: ["That's not waterproof!"], kaskader: ["Protein!"], sokolar: ["My good hat!"], strijelac: ["Who ordered this?!"], zamkar: ["Cold! COLD!"] },
+  sjedim: { _: ["Bok bok bok!", "Mine! All mine!", "It's warm...", "Don't look at me.", "I'm a natural!", "Find your own egg!"], kaskader: ["Best seat ever!"], sokolar: ["My back feels great!"] },
+  mama: { _: ["Mama?"] },
   // teta Ruža kad golub stigne, i kad stigne gol
   ruza: { _: ["For me?", "Finally!", "You're late, sweetie!", "Such a good bird!", "Is it from my son?"] },
   gola: { _: ["Where are your clothes?!", "Oh my!", "Cover yourself!", "In MY street?!", "You'll catch a cold!"] },
@@ -38,7 +42,7 @@ const LINES = {
   trazi: { _: ["You look suspicious.", "Which one of you blinked?", "I smell feathers.", "Nobody move.", "Was it you?", "That one just winked."], strijelac: ["Stay calm, boys."], zamkar: ["Here, birdie, birdie..."], tehnicar: ["Scanning..."], pekarica: ["Who's hungry?"], sokolar: ["I know that walk."], kaskader: ["Show me your moves!"] },
   bomba: { _: ["Take it! TAKE IT!", "Who wants a hug?", "Is something ticking?", "Not me, not me!", "Free pigeon! Anyone?"], pekarica: ["It's burning!"], tehnicar: ["Which wire?"], kaskader: ["I love my job!"] },
 };
-const VOICE = { ruza: 235, strijelac: 150, zamkar: 255, tehnicar: 185, pekarica: 285, sokolar: 118, kaskader: 168 }, FORM = { a: [820, 1250], e: [480, 1900], i: [320, 2300], o: [480, 850], u: [340, 720], y: [320, 2100] };
+const VOICE = { pile: 560, ruza: 235, strijelac: 150, zamkar: 255, tehnicar: 185, pekarica: 285, sokolar: 118, kaskader: 168 }, FORM = { a: [820, 1250], e: [480, 1900], i: [320, 2300], o: [480, 850], u: [340, 720], y: [320, 2100] };
 export const voice = (t, my, up) => ({ f: (VOICE[my] || 190) * (up ? 1.55 : 1), v: (t.toLowerCase().match(/[aeiouy]+/g) || ["a"]).slice(0, 7).map(q => FORM[q[0]]), up: /[!?]$/.test(t) ? 1 : 0 });
 
 const used = {};
@@ -74,7 +78,7 @@ export function updateSay(dt, cam, H, at, { clip = 0, hi = .84, free = null } = 
   tm += dt; const tg = Math.tan(cam.fov * Math.PI / 360), fr = clamp(clip ? .064 : .07, 38 / H, .12);
   for (let i = queue.length; i--;) if (tm >= queue[i].at) {
     const q = queue[i], late = tm > q.at + (free ? 1.9 : .4); if (!late && (!at(q.w, P, q.o, 1) || !place(q.W ??= wide(q.t), cam, clip, hi, fr) || free && !free(q.w, R))) { if (q.own) { queue.splice(i, 1); q.on?.(null); } continue; } /* pričeka da se natpis makne ili da se glava vidi */
-    queue.splice(i, 1); if (late) continue; const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
+    queue.splice(i, 1); if (late) continue; if (q.w === "pile") for (const x of pool) x.l = 0; /* pile nitko ne prekida */ const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
   }
   for (const o of pool) {
     if (o.l <= 0) continue; o.l -= dt; const ok = o.l > 0 && at(o.w, P, o.o) && place(o.W, cam, clip, hi, fr); o.s.visible = !!ok; if (!ok) continue;
@@ -105,6 +109,9 @@ export function react(e, S, pid) {
     case "gurni": if (e.to && !e.w) go(e.to, "guran", .12, my(e.to), 4, 1.5); break;
     case "kip": if (e.f === 3 && S.ln && (h + S.hot.n) % 2 === 0) go("r", "sumnja", .15, "ruza", 5, 1.5, RH(S)); break;
     case "kipudar": if (S.ln && (h & 1 || e.id === pid)) go("r", "vidim", .1, "ruza", 1.6, .5, RH(S)); else go(e.id === pid ? "g" : e.id, e.by ? "guran" : "kipnuo", .7, my(e.id), 3, .5); break;
+    case "sjeo": if ((h + e.i) % 2 === 0) go(e.id === pid ? "g" : e.id, "sjedim", .45, my(e.id), 4, 1.1); break;
+    case "jajout": { const o = e.L[h % e.L.length]; if (o) go(o[0] === pid ? "g" : o[0], "sirovo", .75, my(o[0]), 0, -9); } break;
+    case "jajkraj": go("pile", "mama", 1.3, "pile", 0, -9, [e.x, e.y + (e.id === pid ? 1.75 : 2.95), e.z]); break;
     case "kipkraj": if (S.ln) go("r", "stigao", .5, "ruza", 0, -9, RH(S)); break;
     case "dostava": go("r", S.nk ? "gola" : "ruza", .3, "ruza", 0, -9, [e.x, e.y + 2.1, e.z]); break;
   }

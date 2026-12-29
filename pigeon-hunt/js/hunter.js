@@ -47,6 +47,14 @@ function plumeMesh() {
     plG = new THREE.BufferGeometry(); plG.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); plG.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); plG.setIndex(I); plG.computeVertexNormals(); }
   const o = new THREE.Mesh(plG, mat("pero", { vertexColors: true, roughness: .7, side: THREE.DoubleSide, emissive: "#b87200", emissiveIntensity: .4 })); o.castShadow = true; return o;
 }
+// sirovo jaje razbijeno na glavi: bjelanjak curi niz čelo, žumanjak je na vrhu, a sa strane visi pola ljuske
+export function yolkMesh(r = .12) {
+  const g = new THREE.Group(), w = mat("bjelanjak", { color: "#fbfaf2", roughness: .22 }), y = mat("zumanjak", { color: "#ffb51a", roughness: .18, emissive: "#8a4b00", emissiveIntensity: .4 }), s = mat("ljuska", { color: "#f3dfc2", roughness: .6, side: THREE.DoubleSide }), N = 36, P = [0, .03, 0], I = [], R = r * 1.32;
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, q = R * (1 + .15 * Math.sin(a * 3 + .6) + .09 * Math.sin(a * 5 + 2)); P.push(Math.cos(a) * q * .8, .012, Math.sin(a) * q * .8, Math.cos(a) * q, -.045, Math.sin(a) * q); if (i) { const k = 1 + i * 2; I.push(0, k, k - 2, k - 2, k, k - 1, k, k + 1, k - 1); } }
+  const b = new THREE.BufferGeometry(); b.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); b.computeVertexNormals(); const add = (q, m, x, Y, z) => { const o = new THREE.Mesh(q, m); o.position.set(x, Y, z); o.castShadow = true; g.add(o); return o; }; add(b, w, 0, 0, 0);
+  for (const [a, l] of [[1.35, .09], [1.95, .05], [.5, .06], [-1.2, .07], [3.3, .055], [-2.3, .04]]) add(new THREE.CapsuleGeometry(.021, l, 3, 8), w, Math.cos(a) * R * .97, -.05 - l / 2, Math.sin(a) * R * .97);
+  add(new THREE.SphereGeometry(r * .52, 20, 14), y, r * .1, .035, r * .12).scale.y = .72; const h = add(new THREE.SphereGeometry(r * .62, 14, 8, 0, 6.3, 0, 1.5), s, -r * .72, .05, -r * .2); h.rotation.set(.2, 0, 1.05); h.scale.y = 1.2; return g;
+}
 export function crownMesh(r = .12) {
   const g = new THREE.Group(), m = mat("kruna", { color: "#f4b52e", roughness: .3, metalness: .75, emissive: "#7a4c00", emissiveIntensity: .55, side: THREE.DoubleSide }), n = 5, N = n * 2, P = [], I = [];
   for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), h = i % 2 ? .55 : 1.25; P.push(s * r, 0, c * r, s * r * 1.16, h * r, c * r * 1.16); if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k, k + 1, k - 1); } }
@@ -72,6 +80,7 @@ export class Person {
   }
   // pero zataknuto za kapu: ovaj je lovac goluba već pogodio jednom, drugi pogodak donosi mu tijelo
   plume(on) { if (!on === !this.pf) return; this.pf = on ? 1 : 0; if (on && !this.pm) { const [y, r] = HAT[this.kind] || HAT.ruza; this.pm = plumeMesh(); this.pm.position.set(r * .86, y * .5, -r * .25); this.pm.rotation.set(-.42, .5, -.36, "YXZ"); this.B.head.add(this.pm); } if (this.pm) this.pm.visible = !!on && !this.pg; this.ps = 0; }
+  yolk(on) { if (!on && !this.yo?.visible) return; if (on && !this.yo) { this.yo = yolkMesh((HAT[this.kind] || HAT.ruza)[1]); seeThru(this.yo); this.B.head.add(this.yo); } this.yo.visible = !!on; if (on) this.yo.position.set(0, this.wy ?? (HAT[this.kind] || HAT.ruza)[0], 0); }
   crown(on) { if (on && !this.kr) { const [y, r] = HAT[this.kind] || HAT.ruza; this.kr = crownMesh(r); this.kr.position.set(0, y + (this.wt || 0), -.005); this.B.head.add(this.kr); } if (this.kr) this.kr.visible = !!on; }
   wear(k = "") { if (k === (this.wk || "")) return; this.wk = k; if (this.wm) this.B.head.remove(this.wm); this.wm = k ? hatMesh(k, mat("ormar", { vertexColors: true, roughness: .78 })) : null; const y = (HAT[this.kind] || HAT.ruza)[0]; this.wt = 0; if (this.wm) { this.wm.position.set(0, y - .03, -.005); seeThru(this.wm); this.B.head.add(this.wm); } this.topOff(); }
   // runda „Join the flock”: golublja glava, krila i rep preko lovčeve odjeće; puška se skloni, a šešir i kruna idu na vrh nove glave
