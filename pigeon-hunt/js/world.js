@@ -101,9 +101,9 @@ export function buildWorld({ grass = 9000 } = {}) {
   const rt = T.roofTiles(); mats.crijep = std({ ...rt, roughness: .85 });
   const as = T.paving("asfalt"), pl = T.paving("ploce"), ko = T.paving("kocka"), tr = T.paving("trava");
   mats.cesta = std({ ...as, roughness: .92 }); mats.plocnik = std({ ...pl, roughness: .85 }); mats.kocka = std({ ...ko, roughness: .8 }); mats.trava = std({ ...tr, roughness: 1 });
-  mats.krov = std({ ...as, roughness: .95 }); mats.glatko = std({ roughness: .75 }); mats.metal = std({ roughness: .38, metalness: .75 }); mats.drvo = std({ map: T.wood(), roughness: .8 });
+  mats.krov = std({ ...as, roughness: .95 }); mats.glatko = std({ roughness: .75 }); mats.bor = nearFade(std({ roughness: .75 })); mats.bor.customProgramCacheKey = () => "bor"; mats.metal = std({ roughness: .38, metalness: .75 }); mats.drvo = std({ map: T.wood(), roughness: .8 });
   mats.lim = std({ roughness: .3, metalness: .35 }); mats.staklence = std({ roughness: .06, metalness: .6, color: C("#1b2329") });
-  mats.tkanina = std({ roughness: .95, side: THREE.DoubleSide }); mats.zuto = std({ roughness: .5, emissive: C("#ffc36b"), emissiveIntensity: .3 }); W.emissive.push(mats.zuto);
+  mats.tkanina = nearFade(std({ roughness: .95, side: THREE.DoubleSide })); mats.tkanina.customProgramCacheKey = () => "tkanina"; mats.zuto = std({ roughness: .5, emissive: C("#ffc36b"), emissiveIntensity: .3 }); W.emissive.push(mats.zuto);
 
   // ---- tlo ----
   const H = HALF, R = RIVER;
@@ -198,12 +198,12 @@ export function buildWorld({ grass = 9000 } = {}) {
     const hasBox = (x, z, pad) => { let hit = false; near(x, z, pad, b => { if (b.y1 > .3 && x + pad > b.x0 && x - pad < b.x1 && z + pad > b.z0 && z - pad < b.z1) hit = true; }); return hit; };
     const pines = [], pine = (x, z, s = 1) => {
       pines.push([x, z]); M.cyl("drvo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
-      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); cones.push({ x, z, y: y0, h, R }); }
+      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("bor", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("bor", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); cones.push({ x, z, y: y0, h, R }); }
     };
     // ---- 1. Christmas Market: veliki bor, kućice u krugu ----
     trod(-27, -27, 27, 27, C("#c9c4bd"));
     { M.cyl("drvo", 0, 0, 0, 1.3, .7, 9, C("#4f3b2e"), 12); box(-1.1, 0, -1.1, 1.1, 27, 1.1, "deblo"); const og = ["#d8402f", "#f0a52a", "#3f7fd6", "#f6efdc"].map(C);
-      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("glatko", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("glatko", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 }); cones.push({ x: 0, z: 0, y: y0, h, R });
+      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("bor", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("bor", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 }); cones.push({ x: 0, z: 0, y: y0, h, R });
         for (let k = 0; k < 9; k++) { const a = k * .7 + i * 1.3, q = .25 + (k % 3) * .22, rr = R * (1 - q) + .15; M.geo(k % 2 ? "zuto" : "glatko", new THREE.IcosahedronGeometry(k % 2 ? .22 : .38, 1), k % 2 ? C("#fff1cf") : og[(k + i) % 4], tr4(Math.cos(a) * rr, y0 + h * q, Math.sin(a) * rr)); } }
       M.geo("zuto", new THREE.OctahedronGeometry(1.25, 0), C("#ffe27a"), tr4(0, 31.6, 0)); M.cyl("glatko", 0, 0, 0, 2.6, 2.4, .5, C("#8a4b3a"), 16); box(-2.3, 0, -2.3, 2.3, .5, 2.3, "sitno"); }
     for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4, x = Math.cos(a) * 24, z = Math.sin(a) * 24, al = k % 4 === 1 || k % 4 === 2; house(x - (al ? 3 : 2.4), z - (al ? 2.4 : 3), x + (al ? 3 : 2.4), z + (al ? 2.4 : 3), 1, [C("#b5654a"), C("#8c5a3c"), C("#a8743c"), C("#7d4a3a")][k % 4], al);

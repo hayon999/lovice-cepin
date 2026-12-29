@@ -1,53 +1,69 @@
 // Prva lekcija: ista igra, ista pravila i isti ekran, samo što se korak ne pomakne dok ga igrač ne napravi.
-//   A  lovac:  priđi jatu, vikni BOO!, pogodi onoga tko nije poskočio, preuzmi mu tijelo i odleti teti Ruži
+//   A  lovac:  priđi jatu, vikni BOO!, pogodi onoga tko nije poskočio (pero), baci se na njega (tijelo) i odleti teti Ruži;
+//              na pola puta jedan lovac nanišani, a vrijeme stane dok se golub ne okrene oko sebe
 //   B  golub:  pojedi mrvicu, poskoči kad lovac vikne, a onda mu sjedni na glavu i najedi se do kraja
-// Botovi ovdje samo glume: šeću, viknu kad je red na to i jednom pogode, da se vidi što znače srca.
+// Botovi ovdje samo glume: šeću, viknu kad je red na to i jednom zapucaju.
 import * as W from "./world.js";
-import { BOO, SWAP, TOP, damp, lerp, wrap } from "./config.js";
+import { BOO, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
 import { Rounds, topY } from "./rounds.js";
-import { arenas, commonAt, COMMON_N, hitBox, stepBird, stepHunter, r1 } from "./sim.js";
+import { EYE, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, r1 } from "./sim.js";
 
-const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), BIG = 1e6;
+const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), BIG = 1e6, AIM = 1; // AIM: koliko traje nišanjenje u lekciji
+const dots = (n, of = ROLL.max) => `<em class="rl">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "" : "o"}"></i>`).join("")}</em>`;
+
+// koliko krošnji smeta pogledu oko trga
+const shade = (q, a) => { const c = arenas(q)[a]; let s = 0; for (const o of W.crowns) { const d = Math.max(0, Math.hypot(o.x - c.x, o.z - c.z) - o.r); if (d < 15 && o.y - o.r < 5) s += (1 - d / 15) * o.r; } return s; };
 
 export class Lesson extends Rounds {
+  land1() { }
   first() {
+    { // trg i susjed s najviše neba: kamera u tečaju ne smije zapeti u granama
+      const L = W.QUARTERS.flatMap((_, q) => arenas(q).map((_, a) => { const N = next4(q, a).map(k => shade(k.q, k.a)).sort((x, y) => x - y); return [q, a, shade(q, a) + (N.length > 1 ? N[0] * 1.5 : 1e6)]; })).sort((x, y) => x[2] - y[2]); if (L.length && !this.opt.at) this.opt = { ...this.opt, at: L[this.opt.rnd ?? Math.random() * Math.min(3, L.length) | 0].slice(0, 2) };
+    }
     super.first(); const S = this.S, me = this.opt.me; this.me = me; this.touch = this.opt.touch; this.part = 1; this.cardT = 2.3; this.oops = 0;
     S.les = { n: "", task: b => this.task(b), keys: b => this.keys(b), marks: m => this.marks(m) }; S.cr = []; S.wait = 0; S.ph = "hide"; S.pe = this.ft = BIG; for (const id in S.players) S.players[id].cd.boo = 0; this.go("walk");
   }
   go(n) { const S = this.S; if (S.les.n === n && this.t0 !== undefined) return; S.les.n = n; this.t0 = S.t; if (n === "head") S.cr = S.cr.filter(q => q.e); }
+  fav(L) { return L.map(k => [k, shade(k.q, k.a)]).sort((x, y) => x[1] - y[1])[0][0]; }
   // golub je u prvom dijelu Percy, u drugom igrač
   mine() { return this.S.players[this.pid].pl === this.me; }
   who() { return this.seat(this.me); }
 
   // ---------------- što piše na ekranu ----------------
   task(b) {
-    const S = this.S, T = this.touch, F = S.fin, hp = n => `<em class="hp">${Array.from({ length: 3 }, (_, i) => `<i class="${i < n ? "" : "o"}"></i>`).join("")}</em>`;
+    const S = this.S, T = this.touch, F = S.fin;
     switch (S.les.n) {
       case "walk": return ["👟", "Walk to the pigeons", T ? "Left thumb walks, right thumb looks" : "W A S D walks, the mouse looks"];
       case "boo": return ["📣", "One of them is Percy", "Shout BOO! Real pigeons jump"];
       case "wait": return ["👀", "Who didn't jump?", "Real pigeons jump at once"];
-      case "shoot": return ["🎯", "Percy didn't jump. Shoot!", "The hit puts you in Percy's body"];
-      case "fly": { const b = this.bird(); return ["💌", "Fly to Aunt Rose!", `<em class="hp">${"<i></i>".repeat(Math.max(1, S.hp))}</em>${S.hp > 1 ? T ? "Just steer. The wings do the rest" : "Steer with the mouse" : "Last heart! Don't get hit"}`, F ? `${Math.max(0, Math.round(hyp(b, F) - 2.8))}<small>m</small>` : ""]; }
-      case "eat": return ["🥨", S.eat ? S.eat > 1 ? "One more crumb" : "Eat the next crumb" : "Eat the golden crumbs", `${hp(S.eat)}${S.eat ? "Every crumb is a heart" : T ? "Left thumb walks" : "W A S D walks"}`];
-      case "hop": return ["🐦", "They shouted BOO! Hop!", "Real pigeons jump at once, so jump with them"];
+      case "shoot": return ["🎯", "Percy didn't jump. Shoot!", "One hit and Percy has to fly"];
+      case "again": return ["🤲", "Now dive at Percy!", "Catch the pigeon and you become it"];
+      case "fly": return ["💌", "Fly to Aunt Rose!", this.rolled ? `${dots(0, 1)}Crumbs give you rolls` : T ? "Just steer. The wings do the rest" : "Steer with the mouse", F ? `${Math.max(0, Math.round(hyp(this.bird(), F) - 2.8))}<small>m</small>` : ""];
+      case "roll": return S.les.now ? ["🌀", T ? "Now! Press ROLL!" : "Now! Press Space!", "Roll, and the bullet misses you"] : ["🎯", `${S.players[this.sh]?.name || "Somebody"} is aiming at you!`, "Wait until the ring closes"];
+      case "eat": return ["🥨", S.eat ? S.eat > 1 ? "One more crumb" : "Eat the next crumb" : "Eat the golden crumbs", `${dots(ROLL.base + S.eat)}${S.eat ? "Every crumb is one more roll" : T ? "Left thumb walks" : "W A S D walks"}`];
+      case "hop": return ["🐦", "They shouted BOO! Hop!", "Real pigeons jump at once"];
       case "head": return ["🎩", "Now sit on a hunter's head!", T ? "Walk up to one, then press SIT" : "Walk up to one, then click"];
-      case "top": { const n = S.players[S.hat?.id]?.name || "them"; return ["🤫", `You're on ${n}'s head!`, `${hp(S.eat)}Everyone sees it except ${n}`]; }
+      case "top": { const n = S.players[S.hat?.id]?.name || "them"; return ["🤫", `You're on ${n}'s head!`, `${dots(ROLL.base + S.eat)}Everyone sees it except ${n}`]; }
     }
     return null;
   }
-  keys() { const n = this.S.les.n; return n === "head" ? null : n === "walk" ? [["W A S D", "Walk", 0], ["Mouse", "Look", 0]] : n === "boo" ? [["Space", "BOO!", 0, "hot"]] : n === "shoot" ? [["Click", "Shoot", 0, "hot"]] : n === "fly" ? [["Space", "Faster", 0]] : n === "hop" ? [["Space", "Hop", 0, "hot"]] : []; }
-  marks(m) { const S = this.S, c = S.circ, b = this.bird(); if (S.les.n === "walk" && c) m("les", "zona", "Over here", b.x, b.y + 1.6, b.z, 1); if (S.les.n === "shoot") m("les", "golub", "Percy", b.x, b.y, b.z, 1); const h = S.les.n === "head" && this.P[this.near()]; if (h && hyp(h, b) > TOP.r) m("les", "zona", "Sit up here!", h.x, h.y + topY(S) + .5, h.z, 1); }
+  keys() { const L = this.S.les, n = L.n; return n === "head" ? null : n === "walk" ? [["W A S D", "Walk", 0], ["Mouse", "Look", 0]] : n === "boo" ? [["Space", "BOO!", 0, "hot"]] : n === "shoot" ? [["Click", "Shoot", 0, "hot"]] : n === "again" ? [["Space", "Dive!", 0, "hot"]] : n === "roll" ? [["Space", "Roll", L.now ? 0 : 1, L.now ? "hot" : "w"]] : n === "hop" ? [["Space", "Hop", 0, "hot"]] : []; }
+  marks(m) { const S = this.S, c = S.circ, b = this.bird(), n = S.les.n; if (n === "walk" && c) m("les", "zona", "Over here", b.x, b.y + 1.6, b.z, 1); if (n === "shoot" || n === "again") m("les", "golub", "Percy", b.x, b.y, b.z, 1); const h = n === "head" && this.P[this.near()]; if (h && hyp(h, b) > TOP.r) m("les", "zona", "Sit up here!", h.x, h.y + topY(S) + .5, h.z, 1); }
 
   // ---------------- pravila su ista, samo je sve namješteno da uspije ----------------
   group() { return null; }
   // lovac najbliži golubu
   near() { const b = this.bird(); return this.hunters().sort((x, y) => hyp(this.P[x], b) - hyp(this.P[y], b))[0]; }
-  // skok na glavu: dok sjedi, svake dvije sekunde jedno srce; tko siđe prerano, može odmah opet
+  // skok na glavu: dok sjedi, svake dvije sekunde jedna mrvica; tko siđe prerano, može odmah opet
   mount(id) { super.mount(id); if (this.S.hat) this.go("top"); }
   off(how) { super.off(how); this.hatT = 0; if (this.S.les.n === "top") this.go("head"); }
   crumbs(c, b, near) { super.crumbs(c, b, near); if (this.part === 1) this.S.cr = []; }
   wrongBird(id, i) { const S = this.S, o = {}; if (S.ph !== "hide" || !(i >= 0 && i < COMMON_N) || commonAt(i, S.t, S.away, o) === 2) return; S.away[i] = { a: S.t, b: S.t + 90, k: 1 }; this.emit({ k: "krivi", id, x: r1(o.x), y: r1(o.y + .3), z: r1(o.z) }); this.scatter(o.x, o.z, 1.7, 0, 1); }
-  steal(by, how) { const S = this.S, bot = S.players[by]?.bot; if (this.part === 2 || S.ph === "race" && !this.hit || bot && !this.hit) return false; if (S.ph === "race") return super.steal(by, how); const ok = super.steal(by, how); if (ok && S.fin) { S.fin.u = S.pe = S.t + BIG; this.go("fly"); } return ok; }
+  // pogađa samo igrač: prvi pogodak je pero, drugi tijelo; vremena ima koliko hoće
+  steal(by, how) {
+    const S = this.S, first = S.ph === "hide"; if (this.part === 2 || by !== this.who() || this.mine() || !super.steal(by, how)) return false; S.fin.u = S.pe = S.t + BIG;
+    if (first) { this.gp = {}; S.safe = r1(S.t + .7); this.at = null; this.go("again"); } else { this.d0 = hyp(this.bird(), S.fin); this.stand(); this.go("fly"); } return true;
+  }
   pick() { return { pl: this.me, why: "les" }; }
   chase(how, by) { if (this.part === 2) return this.done(); return super.chase(how, by); }
   clue() { this.ring = null; }
@@ -57,13 +73,30 @@ export class Lesson extends Rounds {
   open6() { super.open6(); this.S.pe = this.S.t + BIG; if (this.part === 2) this.go("eat"); }
   done() { const S = this.S; S.ph = "les"; S.wait = 0; S.slow = null; S.les.n = "end"; this.emit({ k: "lekcija" }); }
 
+  // ---------------- okret: lovac čeka na pola puta i nanišani ----------------
+  stand() {
+    const S = this.S, P = S.fin.P, L = rlen(P), id = this.sh = this.hunters().find(k => k !== this.who() && !(this.P[k].fall > 0)) || this.hunters()[0], h = this.P[id];
+    for (const f of [.52, .46, .58, .4, .64]) {
+      let s = L * f, i = 1, n; while (n = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) || .01, s > n && i < P.length - 1) { s -= n; i++; } const u = (P[i][0] - P[i - 1][0]) / n, v = (P[i][1] - P[i - 1][1]) / n, X = P[i - 1][0] + u * s, Z = P[i - 1][1] + v * s;
+      for (const o of [3.6, -3.6, 2.6, -2.6, 5, -5]) { const x = X - v * o, z = Z + u * o, y = floorAt(x, z, 1.2); if (hitBox(x, y + .3, z) || wetAt(x, z) || !W.sees({ x, y: y + EYE, z }, { x: X - u * 13, y: 2.8, z: Z - v * 13 })) continue; Object.assign(h, { x: r1(x), y: y + .02, z: r1(z), yaw: Math.atan2(u, v), pitch: 0, vx: 0, vy: 0, vz: 0, ground: true, launch: null, ride: null, fall: 0, mob: 0, up: 0, stun: 0 }); return; }
+    }
+  }
+  roll(side) {
+    const S = this.S, L = S.les, n = L.n; if (this.part !== 1 || !this.mine()) return false; if (n !== "roll") { if (!this.rolled) S.rl = 2; return super.roll(side); } // prije vježbe se smije okretati koliko hoće
+    if (!L.now && this.tb - S.t > ROLL.s * .8) { this.emit({ k: "les", t: "rano" }); return false; } S.rl = 1; S.slow = null; this.dsh = 0; if (!super.roll(side)) return false;
+    const id = this.sh, p = this.P[id], b = this.bird(), role = S.players[id].role, w = TYPES[role].weapon, y = p.y + EYE, t = Math.hypot(b.x - p.x, b.y - y, b.z - p.z) / w.speed, X = b.x + b.vx * t - p.x, Y = b.y + b.vy * t - y, Z = b.z + b.vz * t - p.z, h = Math.hypot(X, Y, Z) || 1, d = [X / h, Y / h, Z / h];
+    this.rolled = 1; L.now = 0; L.aim = null; this.sh = null; this.emit({ k: "pucanj", id, w: role, o: [r1(p.x + d[0] * .7), r1(y - .1), r1(p.z + d[2] * .7)], d }); this.go("fly"); return true;
+  }
+
   update(dt) {
     super.update(dt); const S = this.S, t = S.t, L = S.les, me = this.who(), p = this.P[me], b = this.bird(); if (!this.full && (S.ph === "hide" || S.ph === "race")) S.pe = Math.max(S.pe, t + 99);
     if (this.part === 1) {
       if (S.ph === "hide" && L.n === "walk" && S.circ && hyp(p, b) < BOO.r - 1.4) this.go("boo"); if (S.ph === "hide" && L.n === "boo" && hyp(p, b) > BOO.r - .2) this.go("walk");
       if (S.ph === "hide" && L.n === "wait" && !this.bw) this.go("boo");
-      // jednom ga pogode, da nauči što su srca
-      if (S.ph === "race" && L.n === "fly" && !this.hitN && this.mine()) { const F = S.fin, d = hyp(b, F); this.d0 = Math.max(this.d0 || 0, d); if (d < this.d0 * .55) { const id = this.hunters().sort((x, y) => hyp(this.P[x], b) - hyp(this.P[y], b))[0]; this.hitN = 1; this.hit = 1; S.safe = 0; S.hp = Math.max(2, S.hp); super.steal(id, "metak"); this.hit = 0; } }
+      if (S.ph === "race" && L.n === "fly" && this.sh && t > this.t0 + 1.2) { // vidi ga ispred sebe, ili ga upravo prolazi
+        const h = this.P[this.sh], x = h.x - b.x, z = h.z - b.z; if (Math.hypot(x, z) < 19 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b) || -(x * Math.sin(b.yaw) + z * Math.cos(b.yaw)) < 8 && hyp(b, S.fin) < this.d0 * .7 || hyp(b, S.fin) < this.d0 * .4) { this.tb = t + AIM; this.go("roll"); S.slow = { k: .5, u: t + BIG }; this.emit({ k: "cilja", id: this.sh, d: AIM, x: r1(h.x), y: r1(h.y + EYE), z: r1(h.z), f: 0 }); }
+      }
+      if (L.n === "roll") { const w = this.tb - t; L.aim = { id: this.sh, k: clamp(w / AIM, 0, 1) }; if (!L.now && w < .08) { L.now = 1; S.slow = { k: .03, u: t + BIG }; } } // krug se stisnuo: vrijeme čeka da se okrene
       if (S.ph === "res") L.n = "res";
     } else if (S.ph === "hide") {
       // nakon prve mrvice lovac vikne, a vrijeme gotovo stane dok igrač ne poskoči
@@ -72,11 +105,22 @@ export class Lesson extends Rounds {
       if (L.n === "hop") { if (!this.bw) { S.slow = null; if (t - this.t0 > 0 && !S.red) { this.hopped = 1; this.go("head"); this.emit({ k: "les", t: "hop" }); } } else if (this.frz && t > this.frz) { S.slow = { k: .08, u: this.bw.u }; this.frz = 0; } }
     }
   }
-  // Percy sjedi i kljuca; u drugom dijelu golub je igrač
-  birdBot(p, dt) { const S = this.S; if (S.ph === "race" || S.ph === "res") return super.birdBot(p, dt); p.pw = (p.pw || 0) + dt; stepBird(p, { yaw: p.yaw, pitch: 0, fwd: false, brake: p.pw % 2.6 < 1.6, up: false, boost: false }, dt, S.ev); }
+  // Percy sjedi i kljuca; poslije prvog pogotka zaleprša nad glavama i čeka drugi, sve niže i sve mirnije
+  birdBot(p, dt) {
+    const S = this.S, t = S.t; if (S.ph === "race" && this.part === 1) {
+      const C = this.at ??= { x: p.x, y: Math.max(.4, p.y), z: p.z, t }, h = this.P[this.who()], u = t - C.t, k = Math.max(.2, 1 - u / 14), a = Math.atan2(h.x - C.x, h.z - C.z), s = Math.sin(u * 1.25) * 2.3 * k, g = [C.x - Math.sin(a) * 1.2 + Math.cos(a) * s, C.y + .9 + 1.7 * k * Math.min(1, u * 1.6) + Math.sin(u * 2.3) * .22, C.z - Math.cos(a) * 1.2 - Math.sin(a) * s], q = Math.min(1, dt * 5);
+      const o = [p.x, p.y, p.z]; p.x += (g[0] - p.x) * q; p.y += (g[1] - p.y) * q; p.z += (g[2] - p.z) * q; p.vx = (p.x - o[0]) / dt; p.vy = (p.y - o[1]) / dt; p.vz = (p.z - o[2]) / dt; p.sp = 5; p.perched = p.act = 0; p.pitch = .25; const y = Math.atan2(-p.vx, -p.vz), w = wrap(y - p.yaw); if (Math.hypot(p.vx, p.vz) > .4) p.yaw = wrap(p.yaw + w * Math.min(1, dt * 4)); p.bank = lerp(p.bank || 0, clamp(w, -.6, .6), Math.min(1, dt * 5)); return;
+    }
+    if (S.ph === "race" || S.ph === "res") return super.birdBot(p, dt); p.pw = (p.pw || 0) + dt; stepBird(p, { yaw: p.yaw, pitch: 0, fwd: false, brake: p.pw % 2.6 < 1.6, up: false, boost: false }, dt, S.ev);
+  }
+  // u potjeri samo trče; onaj tko čeka na putu stoji i gleda u goluba
+  chaseBot(id, dt) {
+    const S = this.S, p = this.P[id], b = this.bird(), B = this.br[id]; if (B) { B.cl = B.lt = BIG; B.wu = null; } if (this.sh !== id || !this.mine()) return super.chaseBot(id, dt);
+    p.yaw = wrap(p.yaw + wrap(Math.atan2(-(b.x - p.x), -(b.z - p.z)) - p.yaw) * damp(9, dt)); p.pitch = lerp(p.pitch || 0, Math.atan2(b.y - p.y - EYE, hyp(b, p)), damp(9, dt)); stepHunter(p, { yaw: p.yaw, f: 0, r: 0, sprint: false, aim: 1 }, dt, S.ev); p.aim = S.les.n === "roll" ? 1 : 0;
+  }
   // lovci botovi šeću oko jata; ne pucaju
   seekBot(id, dt) {
-    const S = this.S, p = this.P[id], B = this.br[id], t = S.t, R = Math.random, c = arenas(S.q)[S.ar], b = this.bird(), f = this.part === 2 ? b : c, r = this.part === 2 ? 3.9 : 9; p.q = 0; p.aim = 0; if (S.ph !== "hide" || S.wait || p.fall > 0 || p.launch) { stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev); return; }
+    const S = this.S, p = this.P[id], B = this.br[id], t = S.t, R = Math.random, c = arenas(S.q)[S.ar], b = this.bird(), f = this.part === 2 ? b : c, r = this.part === 2 ? 3.9 : 9; p.q = 0; p.aim = 0; p.nv = 2; if (S.ph !== "hide" || S.wait || p.fall > 0 || p.launch) { stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev); return; }
     if (!B.go || t > B.gu || Math.hypot(B.go.x - p.x, B.go.z - p.z) < .7) { for (let k = 0; k < 12; k++) { const a = R() * 6.283, x = f.x + Math.cos(a) * (r + R() * 1.6), z = f.z + Math.sin(a) * (r + R() * 1.6), d = Math.hypot(x - p.x, z - p.z); if (Math.hypot(x - c.x, z - c.z) > SWAP.r + 1 || hitBox(x, .3, z) || d > 9 || W.ray(p.x, p.y + .9, p.z, (x - p.x) / d, 0, (z - p.z) / d, d) < d - .2) continue; B.go = { x, z }; break; } B.go ??= { x: p.x, z: p.z }; B.gu = t + 3 + R() * 3; }
     // nakon prve mrvice najbliži lovac priđe da vikne
     const first = this.part === 2 && this.near() === id, hd = first && S.les.n === "head", nr = hd || first && S.eat > 0 && !this.hopped && this.oops < 2 && S.les.n !== "top"; if (nr) { const d = hyp(p, b) || 1, k = Math.min(d, hd ? 3.1 : 3.4) / d; B.go = { x: b.x + (p.x - b.x) * k, z: b.z + (p.z - b.z) * k }; B.gu = t + .5; } // na čiju glavu treba skočiti, taj stoji i gleda na drugu stranu

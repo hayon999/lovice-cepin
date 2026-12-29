@@ -56,6 +56,9 @@ const SND = {
   // runde: hrskanje mrvice, podrig, rastegnut trenutak, trzaj krila
   njam(p) { for (const [a, f] of [[0, 2600], [.1, 2100], [.21, 2900]]) { nz(p, { t: .06, f, f2: f * .55, v: 1.1, q: 1.6, type: "bandpass", at: a, ref: 40 }); nz(p, { t: .05, f: 700, f2: 260, v: .7, at: a + .01, ref: 34 }); } for (const [a, f] of [[.3, 784], [.38, 1175]]) tn(p, { f, t: .16, v: .2, at: a, type: "triangle", ref: 60 }); },
   coo(p) { vox(p, 300, 430, .15, [520, 900], 2.4, 44); setTimeout(() => vox(p, 440, 250, .5, [560, 980], 3.4, 44), 150); },
+  // skok za golubom: uzvik pa zamah; pad na trbuh: pljesak, tup udarac i "uf"
+  skoci(p) { vox(p, 210, 330, .42, [780, 1250], 2.2, 34); vox(p, 420, 640, .36, [900, 1500], .8, 34); nz(p, { t: .4, f: 420, f2: 1900, v: .6, type: "bandpass", at: .05, ref: 26 }); },
+  ploc(p) { nz(p, { t: .07, f: 1700, f2: 500, v: 1.2, type: "bandpass", q: .8, ref: 30 }); tn(p, { f: 150, f2: 55, t: .16, v: .9, ref: 30 }); nz(p, { t: .5, f: 700, f2: 180, v: .55, at: .06, ref: 24 }); setTimeout(() => vox(p, 190, 95, .24, [430, 880], 2, 30), 90); },
   kruli(p) { for (const [a, f, g, t, v] of [[0, 62, 118, .34, 2.6], [.3, 104, 58, .3, 2.8], [.56, 70, 132, .26, 2.2], [.8, 96, 46, .55, 2.6]]) setTimeout(() => { vox(p, f, g, t, [240, 520], v, 46); nz(p, { t: t * .9, f: 330, f2: 170, v: .9, q: 3, type: "bandpass", ref: 40 }); }, a * 1000); },
   stuc(p) { vox(p, 250, 640, .085, [760, 1650], 3, 26); nz(p, { t: .06, f: 1500, f2: 700, v: .3, ref: 26 }); },
   podrig(p) { vox(p, 128, 74, .62, [520, 1050], 1.9, 50); vox(p, 66, 44, .62, [420, 900], 1.1, 50); nz(p, { t: .5, f: 620, f2: 180, v: .5, ref: 40 }); },
