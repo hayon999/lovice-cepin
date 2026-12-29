@@ -656,7 +656,7 @@ export class Game {
   botPrank() { const S = this.S; if (S.t < (this.bp || 0)) return; this.bp = S.t + 2; if (this.want == null) { const r = Math.random(); this.want = r < .55 ? 0 : r < .8 ? 1 : 2; } const n = S.coin; this.prank(this.want); if (S.coin < n) this.want = null; }
 }
 // odgoda u vremenu igre, da radi i kad je igra pauzirana
-export function setTimeout2(g, d, f) { (g.q ??= []).push([g.S.t + d, f]); if (!g.wrapped) { g.wrapped = 1; const u = g.update.bind(g); g.update = dt => { u(dt); g.q = g.q.filter(([t, f]) => t > g.S.t || (f(), false)); }; } }
+export function setTimeout2(g, d, f) { (g.q ??= []).push([g.S.t + d, f]); if (!g.wrapped) { g.wrapped = 1; const u = g.update.bind(g); g.update = dt => { u(dt); const L = g.q; g.q = []; /* što se zakaže usred odrade, ne smije se izgubiti */ const K = L.filter(([t, f]) => t > g.S.t || (f(), false)); g.q = K.concat(g.q); }; } }
 export const r1 = v => Math.round(v * 100) / 100;
 export function tumble(p, s, fk) { if (p.fall > 0 || p.up > 0) return; p.fall = s; p.fk = fk; }
 const landing = (x, z) => { if (!nav) buildNav(); const e = ci(x, z); let best = 1e9, be = e; for (let j = 0; j < CN * CN; j++) if (!nav[j]) { const d = (j % CN - e % CN) ** 2 + ((j / CN | 0) - (e / CN | 0)) ** 2; if (d < best) { best = d; be = j; } } return [(be % CN + .5) * CS - HALF, ((be / CN | 0) + .5) * CS - HALF]; };
