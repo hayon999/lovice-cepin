@@ -33,6 +33,13 @@ function gadget(k) {
   if (k === "brasno") { a(new THREE.SphereGeometry(.34, 14, 8, 0, 6.3, 0, 1.5).scale(1.3, .35, 1.1), mt("#f7f3e8"), 0, 0); const s = a(new THREE.SphereGeometry(.2, 14, 10).scale(1, 1.25, .8), mt("#e6dcc2"), .35, .18, .1); s.rotation.z = -1.2; }
   g.traverse(n => n.isMesh && (n.receiveShadow = true)); return g;
 }
+// mjehur od sapunice oko goluba dok ga štiti: rub sja u duginim bojama, sredina je prozirna, a pogodak ga zatrese
+let bubM = null;
+export function bubble(a, x = 0, y = 0, z = 0, r = 1, hit = 9, t = 0) {
+  if (a < .02) { if (bubM) bubM.visible = false; return; }
+  if (!bubM) { bubM = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 22), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 1 }, uT: { value: 0 }, uH: { value: 0 } }, vertexShader: "varying vec3 n; varying vec3 v; varying vec3 q; void main(){ q=position; vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }", fragmentShader: "uniform float uA; uniform float uT; uniform float uH; varying vec3 n; varying vec3 v; varying vec3 q; void main(){ vec3 m=normalize(n); float f=1.-abs(dot(m,normalize(v))); float w=.5+.5*sin(f*8.+q.y*4.+q.x*2.+uT*2.6); vec3 c=mix(vec3(.45,.86,1.),vec3(1.,.72,.94),w); float s=pow(max(dot(m,normalize(vec3(-.5,.72,.48))),0.),60.)+.5*pow(max(dot(m,normalize(vec3(.55,-.6,.58))),0.),90.); float e=smoothstep(.35,1.,f); gl_FragColor=vec4(mix(c,vec3(1.),clamp(s+uH*.6,0.,1.)),clamp(e*.8+.1+s+uH*.35,0.,1.)*uA); }" })); bubM.renderOrder = 6; bubM.frustumCulled = false; scene.add(bubM); }
+  const h = Math.max(0, 1 - hit / .5), k = h * Math.sin(hit * 34) * .16, w = Math.sin(t * 5) * .03; bubM.visible = true; bubM.position.set(x, y, z); bubM.scale.set(r * (1 + k + w), r * (1 - k - w), r * (1 + k * .6 - w * .5)); const u = bubM.material.uniforms; u.uA.value = a; u.uT.value = t; u.uH.value = h;
+}
 // snop radara: zelena traka po tlu i dva svijetla ruba, vide ga samo lovci
 let bmM; function radarBeam(n, g, on) {
   if (!on) { if (n.bm) n.bm.visible = false; return; } bmM ??= new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, vertexShader: "attribute float k; varying float h; varying float r; void main(){ h=k; r=length((modelMatrix*vec4(position,1.)).xyz-modelMatrix[3].xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", uniforms: { t: beamU }, fragmentShader: "uniform float t; varying float h; varying float r; void main(){ float w=smoothstep(.8,1.,sin(r*.55-t*7.)); float f=1.-r/62.; gl_FragColor=vec4(.36,.95,.6,(h<0.?.1+w*.16:pow(1.-h,2.)*.75)*(.35+.65*f)); }" });
@@ -128,4 +135,4 @@ export function slap(x, y, z, yaw, t) { slapT = t - .35; ruza2.group.position.se
 export const cheer = t => { ruzaT = t + 3; };
 // kraj meča i izlaz iz isječka: nijedna ptica iz napada ili jata ne ostaje na sceni
 export function hush() { mobs.length = 0; mobB.forEach(p => p.group.visible = false); if (fly) { fly.count = 0; fly.visible = false; } if (flock) { flock.count = 0; flock.visible = false; } }
-export function clearEnts() { mobs.length = 0; mobB.forEach(p => p.group.visible = false); for (const [, n] of gad) scene.remove(n); gad.clear(); slapT = -9; for (const g of [loaf, bun, cat, fake?.group]) if (g) g.visible = false; }
+export function clearEnts() { bubble(0); mobs.length = 0; mobB.forEach(p => p.group.visible = false); for (const [, n] of gad) scene.remove(n); gad.clear(); slapT = -9; for (const g of [loaf, bun, cat, fake?.group]) if (g) g.visible = false; }
