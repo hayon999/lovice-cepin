@@ -33,7 +33,7 @@ export function start(G, c) {
   const A = place(c, () => G.R()), ids = Object.keys(G.P), H = {}, a0 = G.R() * TAU; for (let i = ids.length - 1; i > 0; i--) { const j = G.R() * (i + 1) | 0; [ids[i], ids[j]] = [ids[j], ids[i]]; }
   S.ln = { x: r2(A.x), y: r2(A.y), z: r2(A.z), a: 0, sx: r2(A.x), sz: r2(A.z), n: ids.length };
   ids.forEach((id, i) => { const a = a0 + (i + .5) / ids.length * TAU, x = A.x + Math.cos(a) * EGG.r0, z = A.z + Math.sin(a) * EGG.r0; H[id] = [r2(x), r2(Math.max(0, floorAt(x, z, A.y + 1.6))), r2(z)]; });
-  S.hot = { z: 3, u: r1(t + EGG.max), t0: r1(t), go: r1(t + EGG.st), by: "", iu: 0, n: 0, L: {}, last: "", f: 0, nx: r2(t + EGG.st), E: Math.min(3, ids.length - 1), a0: r2(a0), w: 0, ts: r2(t), te: r2(t), O: {}, X: {} };
+  S.hot = { z: 3, u: r1(t + EGG.max), t0: r1(t), go: r1(t + EGG.st), by: "", iu: 0, n: 0, L: {}, last: "", f: 0, nx: r2(t + EGG.st), E: Math.ceil(ids.length / 2), a0: r2(a0), w: 0, ts: r2(t), te: r2(t), O: {}, X: {} };
   for (const id in H) if (G.br[id]) { const y = inward(S.ln, H[id][0], H[id][2]); id === G.pid ? tossB(b, H[id], y, EGG.fly) : toss(G.P[id], H[id], y, EGG.fly); }
   G.emit({ k: "vruce", id: G.pid, x: r1(b.x), y: r1(b.y), z: r1(b.z), ...go, hot: S.hot, circ: null, pe: S.pe, ln: S.ln, H });
 }
@@ -46,7 +46,7 @@ export function step(G) {
 // glazba krene, a jaje je jedno manje
 function music(G) {
   const S = G.S, t = S.t, Q = S.hot, n = Q.n + 1, E = Q.n ? Q.E - 1 : Q.E, d = n === 1 ? EGG.g[0] : lerp(EGG.g[1], EGG.g[2], G.R()), old = Object.values(Q.O), a0 = eggAt(S, 0, t).a % TAU;
-  S.hot = { ...Q, f: 1, n, E, O: {}, a0: r2(a0), w: EGG.w[Math.min(n, 3) - 1] * (G.R() < .5 ? -1 : 1), ts: r2(t), te: r2(t + d), nx: r2(t + d) };
+  S.hot = { ...Q, f: 1, n, E, O: {}, a0: r2(a0), w: EGG.w[E < 2 ? 2 : Math.min(n, 2) - 1] * (G.R() < .5 ? -1 : 1), ts: r2(t), te: r2(t + d), nx: r2(t + d) };
   for (const id of old) if (G.br[id]) hopOff(S, who(G, id), id === G.pid); G.emit({ k: "jaj", f: 1, d: r2(d), hot: S.hot, L: old });
 }
 // skok na jaje i s njega
@@ -98,7 +98,7 @@ export function touch(S, p, id) { const Q = S.hot; if (!isEgg(S) || Q.f !== 3 ||
 // računalo: trči uz svoje jaje, a kad glazba stane, treba mu trenutak da shvati
 function goal(G, id, p, B) {
   const S = G.S, Q = S.hot, A = S.ln, t = S.t, k = Math.min(1, G.kk(id)), R = Math.random, key = Q.n * 10 + Q.f;
-  if (B.kn !== key) { B.kn = key; if (Q.f === 1) { let m = 99; for (let i = 0; i < Q.E; i++) { const e = eggAt(S, i, t + .8), d = Math.hypot(p.x - e.x, p.z - e.z) + R() * 3; if (d < m) { m = d; B.ei = i; } } B.eo = (R() - .5) * lerp(1.5, .5, k); B.er = EGG.R + lerp(2.1, 1.25, k) + R() * .5; B.kg = R() < lerp(.25, .6, k) ? t + .7 + R() * 1.6 : 0; } if (Q.f === 3) B.ks = t + lerp(EGG.re[0], EGG.re[1], k) * (.6 + R() * .8) + (EGG.rn[Q.n - 1] || 0); }
+  if (B.kn !== key) { B.kn = key; if (Q.f === 1) { let m = 99; for (let i = 0; i < Q.E; i++) { const e = eggAt(S, i, t + .8), d = Math.hypot(p.x - e.x, p.z - e.z) + R() * 3; if (d < m) { m = d; B.ei = i; } } B.eo = (R() - .5) * lerp(1.5, .5, k); B.er = EGG.R + lerp(2.1, 1.25, k) + R() * .5; B.kg = R() < lerp(.25, .6, k) ? t + .7 + R() * 1.6 : 0; } if (Q.f === 3) B.ks = t + lerp(lerp(EGG.re[0], EGG.re[1], k), EGG.re[2], clamp(G.kk(id) - 1, 0, 1)) * (.6 + R() * .8) + (EGG.rn[Q.n - 1] || 0); }
   if (Q.X[id] !== undefined) { // ispao je, pa gnjavi one koji još igraju
     let g = null, m = 99; for (const o of Object.keys(G.P)) if (o !== id && Q.X[o] === undefined && seatOf(S, o) < 0) { const q = who(G, o), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < m) { m = d; g = q; } }
     if (g && m < EGG.arm - .4 && t > (B.kr || 0)) { B.kr = t + 1.9 + R() * 2.2; push(G, id); } return g && m > 1.2 ? [g.x, g.z] : null;

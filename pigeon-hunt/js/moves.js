@@ -41,6 +41,11 @@ function stand(P, o, dy = 0) { for (const [i, k] of [[I.fL, "foot_L"], [I.fR, "f
 export function sadness(P, o, s, dt, t) { const q = S(t * 1.1); stand(P, o, -.03); stow(P, o); put(P, I.h, 0, q * .05, q * .02); put(P, I.sp, .26, 0, 0); put(P, I.ch, .34 + S(t * 1.6) * .02, 0, -q * .03); put(P, I.nk, .32, 0, 0); put(P, I.hd, .42, S(t * 1.4) * .22, 0); hand(P, "L", .22, -.32, .16, .5, -.2, -1); hand(P, "R", -.22, -.32, .16, -.5, -.2, -1); const k = win((t * .35) % 1, .1, .2, .35, .5); P[I.fR + 2] += k * .16; P[I.fR + 1] += k * .04; }
 // jato napada: ruke preko glave, sagnut, trči u cik-cak
 export function mobbed(P, o, s, dt, t) { stow(P, o); const a = S(t * 17), b = S(t * 13 + 1); add(P, I.hp, 0, -.09, 0); add(P, I.sp, .1, a * .14, b * .1); add(P, I.ch, .14, b * .2, a * .1); add(P, I.nk, .22, 0, 0); add(P, I.hd, .1, a * .3, b * .12); hand(P, "L", .11 + a * .06, .47 + b * .05, -.02, 1, .1, .5); hand(P, "R", -.11 + b * .06, .47 + a * .05, -.05, -1, .1, .5); }
+// proklizavanje: stoji na petama, noge bježe naprijed, tijelo se naginje unatrag, a ruke mašu kao propeleri
+export function skid(P, o, s, dt, t) {
+  const a = S(t * 24), b = C(t * 24), L = o.R.foot_L, F = o.R.foot_R; stand(P, o, -.12); stow(P, o); put(P, I.h, -.2, a * .1, b * .1); add(P, I.hp, 0, 0, -.12); put(P, I.sp, -.12, 0, a * .1); put(P, I.ch, -.1 + b * .08, a * .2, -a * .12); put(P, I.nk, .16, 0, 0); put(P, I.hd, .22, a * .12, b * .1);
+  put(P, I.fL, L.x * 1.5, L.y + .03, L.z + .42 + a * .05, -.42, .25); put(P, I.fR, F.x * 1.5, F.y + .03, F.z + .2 + b * .05, -.36, -.25); hand(P, "L", .5 + b * .08, .2 + a * .36, .06 + b * .3, 1, .1, -.3); hand(P, "R", -.5 + a * .08, .2 + b * .36, .06 - a * .3, -1, .1, -.3);
+}
 export function wave(P, o, s, dt, t) { hand(P, "L", .36 + S(t * 9) * .1, .56, .1, .9, -.6, 0); add(P, I.ch, 0, 0, -.06 + S(t * 4.5) * .03); add(P, I.hd, 0, S(t * .7) * .3, .08); }
 // BOO!: nagne se naprijed, ruke visoko kao duh, prsti rašireni
 export function boo(P, o, s, dt, t) { stow(P, o); const j = S(t * 34) * .02; add(P, I.hp, 0, -.05, .05); add(P, I.sp, .16, 0, 0); add(P, I.ch, .1, 0, j * 2); add(P, I.nk, -.12, 0, 0); add(P, I.hd, -.2, j * 3, 0); hand(P, "L", .34 + j, .5, .3, 1, .1, -.2); hand(P, "R", -.34 + j, .5, .3, -1, .1, -.2); }

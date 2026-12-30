@@ -13,8 +13,11 @@ export const isBall = S => S?.hot?.z === 4;
 // čiji je gol, gdje mu je sredina i u koji gol bi lopta s tog mjesta upala
 export const goalOf = (S, id) => S.hot.g.find(q => q.id === id);
 export const goalAt = (S, q, R = BALL.R) => ({ x: S.ln.x + Math.cos(q.a) * R, z: S.ln.z + Math.sin(q.a) * R });
+// golovi rastu dok netko ne zabije: koliko su puta već narasli, i pola širine
+export const growN = S => { const Q = S.hot, G = BALL.gr, t = Q.end ? Q.u : S.t; return Q.go ? clamp(Math.floor((t - Q.go - G[0]) / G[1]) + 1, 0, G[3]) : 0; };
+export const gwAt = S => BALL.gw + BALL.gr[2] * growN(S), ghAt = S => BALL.gh * (1 + (gwAt(S) / BALL.gw - 1) * .55);
 const side = (S, q, x, z) => (z - S.ln.z) * Math.cos(q.a) - (x - S.ln.x) * Math.sin(q.a);
-export function mouth(S, x, z, w = BALL.gw) { return S.hot.g.findIndex(q => (x - S.ln.x) * Math.cos(q.a) + (z - S.ln.z) * Math.sin(q.a) > 0 && Math.abs(side(S, q, x, z)) < w); }
+export function mouth(S, x, z, w = gwAt(S)) { return S.hot.g.findIndex(q => (x - S.ln.x) * Math.cos(q.a) + (z - S.ln.z) * Math.sin(q.a) > 0 && Math.abs(side(S, q, x, z)) < w); }
 // koliko je lopta visoko iznad tla
 export const up = p => p.y - BR - (p.gy ?? Math.max(0, floorAt(p.x, p.z, p.y + .5)));
 
@@ -45,7 +48,7 @@ export function start(G, c) {
 export function step(G) {
   const S = G.S, t = S.t, Q = S.hot, b = G.bird(); if (Q.end) return; S.reveal = t + .3;
   if (!Q.f) { if (t >= Q.go) { S.hot = { ...Q, f: 1 }; G.emit({ k: "lopta", f: 1, hot: S.hot }); } return; }
-  if (!b.kf && Math.hypot(b.x - S.ln.x, b.z - S.ln.z) > BALL.R - BALL.r + .3 && up(b) < BALL.gh) { const i = mouth(S, b.x, b.z); if (i >= 0) return finish(G, Q.g[i]); }
+  if (!b.kf && Math.hypot(b.x - S.ln.x, b.z - S.ln.z) > BALL.R - BALL.r + .3 && up(b) < ghAt(S)) { const i = mouth(S, b.x, b.z); if (i >= 0) return finish(G, Q.g[i]); }
   if (t >= Q.u) finish(G, null);
 }
 function finish(G, g) {
@@ -85,7 +88,7 @@ export function roll(S, p, mx, mz, hop, dt, P, id) {
   p.vy -= D.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y <= gy + BR) { p.y = gy + BR; p.vy = p.vy < -3 ? -p.vy * .42 : 0; } p.yaw = v0 > .4 ? Math.atan2(-p.vx, -p.vz) : p.yaw;
   // mreža, stativa i rub
   const dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz) || .01; if (p.inG) { const k = Math.exp(-7 * dt); if (d > D.R + .75) { p.vx *= k * .9; p.vz *= k * .9; const l = D.R + .95; if (d > l) { p.x = A.x + dx / d * l; p.z = A.z + dz / d * l; } } return ev; }
-  if (d > D.R - D.r) { const i = on && p.y - gy - BR < D.gh && (S.t - p.kkT < 1.7 || S.t - (p.phT || -9) < .9) ? mouth(S, p.x, p.z, D.gw - .12) : -1; if (i >= 0) { if (d > D.R - .2) p.inG = i + 1; } else { const nx = dx / d, nz = dz / d, vn = p.vx * nx + p.vz * nz; if (vn > 0) { p.vx -= (1 + D.bo) * vn * nx; p.vz -= (1 + D.bo) * vn * nz; if (vn > 3) ev = { k: mouth(S, p.x, p.z, D.gw + .45) >= 0 ? "stativa" : "rub", v: vn }; } p.x = A.x + nx * (D.R - D.r); p.z = A.z + nz * (D.R - D.r); } }
+  if (d > D.R - D.r) { const i = on && p.y - gy - BR < ghAt(S) && (S.t - p.kkT < 1.7 || S.t - (p.phT || -9) < .9) ? mouth(S, p.x, p.z, gwAt(S) - .12) : -1; if (i >= 0) { if (d > D.R - .2) p.inG = i + 1; } else { const nx = dx / d, nz = dz / d, vn = p.vx * nx + p.vz * nz; if (vn > 0) { p.vx -= (1 + D.bo) * vn * nx; p.vz -= (1 + D.bo) * vn * nz; if (vn > 3) ev = { k: mouth(S, p.x, p.z, gwAt(S) + .45) >= 0 ? "stativa" : "rub", v: vn }; } p.x = A.x + nx * (D.R - D.r); p.z = A.z + nz * (D.R - D.r); } }
   // tijela: tko naleti, gura loptu pred sobom; brza lopta ga pregazi, a lopta koja padne odozgo mu skoči na glavu
   for (const o in P) { const h = P[o]; if (o === id || !h || h.launch || h.ride || h.fall > 0 || o === p.kkI && S.t - p.kkT < .22) continue; const x = p.x - h.x, z = p.z - h.z, l = Math.hypot(x, z) || .01, y = p.y - BR - (h.y || 0), r = D.r + .34; if (l > r || y > 1.75) continue; const nx = x / l, nz = z / l;
     if (y > .55 && p.vy < 0) { p.vy = 6; ev = { k: "sudar", o, how: "glava" }; continue; }

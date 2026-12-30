@@ -26,6 +26,8 @@ const LINES = {
   // netko mu je skočio s glave
   ljestve: { _: ["My HEAD is not a stair!", "I'm not a ladder!", "Wipe your feet first!", "You could have ASKED!", "That's my good hair!", "Was that a FOOT?!", "Do I look like furniture?!"] },
   uvreda: { _: ["How DARE you!", "Do I LOOK human?!", "I'm calling my lawyer!", "Apologize. NOW.", "My cousin saw that!", "You'll hear from me!", "That was my good wing!", "I have a FAMILY!", "One star. ONE."] },
+  // s trampolina
+  boing: { _: ["BOINGGG!", "Wheee!", "Look, no hands!", "Incoming!", "Too high! Too high!"], strijelac: ["Yee-haw!"], zamkar: ["Catch me!"], tehnicar: ["Physics!"], pekarica: ["I rise like bread!"], sokolar: ["Now I'm the bird!"], kaskader: ["FINALLY!"] },
   // skočio i pljusnuo na trbuh
   trbuh: { _: ["I meant to do that.", "I'm fine.", "Nailed it.", "Nobody saw that.", "Ow. My everything."], strijelac: ["The grass moved."], zamkar: ["I'm inspecting the grass."], tehnicar: ["Rebooting..."], pekarica: ["Flat as a pancake."], sokolar: ["I'll just lie here."], kaskader: ["Ten out of ten!"] },
   // pogodio krivog goluba, pa ga jato nosi
@@ -50,12 +52,16 @@ const LINES = {
   krivigol: { _: ["Wrong goal. WRONG GOAL.", "I was confused!", "Whose side am I on?", "We don't talk about this.", "Oops."] },
   hvala: { _: ["Thanks, partner!", "I didn't even move!", "Best teammate ever!", "I'll take it!"] },
   nitko: { _: ["Nobody scores on ME!", "Full time! FULL TIME!", "I'm untouchable!", "Can I stop being round now?"] },
+  // „Disco”: lovci uživaju u predstavi, a skriveni igrač se nakloni ako je otplesao bez greške
+  plese: { _: ["I love this song!", "Can pigeons DANCE?!", "What a party!", "Five, six, seven, eight...", "They practised this!", "Best Tuesday ever."], sokolar: ["In '62 I won a cup for this!"], tehnicar: ["Beats per minute: 112."], pekarica: ["Shake that loaf!"], strijelac: ["My foot is tapping. Stop it, foot."], zamkar: ["Nobody trips? Suspicious."], kaskader: ["Now a BACKFLIP!"] },
+  bezp: { _: ["MY FEATHERS!", "Don't look! DON'T LOOK!", "It's a bit chilly!", "Who turned on the fan?!", "I feel so... FREE!", "This is a bad dream!"], sokolar: ["Not again!"], kaskader: ["Less feathers, more SPEED!"], tehnicar: ["Better aerodynamics!"], pekarica: ["I'm not a roast!"] },
+  bis: { _: ["Thank you! Thank you!", "I'm here all week!", "Encore? No. FLY!", "And... BOW!", "Autographs later!"], sokolar: ["Still got the moves!"], kaskader: ["Nailed it! NAILED IT!"], pekarica: ["Hot from the dance floor!"] },
   // „Musical eggs”: sirovo jaje na glavi, sigurno na jajetu, i majka kojoj se upravo izleglo pile
   sirovo: { _: ["That's raw!", "I asked for scrambled!", "It's in my ears!", "Anyone got toast?", "Is it on my hat?!", "Sunny side up..."], pekarica: ["Needs salt!"], tehnicar: ["That's not waterproof!"], kaskader: ["Protein!"], sokolar: ["My good hat!"], strijelac: ["Who ordered this?!"], zamkar: ["Cold! COLD!"] },
   sjedim: { _: ["Bok bok bok!", "Mine! All mine!", "It's warm...", "Don't look at me.", "I'm a natural!", "Find your own egg!"], kaskader: ["Best seat ever!"], sokolar: ["My back feels great!"] },
   mama: { _: ["Mama?"] },
   // teta Ruža kad golub stigne, i kad stigne gol
-  ruza: { _: ["For me?", "Finally!", "You're late, sweetie!", "Such a good bird!", "Is it from my son?"] },
+  ruza: { _: ["For me?", "Finally!", "You're late, sweetie!", "Such a good bird!", "Is it from my son?", "Not another bill!", "Tea? Cookie? Seed?", "My favourite mailman!", "Who is chasing you, dear?", "Ooh, a love letter!", "You look tired, dear.", "Mind my flowers!", "Handsome AND fast!", "Shoo, hunters, shoo!"] },
   gola: { _: ["Where are your clothes?!", "Oh my!", "Cover yourself!", "In MY street?!", "You'll catch a cold!"] },
   // traži goluba u jatu
   trazi: { _: ["You look suspicious.", "Which one of you blinked?", "I smell feathers.", "Nobody move.", "Was it you?", "That one just winked."], strijelac: ["Stay calm, boys."], zamkar: ["Here, birdie, birdie..."], tehnicar: ["Scanning..."], pekarica: ["Who's hungry?"], sokolar: ["I know that walk."], kaskader: ["Show me your moves!"] },
@@ -125,9 +131,12 @@ export function react(e, S, pid) {
     case "perje": if (e.nk) go("g", "perje", .4, my(pid), 1.5, .4); break;
     case "kolo": if (e.L) go("l", "krug", 1.1, Object.values(L).find(q => q.pl === e.L.pl)?.my || "", 0, -9); break;
     case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
+    case "boing": case "skoci": if (e.k === "boing" || e.tr) go(e.id, "boing", .12, my(e.id), 4, 1); break;
     case "pad": if (e.how === "ljestve") go(e.id, "ljestve", .35, my(e.id), 0, -9); break;
     case "nosi": go(e.id, "krivi", .5, my(e.id), 5, .8); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
+    case "ples": if (e.q && e.n > 2 && (e.n * 7 + h) % 3 === 0) { const H = Object.keys(L).filter(i => i !== pid), w = H[(h + e.n) % H.length]; if (w) go(w, "plese", .15, my(w), 6, 4.2); } break;
+    case "utrka": if (e.how === "song" && S.dk && !S.dk.ms.length) go("g", "bis", .9, my(pid), 0, -9); else if (S.tw === "goli") go("g", "bezp", 1, my(pid), 0, -9); break;
     case "gurni": if (e.to && !e.w) go(e.to, "guran", .12, my(e.to), 4, 1.5); break;
     case "kip": if (e.f === 3 && S.ln && (h + S.hot.n) % 2 === 0) go("r", "sumnja", .15, "ruza", 5, 1.5, RH(S)); break;
     case "kipudar": if (S.ln && (h & 1 || e.id === pid)) go("r", "vidim", .1, "ruza", 1.6, .5, RH(S)); else go(e.id === pid ? "g" : e.id, e.by ? "guran" : "kipnuo", .7, my(e.id), 3, .5); break;

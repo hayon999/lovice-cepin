@@ -31,7 +31,7 @@ export const talkBus = () => A && comp ? { A, out: comp, ear } : null; // kamo i
 export const setEar = (p, yaw) => { ear = { x: p.x, y: p.y, z: p.z, yaw }; };
 export function setWind(v) { if (A) { windG.gain.setTargetAtTime(clamp(v, 0, .6), now(), .15); wind.f.frequency.setTargetAtTime(300 + v * 1800, now(), .2); } }
 // razina glazbe: -1 tišina, 0 mirno, 1 lovac blizu, 2 uzbuna, 3 završna potjera; hush = golub glumi pred lovcem
-export function music(level, hush = 0) { if (MU && (off >= 0 || A.state === "running")) MU.tick(now(), level, hush); }
+export function music(level, hush = 0, lead = 0) { if (MU && (off >= 0 || A.state === "running")) MU.tick(now(), level, hush, lead); } // lead: za koliko sekundi pada prvi otkucaj plesa (samo razina 4)
 const HR = !matchMedia("(pointer:coarse)").matches;
 // smjer: HRTF, a zvuk iza leđa je i malo prigušen, da se naprijed i natrag jasno razlikuju
 function bus(p, ref = 14) {
@@ -64,6 +64,7 @@ const SND = {
   skoci(p) { vox(p, 210, 330, .42, [780, 1250], 2.2, 34); vox(p, 420, 640, .36, [900, 1500], .8, 34); nz(p, { t: .4, f: 420, f2: 1900, v: .6, type: "bandpass", at: .05, ref: 26 }); },
   ploc(p) { nz(p, { t: .07, f: 1700, f2: 500, v: 1.2, type: "bandpass", q: .8, ref: 30 }); tn(p, { f: 150, f2: 55, t: .16, v: .9, ref: 30 }); nz(p, { t: .5, f: 700, f2: 180, v: .55, at: .06, ref: 24 }); setTimeout(() => vox(p, 190, 95, .24, [430, 880], 2, 30), 90); },
   kruli(p) { for (const [a, f, g, t, v] of [[0, 62, 118, .34, 2.6], [.3, 104, 58, .3, 2.8], [.56, 70, 132, .26, 2.2], [.8, 96, 46, .55, 2.6]]) setTimeout(() => { vox(p, f, g, t, [240, 520], v, 46); nz(p, { t: t * .9, f: 330, f2: 170, v: .9, q: 3, type: "bandpass", ref: 40 }); }, a * 1000); },
+  gulp(p) { tn(p, { f: 430, f2: 130, t: .12, v: .6, type: "sine", ref: 10 }); tn(p, { f: 150, f2: 310, t: .1, v: .5, type: "sine", at: .11, ref: 10 }); },
   stuc(p) { vox(p, 250, 640, .085, [760, 1650], 3, 26); nz(p, { t: .06, f: 1500, f2: 700, v: .3, ref: 26 }); },
   podrig(p) { vox(p, 128, 74, .62, [520, 1050], 1.9, 50); vox(p, 66, 44, .62, [420, 900], 1.1, 50); nz(p, { t: .5, f: 620, f2: 180, v: .5, ref: 40 }); },
   usporeno() { nz(null, { t: 1.1, f: 2400, f2: 90, v: .5, type: "bandpass", q: .8 }); tn(null, { f: 180, f2: 42, t: 1.1, v: .42 }); tn(null, { f: 660, f2: 165, t: .7, v: .08, type: "triangle" }); },
@@ -110,7 +111,7 @@ const SND = {
   kruh(p) { for (const [a, f] of [[0, 660], [.09, 880], [.18, 1100]]) tn(p, { f, f2: f * 1.02, t: .16, v: .3, at: a, type: "triangle", ref: 40 }); nz(p, { t: .22, f: 900, f2: 200, v: 1, at: .3, ref: 34 }); for (let i = 0; i < 6; i++) nz(p, { t: .04, f: 3200 - i * 260, v: .35, type: "bandpass", q: 3, at: .42 + i * .07, ref: 26 }); },
   // Betty: kruh u zraku i na tlu, oblak brašna, pljesak i kihanje
   // Rocco: klip se zalijepi, trampolin odskoči
-  cpok(p) { nz(p, { t: .05, f: 1400, f2: 500, v: .9, ref: 30 }); tn(p, { f: 340, f2: 90, t: .13, v: .6, type: "triangle", at: .01, ref: 30 }); nz(p, { t: .35, f: 3000, f2: 1200, v: .22, q: 3, type: "bandpass", at: .05, ref: 24 }); }, boing(p) { tn(p, { f: 150, f2: 560, t: .28, v: .55, type: "triangle", vib: .05, ref: 30 }); tn(p, { f: 300, f2: 1100, t: .22, v: .2, at: .02, ref: 30 }); nz(p, { t: .06, f: 500, f2: 200, v: .5, ref: 22 }); },
+  cpok(p) { nz(p, { t: .05, f: 1400, f2: 500, v: .9, ref: 30 }); tn(p, { f: 340, f2: 90, t: .13, v: .6, type: "triangle", at: .01, ref: 30 }); nz(p, { t: .35, f: 3000, f2: 1200, v: .22, q: 3, type: "bandpass", at: .05, ref: 24 }); }, sklizak(p) { tn(p, { f: 520, f2: 1500, t: .3, v: .34, type: "triangle", vib: .03, ref: 28 }); tn(p, { f: 1500, f2: 640, t: .3, v: .28, at: .28, type: "triangle", vib: .05, ref: 28 }); nz(p, { t: .5, f: 1800, f2: 700, v: .22, q: 2, type: "bandpass", ref: 22 }); }, boing(p) { tn(p, { f: 150, f2: 560, t: .28, v: .55, type: "triangle", vib: .05, ref: 30 }); tn(p, { f: 300, f2: 1100, t: .22, v: .2, at: .02, ref: 30 }); nz(p, { t: .06, f: 500, f2: 200, v: .5, ref: 22 }); },
   // Gary: hrapav dvoglasan "honk", ljuti je kraći i viši
   honk(p, w = 0) { const r = (w ? 1.18 : 1) * (.96 + Math.random() * .08); for (const [at, f, t] of w ? [[0, 400, .13], [.15, 440, .16]] : [[0, 330, .1], [.09, 470, .27]]) { tn(p, { f: f * r, f2: f * r * .78, t, v: .5, type: "sawtooth", at, ref: 46 }); tn(p, { f: f * r * 2.02, f2: f * r * 1.5, t: t * .9, v: .24, type: "square", at, ref: 46 }); nz(p, { t: t * .8, f: 1500 * r, f2: 900, v: .55, q: 3, type: "bandpass", at, ref: 46 }); } },
   // nogomet: sudački zvižduk, udarac u loptu, stativa i tribine kad padne gol
@@ -129,6 +130,9 @@ const SND = {
   skok(p) { nz(p, { t: .4, f: 6500, f2: 2600, v: 1, type: "highpass", ref: 34 }); tn(p, { f: 1050, f2: 380, t: .32, v: .5, type: "sawtooth", ref: 34, vib: .05 }); },
   stit(p) { tn(p, { f: 520, f2: 1560, t: .13, v: .4, type: "triangle", ref: 40 }); nz(p, { t: .06, f: 3200, f2: 1200, v: .5, type: "bandpass", at: .1, ref: 40 }); }, stit0(p) { tn(p, { f: 1900, f2: 1500, t: .12, v: .22, ref: 60 }); },
   sesir(p) { tn(p, { f: 240, f2: 980, t: .2, v: .35, ref: 18 }); nz(p, { t: .05, f: 1500, f2: 500, v: .7, type: "bandpass", at: .2, ref: 18 }); for (const [a, f] of [[.3, 784], [.4, 988], [.5, 1175]]) tn(p, { f, t: .13, v: .2, at: a, type: "triangle", ref: 18 }); },
+  raste(p, n = 1) { tn(p, { f: 120 + n * 26, f2: 300 + n * 70, t: .26, v: .5, type: "triangle" }); tn(p, { f: 520 + n * 90, f2: 760 + n * 120, t: .16, v: .2, at: .12 }); nz(p, { t: .1, f: 700, f2: 1500, v: .3, at: .02 }); }, takt(p, n = 1) { const f = [523, 587, 659, 784, 880, 1047][(n - 1) % 6] * (n > 6 ? 2 : 1); tn(p, { f, t: .13, v: .2, type: "triangle" }); tn(p, { f: f * 2, t: .2, v: .1, at: .015 }); }, bup(p) { tn(p, { f: 210, f2: 70, t: .16, v: .7, ref: 26 }); nz(p, { t: .1, f: 900, f2: 200, v: .5, at: .05, ref: 24 }); },
+  pecat() { nz(null, { t: .08, f: 620, f2: 130, v: .8 }); tn(null, { f: 165, f2: 68, t: .13, v: .75, type: "triangle" }); nz(null, { t: .14, f: 3000, f2: 900, v: .12, type: "bandpass", at: .01 }); }, // pismo lupi o ekran
+  grebi() { for (const [a, f, g, t] of [[0, 700, 3600, .07], [.075, 3400, 500, .1], [.19, 600, 2600, .06], [.255, 2400, 350, .13]]) { nz(null, { t, f, f2: g, v: .55, q: 5, type: "bandpass", at: a }); tn(null, { f: f * .4, f2: g * .4, t, v: .09, type: "sawtooth", at: a }); } },
   mig(p) { for (const [a, f] of [[0, 470], [.16, 400], [.32, 520], [.6, 430]]) tn(p, { f, f2: f * .9, t: .22, v: .5, at: a, type: "triangle", ref: 90 }); },
   odaj() { tn(null, { f: 1050, f2: 780, t: .12, v: .22, type: "square" }); }, otkucaj() { tn(null, { f: 1500, f2: 1300, t: .04, v: .16, type: "square" }); },
   pobjeda() { for (const [i, f] of [392, 523, 659, 784, 659, 784, 1047].entries()) for (const h of [1, 1.5]) tn(null, { f: f * h, t: .42, v: .11, at: i * .17, type: "sawtooth" }); }, poraz() { for (const [i, f] of [392, 370, 349, 233].entries()) tn(null, { f, f2: f * (i === 3 ? .8 : .97), t: i === 3 ? 1.3 : .42, v: .2, at: i * .42, type: "sawtooth" }); },

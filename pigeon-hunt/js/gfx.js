@@ -22,6 +22,7 @@ const LOOK = { // boje i jačine po vremenu
   magla: { top: "#a7b0b4", mid: "#b6bdbf", low: "#bcc2c2", fog: "#b3babb", f0: 6, f1: 82, sun: "#f2eee4", si: 1.3, hi: .9, env: .75, exp: 1.1, cloud: .9, emi: .5, wind: .1 },
   oluja: { top: "#38444f", mid: "#616d76", low: "#838b8d", fog: "#6f7a80", f0: 40, f1: 300, sun: "#c5d2dd", si: 1.0, hi: .8, env: .55, exp: 1.35, cloud: 1, emi: .7, wind: 1 },
   noc:   { top: "#0b1626", mid: "#1c2e44", low: "#354a5e", fog: "#22344a", f0: 30, f1: 330, sun: "#9dbce8", si: .85, hi: .42, env: .28, exp: 1.9, cloud: .45, emi: 1.5, wind: .1 },
+  disko: { top: "#1b3646", mid: "#46666b", low: "#c4ab8c", fog: "#5d7a7c", f0: 90, f1: 520, sun: "#ffc99c", si: 1.7, hi: .72, env: .55, exp: 1.34, cloud: .4, emi: 1.1, wind: 0 },
 };
 if (SNOW) { // plavi sat: ružičasto-plavo nebo, topla svjetla, snijeg nosi svjetlinu
   Object.assign(LOOK.dan, { top: "#22386a", mid: "#6f6a9c", low: "#e2a59c", fog: "#8794b8", f0: 130, f1: 620, sun: "#ffc8a6", si: 1.5, hi: .78, env: .62, exp: 1.02, cloud: .5, emi: 2, wind: .1 });
@@ -31,7 +32,7 @@ const cur = {}, goal = {}, KC = ["top", "mid", "low", "fog", "sun"], KN = ["f0",
 for (const k of KC) { cur[k] = new THREE.Color(LOOK.dan[k]); goal[k] = new THREE.Color(LOOK.dan[k]); } for (const k of KN) cur[k] = goal[k] = LOOK.dan[k];
 let wk = .9; export function setWeather(list, now = false) {
   wk = list.includes("noc") ? 3 : 1.3; // mrak padne odjednom
-  const l = list.includes("noc") ? { ...LOOK.noc } : list.includes("oluja") ? { ...LOOK.oluja } : list.includes("magla") ? { ...LOOK.magla } : { ...LOOK.dan };
+  const l = list.includes("noc") ? { ...LOOK.noc } : list.includes("disko") ? { ...LOOK.disko } : list.includes("oluja") ? { ...LOOK.oluja } : list.includes("magla") ? { ...LOOK.magla } : { ...LOOK.dan };
   if (list.includes("noc") && list.includes("magla")) { l.f0 = 5; l.f1 = 95; } if (list.includes("oluja")) l.wind = 1; if (list.includes("magla") && list.includes("oluja")) l.f1 = 100;
   for (const k of KC) { goal[k].set(l[k]); if (now) cur[k].copy(goal[k]); } for (const k of KN) { goal[k] = l[k]; if (now) cur[k] = l[k]; }
 }
