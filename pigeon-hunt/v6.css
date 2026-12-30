@@ -169,3 +169,4 @@ body.tch #hud.v6~#touch button.hot{background:var(--y);color:var(--ink);animatio
 .mk.tony{font-size:19px;font-weight:800;color:#ffc93a;background:#14171a;border:2px solid #ffc93a;border-radius:6px;padding:1px 8px 3px}.mk.tony i,.mk.tony u,.mk.tony.off{display:none}
 #toinv i,#toinv u{font-style:normal;text-decoration:none}#toinv u{display:none}
 @media(max-height:480px),(max-width:640px) and (orientation:portrait){#toinv i{display:none}#toinv u{display:inline}#end.v6 .row:has(#toinv:not([hidden])) #stats{display:none}}
+#howd .sbox>.dcl{margin-top:14px;position:sticky;bottom:max(6px,env(safe-area-inset-bottom));z-index:2;box-shadow:0 0 0 6px #0f2b23,0 -18px 18px #0f2b23,0 40px 0 6px #0f2b23}
