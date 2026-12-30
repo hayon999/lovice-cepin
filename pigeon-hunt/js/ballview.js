@@ -58,6 +58,7 @@ export function ballView(t, S, cam, P, b) {
   const p = !S.clip && see.me && !see.bird ? P[see.me] : null, on = p && !Q.end, w = on && Q.f === 1 && b ? aim(S, p, b, see.me) : null; T.a.visible = !!w; if (w) { T.a.position.set(b.x, A.y + .08, b.z); T.a.rotation.y = -w.a; T.a.material.color.set(w.own ? GREEN : "#ffffff"); T.a.scale.setScalar(1 + Math.sin(t * 12) * .06); }
 }
 // lopta: tijelo je golublje (rep, krila i noge), a gore viri glava igrača. Kotrlja se koliko se i pomakne, a kad stane, uspravi se i pogleda u kameru
+export { F0 as FACE0 };
 const FE = .78, F0 = new THREE.Vector3(0, Math.sin(FE), Math.cos(FE)), AX = new THREE.Vector3(), DQ = new THREE.Quaternion(), TQ = new THREE.Quaternion(), UP = new THREE.Vector3();
 function makeB(geo, mats) {
   B = new THREE.Group(); B.o = new THREE.Group(); B.add(B.o); B.q = new THREE.Quaternion(); const M = (g, m, p = B.o) => { const o = new THREE.Mesh(g, m); o.castShadow = true; p.add(o); return o; }, r = BALL.r; M(new THREE.SphereGeometry(r, 44, 30), new THREE.MeshStandardMaterial({ map: skin(), roughness: .48 })).receiveShadow = true;

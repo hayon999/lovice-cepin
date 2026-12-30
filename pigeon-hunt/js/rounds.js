@@ -328,15 +328,15 @@ export class Rounds extends Game {
     }
   }
   zarT(id, by, how, ppl) {
-    const S = this.S, t = S.t, Q = S.hot, h = this.P[id], q = by === this.pid ? this.bird() : this.P[by], V = S.players[id], B = S.players[by], x = h.x - q.x, z = h.z - q.z, l = Math.hypot(x, z) || 1; B.ptic = (B.ptic || 0) + 1; if (ppl.length < 2) return this.zarEnd(by, id, how);
+    const S = this.S, t = S.t, Q = S.hot, h = this.P[id], q = by === this.pid ? this.bird() : this.P[by], V = S.players[id], B = S.players[by], x = h.x - q.x, z = h.z - q.z, l = Math.hypot(x, z) || 1; B.ptic = (B.ptic || 0) + 1; Q.C = { ...Q.C, [B.pl]: (Q.C?.[B.pl] || 0) + 1 }; if (ppl.length < 2) return this.zarEnd(by, id, how);
     const lp = ppl.length === 2 ? S.players[ppl.find(o => o !== id)].pl : ""; S.hot = { ...Q, p: 0, n: Q.n + 1, L: { ...Q.L, [V.pl]: r1(t + ZAR.up) }, go: r1(lp ? t + ZAR.lgo : by === this.pid ? t + ZAR.go : Q.go), last: lp, u: lp ? r1(t + ZAR.last) : Q.u }; if (lp) { S.slow = { k: LEAP.slow[0], u: r1(t + .4) }; this.jzF = 0; const z = ppl.find(o => o !== id); this.jzT ??= {}; this.jzT[z] = Math.max(this.jzT[z] || 0, t + ZAR.air + .3); if (this.jzA?.[z] && this.jzA[z].c < t + .9) { delete this.jzA[z]; this.emit({ k: "zarzam", id: "", to: z, d: 0 }); } }
     this.emit({ k: "zaraza", id, by, how, left: ppl.length - 1, hot: S.hot, slow: S.slow, x: r1(h.x), y: r1(h.y), z: r1(h.z) }); this.trip(id, "golub", .7, 1, x / l * 4, 4.5, z / l * 4, by, true); this.fell[id] = t + ZAR.up - .2;
   }
   zarEnd(by, id, how) {
-    const S = this.S, t = S.t, Q = S.hot, tm = S.mode === "vrijeme", lp = id ? S.players[id].pl : Q.last, W = by ? S.players[by] : S.players[this.seat(lp)], b = this.bird(), h = this.P[id || this.seat(lp)] || b; if (W) { if (tm) W.vr = Math.max(W.vr || 0, Math.min((W.vr || 0) + ZAR.sec, S.goal - lastS(W))); else W.pis = Math.min(S.need, W.pis + 1); if (!by) W.zadnji = (W.zadnji || 0) + 1; }
-    S.hot = { ...Q, end: 1, u: r1(t), L: id ? { ...Q.L, [lp]: r1(t) } : Q.L }; S.circ = null; S.slow = null; this.lp = {}; const w = W ? W.pl : ""; this.emit({ k: "zarkraj", by, id, how, lp, w, n: W ? W.pis : 0, v: W ? r1(W.vr || 0) : 0, hot: S.hot, x: r1(h.x), y: r1(h.y), z: r1(h.z) });
+    const S = this.S, t = S.t, Q = S.hot, tm = S.mode === "vrijeme", lp = id ? S.players[id].pl : Q.last, W = by ? S.players[by] : S.players[this.seat(lp)], b = this.bird(), h = this.P[id || this.seat(lp)] || b, X = Object.values(S.players).filter(p => p !== W && (Q.C?.[p.pl] || 0) > 1); for (const p of [W, ...X]) if (p) { if (tm) p.vr = Math.max(p.vr || 0, Math.min((p.vr || 0) + ZAR.sec, S.goal - lastS(p))); else p.pis = Math.min(S.need, p.pis + 1); } if (W && !by) W.zadnji = (W.zadnji || 0) + 1;
+    S.hot = { ...Q, end: 1, u: r1(t), L: id ? { ...Q.L, [lp]: r1(t) } : Q.L }; S.circ = null; S.slow = null; this.lp = {}; const w = W ? W.pl : ""; this.emit({ k: "zarkraj", by, id, how, lp, w, n: W ? W.pis : 0, v: W ? r1(W.vr || 0) : 0, xl: X.map(p => [p.pl, p.pis, r1(p.vr || 0)]), hot: S.hot, x: r1(h.x), y: r1(h.y), z: r1(h.z) });
     if (id) { const q = by === this.pid ? b : this.P[by], x = h.x - q.x, z = h.z - q.z, l = Math.hypot(x, z) || 1; this.trip(id, "golub", 1, 1, x / l * 4, 4.5, z / l * 4, by, true); } else for (const o of this.hunters()) if (Q.L[S.players[o].pl]) this.trip(o, "prasak", 1.1, 1, (this.R() - .5) * 5, 4, (this.R() - .5) * 5, null, true);
-    this.result("zar", w, { lp, by: by ? w : "" });
+    this.result("zar", w, { lp, by: by ? w : "", xl: X.map(p => p.pl) });
   }
   // Računalo igrača ne može uhvatiti iznenada: skok ili zalet najavi krugom (događaj zarzam), a odlučuje se točno kad se krug zatvori. Tko je tada u zraku, preskočio ga je.
   jak(id) { return clamp(this.kk(id) / 1.6, 0, 1); }
