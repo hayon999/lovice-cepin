@@ -1,24 +1,23 @@
-// „Pigeon football” (lopta): golub je velika okrugla lopta s glavom svog igrača. Svaki lovac ima svoj gol, a gol vrijedi i kad ga zabije netko drugi.
-// Pismo dobiva onaj u čiji gol lopta uđe. Ako do kraja vremena nitko ne zabije, dobiva ga lopta. Svi gledaju teren iz istog kuta, kao na televiziji, pa W uvijek ide prema gore.
+// „Pigeon football” (lopta): golub je velika okrugla lopta s glavom svog igrača. Vrijedi svaki gol, a broji se onomu tko ju je zadnji udario.
+// Tko prvi zabije BALL.to golova, dobiva pismo. Istekne li vrijeme, dobiva ga lopta. Nakon gola lopta se vrati na sredinu. Svi gledaju teren iz istog kuta, kao na televiziji, pa W uvijek ide prema gore.
 // S.hot.z === 4 je znak te runde. S.hot.f: 0 svi lete na teren, 1 igra se, 5 kraj; go: zvižduk; u: kad istekne vrijeme; by, bt: igrač koji je zadnji pucao i kada
-// g: [{ id: tijelo čiji je gol, pl: igrač, n: ime, a: kut }]. S.ln: x, y, z je sredina terena, a je smjer kamere.
+// g: [{ id, pl, n: igrač koji je na početku ispred tog gola, a: kut }]; sc: golovi po igraču; gi, gt: u koji je gol lopta zadnje ušla i kada; ks: zadnji početak sa sredine; ko: do kada se poslije gola čeka. S.ln: x, y, z je sredina terena, a je smjer kamere.
 import { BALL, ZAR, clamp, lerp, damp, wrap } from "./config.js";
 import * as W from "./world.js";
 import { lastS } from "./rounds.js";
 import { toss, tossB, flyB } from "./statues.js";
-import { BR, stepHunter, floorAt, hitBox, wetAt, r1 } from "./sim.js";
+import { BR, stepHunter, floorAt, hitBox, wetAt, r1, setTimeout2 as later } from "./sim.js";
 
 const TAU = 6.2832, r2 = v => Math.round(v * 100) / 100, busy = p => !!p.launch || !!p.ride || p.fall > 0 || p.mob > 0;
 export const isBall = S => S?.hot?.z === 4;
-// čiji je gol, gdje mu je sredina i u koji gol bi lopta s tog mjesta upala
-export const goalOf = (S, id) => S.hot.g.find(q => q.id === id);
+// gdje je golu sredina i u koji bi gol lopta s tog mjesta upala
 export const goalAt = (S, q, R = BALL.R) => ({ x: S.ln.x + Math.cos(q.a) * R, z: S.ln.z + Math.sin(q.a) * R });
 // golovi rastu dok netko ne zabije: koliko su puta već narasli, i pola širine
-export const growN = S => { const Q = S.hot, G = BALL.gr, t = Q.end ? Q.u : S.t; return Q.go ? clamp(Math.floor((t - Q.go - G[0]) / G[1]) + 1, 0, G[3]) : 0; };
+export const growN = S => { const Q = S.hot, G = BALL.gr, t = Q.end ? Q.u : S.t; return Q.go ? clamp(Math.floor((t - (Q.ks || Q.go) - G[0]) / G[1]) + 1, 0, G[3]) : 0; };
 export const gwAt = S => BALL.gw + BALL.gr[2] * growN(S), ghAt = S => BALL.gh * (1 + (gwAt(S) / BALL.gw - 1) * .55);
 const side = (S, q, x, z) => (z - S.ln.z) * Math.cos(q.a) - (x - S.ln.x) * Math.sin(q.a);
-export const shut = S => !S.hot.end && S.t < (S.hot.op || 0); // golovi su još zatvoreni
-export function mouth(S, x, z, w = gwAt(S)) { return shut(S) ? -1 : S.hot.g.findIndex(q => (x - S.ln.x) * Math.cos(q.a) + (z - S.ln.z) * Math.sin(q.a) > 0 && Math.abs(side(S, q, x, z)) < w); }
+export const wait = S => S.t < (S.hot.ko || 0); // lopta se poslije gola vraća na sredinu
+export function mouth(S, x, z, w = gwAt(S)) { return S.hot.g.findIndex(q => (x - S.ln.x) * Math.cos(q.a) + (z - S.ln.z) * Math.sin(q.a) > 0 && Math.abs(side(S, q, x, z)) < w); }
 // koliko je lopta visoko iznad tla
 export const up = p => p.y - BR - (p.gy ?? Math.max(0, floorAt(p.x, p.z, p.y + .5)));
 
@@ -42,32 +41,41 @@ export function start(G, c) {
   S.ln = { x: r2(A.x), y: r2(A.y), z: r2(A.z), a: r2(a), sx: r2(A.x), sz: r2(A.z), n }; /* golovi su uvijek na istom mjestu na ekranu: gore, dolje lijevo i dolje desno */
   const g = L.map((id, i) => ({ id, pl: S.players[id].pl, n: S.players[id].name, a: r2(u0 + (n === 2 ? .5 : n === 4 ? i / n + .125 : i / n) * TAU + (n === 2 ? i * Math.PI : 0)) }));
   for (const q of g) { const x = A.x + Math.cos(q.a) * (BALL.R - 2), z = A.z + Math.sin(q.a) * (BALL.R - 2); H[q.id] = [r2(x), r2(Math.max(0, floorAt(x, z, A.y + 1.6))), r2(z)]; } H[G.pid] = [r2(A.x), r2(A.y), r2(A.z)];
-  S.hot = { z: 4, u: r1(t + BALL.st + BALL.max), t0: r1(t), go: r1(t + BALL.st), op: r1(t + BALL.st + BALL.cl), by: "", bt: 0, iu: 0, n: 0, L: {}, last: "", f: 0, g };
+  S.hot = { z: 4, u: r1(t + BALL.st + BALL.max), t0: r1(t), go: r1(t + BALL.st), ks: r1(t + BALL.st), ko: 0, sc: {}, by: "", bt: 0, iu: 0, n: 0, L: {}, last: "", f: 0, g };
   for (const id in H) if (G.br[id]) { const y = id === G.pid ? a : Math.atan2(-(A.x - H[id][0]), -(A.z - H[id][2])); id === G.pid ? tossB(b, H[id], y, BALL.fly) : toss(G.P[id], H[id], y, BALL.fly); }
   G.emit({ k: "vruce", id: G.pid, x: r1(b.x), y: r1(b.y), z: r1(b.z), ...go, hot: S.hot, circ: null, pe: S.pe, ln: S.ln, H });
 }
 export function step(G) {
   const S = G.S, t = S.t, Q = S.hot, b = G.bird(); if (Q.end) return; S.reveal = t + .3;
   if (!Q.f) { if (t >= Q.go) { S.hot = { ...Q, f: 1 }; G.emit({ k: "lopta", f: 1, hot: S.hot }); } return; }
-  if (!Q.o && t >= Q.op) { S.hot = { ...Q, o: 1 }; return void G.emit({ k: "lopta", f: 1, o: 1, hot: S.hot }); }
-  if (!b.kf && Math.hypot(b.x - S.ln.x, b.z - S.ln.z) > BALL.R - BALL.r + .3 && up(b) < ghAt(S)) { const i = mouth(S, b.x, b.z); if (i >= 0) return finish(G, Q.g[i]); }
-  if (t >= Q.u) finish(G, null);
+  if (wait(S)) return;
+  if (!b.kf && Math.hypot(b.x - S.ln.x, b.z - S.ln.z) > BALL.R - BALL.r + .3 && up(b) < ghAt(S)) { const i = mouth(S, b.x, b.z); if (i >= 0) return goal(G, i); }
+  if (t >= Q.u) finish(G, Q, "");
 }
-function finish(G, g) {
-  const S = G.S, t = S.t, Q = S.hot, id = g ? g.id : G.pid, V = S.players[id], b = G.bird(); let by = Q.by && t - Q.bt < 3.5 ? Q.by : ""; if (!by && g) { let d = 2.6; for (const o of G.hunters()) { const l = Math.hypot(G.P[o].x - b.x, G.P[o].z - b.z); if (l < d) { d = l; by = S.players[o].pl; } } } /* ugurana loptu nogama */ if (S.mode === "vrijeme") V.vr = Math.max(V.vr || 0, Math.min((V.vr || 0) + ZAR.sec, S.goal - lastS(V))); else V.pis = Math.min(S.need, V.pis + 1); V.golW = (V.golW || 0) + 1; { const K = by && Object.values(S.players).find(p => p.pl === by); if (g && K) K.gol = (K.gol || 0) + 1; }
-  S.hot = { ...Q, end: 1, f: 5, u: r1(t), w: id }; S.slow = g ? { k: .35, u: r1(t + .3) } : null;
-  G.emit({ k: "gol", id: g ? g.id : "", w: V.pl, by, own: g && by && by !== g.pl ? 1 : 0, n: V.pis, v: r1(V.vr || 0), hot: S.hot, slow: S.slow, x: r1(b.x), y: r1(b.y), z: r1(b.z) }); G.result("gol", V.pl, { lp: V.pl, by, g: g ? 1 : 0, own: g && by && by !== g.pl ? 1 : 0 });
+// gol: broji se onomu tko je loptu zadnji udario, a ako je nitko nije, najbližem lovcu
+function goal(G, i) {
+  const S = G.S, t = S.t, Q = S.hot, b = G.bird(), re = BALL.re; let by = Q.by; if (!by) { let d = 1e9; for (const o of G.hunters()) { const l = Math.hypot(G.P[o].x - b.x, G.P[o].z - b.z); if (l < d) { d = l; by = S.players[o].pl; } } }
+  const who = Object.keys(S.players).find(o => S.players[o].pl === by), sc = { ...Q.sc, [by]: (Q.sc[by] || 0) + 1 }, H = { ...Q, sc, gi: i, gt: r1(t) }; if (who) S.players[who].gol = (S.players[who].gol || 0) + 1; if (sc[by] >= BALL.to) return finish(G, H, by);
+  const ko = r1(t + re[0] + re[1]); S.hot = { ...H, by: "", bt: 0, ko, ks: ko, u: r1(Math.max(Q.u + ko - t, ko + 3)) }; S.slow = { k: .4, u: r1(t + .25) }; G.emit({ k: "gol", r: 1, id: Q.g[i].id, by, who, c: sc[by], hot: S.hot, slow: S.slow, x: r1(b.x), y: r1(b.y), z: r1(b.z) });
+  later(G, re[0], () => { if (isBall(S) && !S.hot.end && G.br[G.pid]) back(S, G.bird()); });
+}
+// lopta izleti iz mreže i doleti na sredinu; igraču koji je lopta to napravi njegov ekran
+export function back(S, p) { const A = S.ln; tossB(p, [A.x, A.y, A.z], A.a, BALL.re[1], 2.6); p.lop = p.inG = 0; }
+function finish(G, H, by) {
+  const S = G.S, t = S.t, id = by ? Object.keys(S.players).find(o => S.players[o].pl === by) : G.pid, V = S.players[id], b = G.bird(); if (S.mode === "vrijeme") V.vr = Math.max(V.vr || 0, Math.min((V.vr || 0) + ZAR.sec, S.goal - lastS(V))); else V.pis = Math.min(S.need, V.pis + 1); V.golW = (V.golW || 0) + 1;
+  S.hot = { ...H, end: 1, f: 5, u: r1(t), w: id }; S.slow = by ? { k: .35, u: r1(t + .3) } : null;
+  G.emit({ k: "gol", id: by ? H.g[H.gi].id : "", w: V.pl, by, who: by ? id : "", n: V.pis, v: r1(V.vr || 0), hot: S.hot, slow: S.slow, x: r1(b.x), y: r1(b.y), z: r1(b.z) }); G.result("gol", V.pl, { lp: V.pl, by, g: by ? 1 : 0 });
 }
 
-// kamo bi lopta otišla: od mene, a ako je moj gol otprilike iza nje, ravno u njega. Isto računaju domaćin i strelica na travi
+// kamo bi lopta otišla: od mene, a ako je neki gol blizu i otprilike iza nje, ravno u njega. Isto računaju domaćin i strelica na travi
 export function aim(S, me, b, id, k = -1, hu = 0) {
   const D = BALL, x = b.x - me.x, z = b.z - me.z, d = Math.hypot(x, z) || .01, fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), bot = k >= 0; if (!(d < D.arm + (bot ? 0 : .35) && ((x * fx + z * fz) / d > -.2 || d < 1.5))) return null;
-  let a = Math.atan2(z / d * .65 + fz * .35, x / d * .65 + fx * .35), v = D.kick[0], own = 0; const g = goalAt(S, goalOf(S, id) || S.hot.g[0], D.R + .6), w = Math.atan2(g.z - b.z, g.x - b.x), e = Math.hypot(g.x - b.x, g.z - b.z), da = wrap(w - a);
-  if (Math.abs(da) < (bot ? D.as * 1.2 : D.as)) { own = 1; const E = hu ? D.errH : D.err; a = w + (bot ? (Math.random() - .5) * lerp(E[0], E[1], k) : 0); v = clamp(D.kick[1] + e * D.kick[2], 7, D.kick[3]) * (bot && hu ? D.kH : 1); } else if (!bot) a += clamp(da, -.25, .25); return { a, v, own };
+  let a = Math.atan2(z / d * .65 + fz * .35, x / d * .65 + fx * .35), v = D.kick[0], own = 0, G = null; for (const q of S.hot.g) { const g = goalAt(S, q, D.R + .6), w = Math.atan2(g.z - b.z, g.x - b.x), e = Math.hypot(g.x - b.x, g.z - b.z), da = wrap(w - a), c = Math.abs(da) + Math.max(0, e - D.sh) * .4; if (!G || c < G.c) G = { w, e, da, c }; }
+  if (G.e < D.sh && Math.abs(G.da) < (bot ? D.as * 1.2 : D.as)) { own = 1; const E = hu ? D.errH : D.err; a = G.w + (bot ? (Math.random() - .5) * lerp(E[0], E[1], k) : 0); v = clamp(D.kick[1] + G.e * D.kick[2], 7, D.kick[3]) * (bot && hu ? D.kH : 1); } else a += bot ? clamp(G.da, -.5, .5) + (Math.random() - .5) * .5 : clamp(G.da, -.25, .25); return { a, v, own };
 }
 // Tko udari dok je lopta u zraku, promaši i padne
 export function kick(G, id) {
-  const S = G.S, t = S.t, Q = S.hot, D = BALL, me = G.P[id], b = G.bird(); if (Q.end || Q.f !== 1 || !me || id === G.pid || busy(me) || t < (G.gu[id] || 0)) return false; G.gu[id] = t + D.cd - .1;
+  const S = G.S, t = S.t, Q = S.hot, D = BALL, me = G.P[id], b = G.bird(); if (Q.end || Q.f !== 1 || wait(S) || !me || id === G.pid || busy(me) || t < (G.gu[id] || 0)) return false; G.gu[id] = t + D.cd - .1;
   const bot = !!G.br[id], h = up(b), fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), P = S.players[id], w = aim(S, me, b, id, bot ? Math.min(1, G.kk(id)) : -1, G.br[G.pid] ? 0 : 1);
   if (w) {
     if (h > D.over) { P.zrak = (P.zrak || 0) + 1; G.emit({ k: "sut", id, ok: 0, x: r1(b.x), y: r1(b.y), z: r1(b.z) }); G.trip(id, "promasaj", .9, 1, fx * 3, 3.2, fz * 3, "", true); return false; }
@@ -101,14 +109,14 @@ export function roll(S, p, mx, mz, hop, dt, P, id) {
 export function steer(S, p, m, yaw, dt, P, id, hop) { const k = Math.min(1, m); return roll(S, p, -Math.sin(yaw) * k, -Math.cos(yaw) * k, hop, dt, P, id); }
 
 // ---------------- računalo ----------------
-// lovac: dođe iza lopte tako da mu je vlastiti gol ispred nje, digne nogu i udari
+// lovac: dođe iza lopte tako da mu je najbliži gol ispred nje, digne nogu i udari
 export function bot(G, id, dt) {
   const S = G.S, t = S.t, Q = S.hot, D = BALL, p = G.P[id], B = G.br[id], b = G.bird(), A = S.ln, k = Math.min(1, G.kk(id)), hu = !G.br[G.pid], R = Math.random; p.q = p.aim = 0; p.nv = 1; p.ch = D.v / 8.7 * lerp(.86, 1, k); p.pitch = 0; B.wu = B.dw = null; if (busy(p)) return void stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev);
   let g = null; if (Q.f === 1 && !Q.end) {
-    if (B.lz) { /* noga je već u zraku: prati loptu i udari kad dođe vrijeme */ g = [b.x, b.z]; if (t >= B.lz.u) { B.lz = null; B.ln = t + (shut(S) ? .55 + R() * .5 : lerp(2, 1.2, k) + R() * .8); p.yaw = Math.atan2(-(b.x - p.x), -(b.z - p.z)); kick(G, id); if (busy(p)) return; } }
+    if (B.lz) { /* noga je već u zraku: prati loptu i udari kad dođe vrijeme */ g = [b.x, b.z]; if (t >= B.lz.u) { B.lz = null; B.ln = t + lerp(1.7, 1, k) + R() * .7; p.yaw = Math.atan2(-(b.x - p.x), -(b.z - p.z)); kick(G, id); if (busy(p)) return; } }
     else {
-      if (t > (B.lr || 0)) { B.lr = t + lerp(.32, .14, k) + R() * .1; const q = goalAt(S, goalOf(S, id) || Q.g[0]), e = .3, bx = b.x + b.vx * e, bz = b.z + b.vz * e, ux = bx - q.x, uz = bz - q.z, ul = Math.hypot(ux, uz) || 1, me = Math.atan2(p.z - bz, p.x - bx), to = Math.atan2(uz, ux), da = wrap(to - me), d = Math.hypot(p.x - bx, p.z - bz); B.la = Math.abs(da); if (Math.abs(da) > .6) { const a = me + Math.sign(da) * Math.min(Math.abs(da), 1), r = clamp(d, 1.7, 3); B.lg = [bx + Math.cos(a) * r, bz + Math.sin(a) * r]; } else B.lg = [bx + ux / ul * .9, bz + uz / ul * .9]; }
-      g = B.lg; const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < D.arm + .5 && B.la < lerp(.95, .6, k) + (t - (B.ln || 0) > 2.5 ? .7 : 0) && t > (B.ln ??= t + (shut(S) ? .05 + R() * .4 : .5 + R())) && up(b) < .4 && (!hu || t > G.zn)) { const T = hu ? lerp(D.wu[0], D.wu[1], G.jak ? G.jak(id) : k) : .22 + R() * .1; B.lz = { u: t + T }; if (hu) G.zn = t + T + D.zg; G.emit({ k: "zamah", id, d: r2(T), x: r1(p.x), y: r1(p.y), z: r1(p.z) }); }
+      if (t > (B.lr || 0)) { B.lr = t + lerp(.32, .14, k) + R() * .1; const e = .3, bx = b.x + b.vx * e, bz = b.z + b.vz * e; let c0 = 99; Q.g.forEach((o, i) => { const g = goalAt(S, o), c = Math.abs(wrap(Math.atan2(bz - g.z, bx - g.x) - Math.atan2(p.z - bz, p.x - bx))) + Math.hypot(g.x - bx, g.z - bz) * .3 - (B.gq === i ? .5 : 0); if (c < c0) { c0 = c; B.gn = i; } }); B.gq = B.gn; const q = goalAt(S, Q.g[B.gq]), ux = bx - q.x, uz = bz - q.z, ul = Math.hypot(ux, uz) || 1, me = Math.atan2(p.z - bz, p.x - bx), to = Math.atan2(uz, ux), da = wrap(to - me), d = Math.hypot(p.x - bx, p.z - bz); B.la = Math.abs(da); if (Math.abs(da) > .6) { const a = me + Math.sign(da) * Math.min(Math.abs(da), 1), r = clamp(d, 1.7, 3); B.lg = [bx + Math.cos(a) * r, bz + Math.sin(a) * r]; } else B.lg = [bx + ux / ul * .9, bz + uz / ul * .9]; }
+      g = B.lg; const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < D.arm + .5 && B.la < lerp(.95, .6, k) + (t - (B.ln || 0) > 2.5 ? .7 : 0) && t > (B.ln ??= t + .3 + R() * .8) && !wait(S) && up(b) < .4 && (!hu || t > G.zn)) { const T = hu ? lerp(D.wu[0], D.wu[1], G.jak ? G.jak(id) : k) : .22 + R() * .1; B.lz = { u: t + T }; if (hu) G.zn = t + T + D.zg; G.emit({ k: "zamah", id, d: r2(T), x: r1(p.x), y: r1(p.y), z: r1(p.z) }); }
     }
   }
   const l = g ? Math.hypot(g[0] - p.x, g[1] - p.z) : 0, y = l > .15 ? Math.atan2(-(g[0] - p.x), -(g[1] - p.z)) : Math.atan2(-(b.x - p.x), -(b.z - p.z)); p.yaw = wrap(p.yaw + wrap(y - p.yaw) * damp(11, dt)); stepHunter(p, { f: l > .3 && !(B.lz && l < 1.25) ? 1 : 0, r: 0, yaw: p.yaw, sprint: true }, dt, S.ev); inside(S, p);

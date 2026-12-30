@@ -54,8 +54,6 @@ const LINES = {
   zrak: { _: ["REFEREE!", "The ball cheated!", "Who moved it?!", "My good foot!", "I meant to do that.", "Slippery grass!"], sokolar: ["My hip!"], strijelac: ["The sun was in my eyes!"], tehnicar: ["Foot not found."] },
   pregazen: { _: ["Strike...", "Get it OFF me!", "Flat. I'm flat.", "Which way did it go?", "I need new ribs."], pekarica: ["Now I know how dough feels."], sokolar: ["I've had worse Tuesdays."] },
   gol: { _: ["GOOOOOAL!", "And the crowd goes COO!", "Champions!", "Sign my beak!", "Did you SEE that?!", "Top corner!"], kaskader: ["Somebody film this!"], sokolar: ["Like in '62!"], pekarica: ["Hot out of the oven!"], tehnicar: ["Goal.exe complete!"] },
-  krivigol: { _: ["Wrong goal. WRONG GOAL.", "I was confused!", "Whose side am I on?", "We don't talk about this.", "Oops."] },
-  hvala: { _: ["Thanks, partner!", "I didn't even move!", "Best teammate ever!", "I'll take it!"] },
   nitko: { _: ["Nobody scores on ME!", "Full time! FULL TIME!", "I'm untouchable!", "Can I stop being round now?"] },
   // „Disco”: lovci uživaju u predstavi, a skriveni igrač se nakloni ako je otplesao bez greške
   plese: { _: ["I love this song!", "Can pigeons DANCE?!", "What a party!", "Five, six, seven, eight...", "They practised this!", "Best Tuesday ever."], sokolar: ["In '62 I won a cup for this!"], tehnicar: ["Beats per minute: 112."], pekarica: ["Shake that loaf!"], strijelac: ["My foot is tapping. Stop it, foot."], zamkar: ["Nobody trips? Suspicious."], kaskader: ["Now a BACKFLIP!"] },
@@ -152,7 +150,7 @@ export function react(e, S, pid) {
     case "lopta": if (S.hot?.z === 4) go("g", "lopta", .5, my(pid), 0, -9); break;
     case "sut": if (e.ok) { if (S.hot?.n < 2 || h % 3) go("g", "sutnut", .12, my(pid), 2.6, .7); } else if (h & 1) go("g", "ole", .15, my(pid), 3, .5); else go(e.id, "zrak", .75, my(e.id), 3, .5); break;
     case "pregazen": if (h % 3) go(e.id, "pregazen", .8, my(e.id), 5, 1.2); break;
-    case "gol": { const by = Object.keys(L).find(k => L[k].pl === e.by); if (!e.id) go("g", "nitko", .5, my(pid), 0, -9); else if (e.own) { h & 1 && by && by !== pid ? go(by, "krivigol", .6, my(by), 0, -9) : go(e.id, "hvala", .6, my(e.id), 0, -9); } else go(e.id, "gol", .5, my(e.id), 0, -9); } break;
+    case "gol": go(e.who || "g", e.who ? "gol" : "nitko", .5, my(e.who || pid), 0, -9); break;
     case "jajout": { const o = e.L[h % e.L.length]; if (o) go(o[0] === pid ? "g" : o[0], "sirovo", .75, my(o[0]), 0, -9); } break;
     case "jajkraj": go("pile", "mama", 1.3, "pile", 0, -9, [e.x, e.y + (e.id === pid ? 1.75 : 2.95), e.z]); break;
     case "kipkraj": if (S.ln) go("r", "stigao", .5, "ruza", 0, -9, RH(S)); break;

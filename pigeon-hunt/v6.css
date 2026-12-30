@@ -167,3 +167,5 @@ body.tch #hud.v6~#touch button.hot{background:var(--y);color:var(--ink);animatio
 @media(max-width:640px) and (orientation:portrait){#dw{background:linear-gradient(180deg,rgba(15,43,35,.9) 0,rgba(15,43,35,.72) 17%,rgba(15,43,35,0) 30%,rgba(15,43,35,0) 72%,rgba(15,43,35,.86) 86%)}#dwb{font-size:42px}#dwc{font-size:18px}#dw .dk{flex-wrap:wrap;gap:14px 16px}#dwi{width:100%;justify-content:center;gap:18px}#dwi button{width:58px;height:58px}#dwm{left:auto;right:5%;top:23%;font-size:26px}}
 #sc6 .fc{width:21px;height:24.5px;margin:-6px 6px -6px -3px;vertical-align:middle;border-radius:2px;transform:rotate(-5deg);box-shadow:0 1px 3px rgba(0,0,0,.5)}
 .mk.tony{font-size:19px;font-weight:800;color:#ffc93a;background:#14171a;border:2px solid #ffc93a;border-radius:6px;padding:1px 8px 3px}.mk.tony i,.mk.tony u,.mk.tony.off{display:none}
+#toinv i,#toinv u{font-style:normal;text-decoration:none}#toinv u{display:none}
+@media(max-height:480px),(max-width:640px) and (orientation:portrait){#toinv i{display:none}#toinv u{display:inline}#end.v6 .row:has(#toinv:not([hidden])) #stats{display:none}}

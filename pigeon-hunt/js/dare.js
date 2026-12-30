@@ -28,7 +28,7 @@ export function did(c) {
   switch (c.type) {
     case "tram": return [m.hit ? m.who : "", "boing", 1]; case "sesir": return [b, "hat", m.s]; case "niz": return [b, "dodge", m.n]; case "izmak": return [b, "dodge", 1]; case "sek": return [m.thief, "late", 1]; case "zamjena": return [m.thief, m.ld ? "ladder" : m.j ? "hands" : "", 1]; case "skok": return [n, m.t0 || m.lap ? "land" : "", 1]; case "gur": return [n, m.bm ? "shove" : "push", 1];
     case "zadnji": return [m.win ? n : "", "last", 1]; case "vrt": return [n, "last", 1]; case "hop": return [n, "hop", m.n]; case "bomba": return [m.s < 3.5 ? m.was : "", "bomb", 1]; case "skinut": return [n, "lap", 1]; case "nosi": return [n, "ride", 1]; case "stigao": return [b, m.nk ? "naked" : "home", 1];
-    case "izmet": return [m.who, "poop", 1]; case "kriva": return [n, "wrong", 1]; case "pob": return [b, "clutch", 1]; case "gol": return [m.own ? "" : n, "goal", 1]; case "ole": return [b, "ball", 1]; case "jaj": return [n, "egg", 1]; case "kip": return [m.by ? c.names[m.by] : "", "statue", 1]; case "tdiv": return [b, "giant", 1]; case "samar": return [n, "slap", 1]; case "lice": return [b, "face", 1];
+    case "izmet": return [m.who, "poop", 1]; case "kriva": return [n, "wrong", 1]; case "pob": return [b, "clutch", 1]; case "gol": return [n, "goal", 1]; case "ole": return [b, "ball", 1]; case "jaj": return [n, "egg", 1]; case "kip": return [m.by ? c.names[m.by] : "", "statue", 1]; case "tdiv": return [b, "giant", 1]; case "samar": return [n, "slap", 1]; case "lice": return [b, "face", 1];
   } return ["", "", 0];
 }
 export const same = (k, d) => k === d || k === "naked" && d === "home" || (k === "ladder" || k === "boing") && d === "hands"; // teža izvedba vrijedi i za lakši izazov
