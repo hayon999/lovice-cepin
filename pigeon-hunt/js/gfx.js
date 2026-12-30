@@ -29,7 +29,8 @@ if (SNOW) { // plavi sat: ružičasto-plavo nebo, topla svjetla, snijeg nosi svj
 }
 const cur = {}, goal = {}, KC = ["top", "mid", "low", "fog", "sun"], KN = ["f0", "f1", "si", "hi", "env", "exp", "cloud", "emi", "wind"];
 for (const k of KC) { cur[k] = new THREE.Color(LOOK.dan[k]); goal[k] = new THREE.Color(LOOK.dan[k]); } for (const k of KN) cur[k] = goal[k] = LOOK.dan[k];
-export function setWeather(list, now = false) {
+let wk = .9; export function setWeather(list, now = false) {
+  wk = list.includes("noc") ? 3 : 1.3; // mrak padne odjednom
   const l = list.includes("noc") ? { ...LOOK.noc } : list.includes("oluja") ? { ...LOOK.oluja } : list.includes("magla") ? { ...LOOK.magla } : { ...LOOK.dan };
   if (list.includes("noc") && list.includes("magla")) { l.f0 = 5; l.f1 = 95; } if (list.includes("oluja")) l.wind = 1; if (list.includes("magla") && list.includes("oluja")) l.f1 = 100;
   for (const k of KC) { goal[k].set(l[k]); if (now) cur[k].copy(goal[k]); } for (const k of KN) { goal[k] = l[k]; if (now) cur[k] = l[k]; }
@@ -86,7 +87,7 @@ export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add
 let envKey = "", envAt = 0;
 const snap = new THREE.Vector3();
 export function updateGfx(dt, t, focus) {
-  const k = damp(.9, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
+  const k = damp(wk, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
   flash = Math.max(0, flash - dt * 3); const fl = flash > .55 || (flash > .2 && flash < .35) ? flash : 0;
   scene.fog.color.copy(cur.fog); scene.fog.near = cur.f0; scene.fog.far = cur.f1; const u = sky.material.uniforms; u.t.value = t; u.cl.value = cur.cloud; u.si.value = Math.min(1, cur.si / 2.5); u.star.value = clamp(cur.emi - .8, 0, 1); u.fl.value = fl;
   // u magli i nebo mora biti magla

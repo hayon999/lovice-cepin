@@ -19,6 +19,13 @@ const LINES = {
   perje: { _: ["Don't look!", "My feathers!", "It's cold up here!", "Stop staring!", "That was my good side!"], strijelac: ["Eyes up, please!"], zamkar: ["You saw nothing!"], tehnicar: ["Who took my skin?"], pekarica: ["I'm not a roast!"], sokolar: ["I'm too old for this!"], kaskader: ["Wardrobe! WARDROBE!"] },
   // dostavio pismo i leti pobjednički krug
   krug: { _: ["Special delivery!", "You've got mail!", "Bombs away!", "Umbrellas up!", "Lunch was great!"], strijelac: ["Look up, boys!"], zamkar: ["Catch this!"], tehnicar: ["Message sent."], pekarica: ["Extra icing!"], sokolar: ["Back in my day we aimed!"], kaskader: ["Watch this!"] },
+  // računalni suparnik zamjeri onome tko vodi, i kad se osveti
+  ljut: { _: ["This is PERSONAL!", "You and me. NOW.", "That's MY letter!", "No more Mr. Nice Guy!", "I'm telling my mum!"], sokolar: ["I've had it with you, kid!"], pekarica: ["No bread for YOU!"], strijelac: ["That's IT, partner!"], tehnicar: ["Rage mode: ON."], zamkar: ["You're in MY net now!"], kaskader: ["Hold my helmet!"] },
+  kvit: { _: ["NOW we're even!", "That felt GOOD.", "Revenge is a pigeon!", "How do YOU like it?!"] },
+  // golub kojeg je lovac pogodio krivo, odmah nakon šamara
+  // netko mu je skočio s glave
+  ljestve: { _: ["My HEAD is not a stair!", "I'm not a ladder!", "Wipe your feet first!", "You could have ASKED!", "That's my good hair!", "Was that a FOOT?!", "Do I look like furniture?!"] },
+  uvreda: { _: ["How DARE you!", "Do I LOOK human?!", "I'm calling my lawyer!", "Apologize. NOW.", "My cousin saw that!", "You'll hear from me!", "That was my good wing!", "I have a FAMILY!", "One star. ONE."] },
   // skočio i pljusnuo na trbuh
   trbuh: { _: ["I meant to do that.", "I'm fine.", "Nailed it.", "Nobody saw that.", "Ow. My everything."], strijelac: ["The grass moved."], zamkar: ["I'm inspecting the grass."], tehnicar: ["Rebooting..."], pekarica: ["Flat as a pancake."], sokolar: ["I'll just lie here."], kaskader: ["Ten out of ten!"] },
   // pogodio krivog goluba, pa ga jato nosi
@@ -101,12 +108,14 @@ export function react(e, S, pid) {
   const t = S.t, L = S.players; if (t < lt) { any = -9; for (const k in last) delete last[k]; } lt = t;
   const out = [], h = Math.round((e.x || 0) * 37 + (e.z || 0) * 53 + (e.y || 0) * 11), my = id => L[id]?.my || "", go = (w, kind, d, type, gap, all, at) => { if (t - (last[w] ?? -9) < gap || t - any < all) return; const q = line(kind, type, h); if (!q) return; last[w] = any = t + d; out.push([w, q, d, type, w === "g" || w === "l" ? 1 : 0, at]); };
   switch (e.k) {
-    case "zamjena": if (e.how === "bomba") go("g", "bomba", .4, e.my, 2, 1); else { go("g", e.j ? "ulov" : "uzeo", .6, e.my, 0, 0); if (h & 1) go(e.b, "oteto", 1.4, my(e.b), 3, -9); } break;
+    case "zamjera": go(e.id, "ljut", .6, my(e.id), 0, -9); break;
+    case "zamjena": if (e.gr) go("g", "kvit", .6, e.my, 0, -9); else if (e.how === "bomba") go("g", "bomba", .4, e.my, 2, 1); else { go("g", e.j ? "ulov" : "uzeo", .6, e.my, 0, 0); if (h & 1) go(e.b, "oteto", 1.4, my(e.b), 3, -9); } break;
     case "izmak": go("g", "izmak", .12, my(pid), 5, 2.4); break;
     case "close": if (e.wb) go("g", "zamalo", .15, my(pid), 4, 1.8); break;
     case "perje": if (e.nk) go("g", "perje", .4, my(pid), 1.5, .4); break;
     case "kolo": if (e.L) go("l", "krug", 1.1, Object.values(L).find(q => q.pl === e.L.pl)?.my || "", 0, -9); break;
     case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
+    case "pad": if (e.how === "ljestve") go(e.id, "ljestve", .35, my(e.id), 0, -9); break;
     case "nosi": go(e.id, "krivi", .5, my(e.id), 5, .8); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
     case "gurni": if (e.to && !e.w) go(e.to, "guran", .12, my(e.to), 4, 1.5); break;

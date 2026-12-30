@@ -662,12 +662,12 @@ export function tumble(p, s, fk) { if (p.fall > 0 || p.up > 0) return; p.fall = 
 const landing = (x, z) => { if (!nav) buildNav(); const e = ci(x, z); let best = 1e9, be = e; for (let j = 0; j < CN * CN; j++) if (!nav[j]) { const d = (j % CN - e % CN) ** 2 + ((j / CN | 0) - (e / CN | 0)) ** 2; if (d < best) { best = d; be = j; } } return [(be % CN + .5) * CS - HALF, ((be / CN | 0) + .5) * CS - HALF]; };
 export function rush(b) { b.en = Math.min(100, b.en + 25); if (!b.perched) b.turbo = Math.max(b.turbo || 0, .6); }
 // skok za golubom: kamo i koliko visoko, da ga ruke stignu dok on leti dalje; ok: može ga dohvatiti
-export function leapAt(p, b, yaw) {
-  const D = LEAP, dx = b.x - p.x, dz = b.z - p.z, vx = b.vx || 0, vz = b.vz || 0, vy = b.vy || 0; let T = .3; for (let i = 0; i < 6; i++) T = clamp((Math.hypot(dx + vx * T, dz + vz * T) - D.f) / D.v, .1, 1.2);
+export function leapAt(p, b, yaw, ld) {
+  const D = ld ? { ...LEAP, v: LEAP.v * LEAP.lad.v, y: LEAP.y + LEAP.lad.up, max: LEAP.lad.max } : LEAP, dx = b.x - p.x, dz = b.z - p.z, vx = b.vx || 0, vz = b.vz || 0, vy = b.vy || 0; let T = .3; for (let i = 0; i < 6; i++) T = clamp((Math.hypot(dx + vx * T, dz + vz * T) - D.f) / D.v, .1, 1.2);
   const da = wrap(Math.atan2(-(dx + vx * T), -(dz + vz * T)) - yaw), h = b.y + vy * T * .6 - p.y - D.y, w = clamp((h + 11 * T * T) / T, D.vy[0], D.vy[1]);
   return { yaw: wrap(yaw + clamp(da, -D.help, D.help)), da, vy: w, T, ok: T < D.max && Math.abs(da) < D.cone && Math.abs(w * T - 11 * T * T - h) < D.r * .85 ? 1 : 0 };
 }
-export function leap(p, q) { p.fall = LEAP.slide; p.fk = 4; p.dy = p.yaw = q.yaw; p.vx = -Math.sin(q.yaw) * LEAP.v; p.vz = -Math.cos(q.yaw) * LEAP.v; p.vy = q.vy; p.ground = p.knock = false; p.up = p.aim = p.jam = 0; }
+export function leap(p, q, ld) { const v = LEAP.v * (ld ? LEAP.lad.v : 1); if (ld) { p.x += (ld.x - p.x) * .7; p.z += (ld.z - p.z) * .7; p.y += LEAP.lad.up; } p.fall = LEAP.slide; p.fk = 4; p.dy = p.yaw = q.yaw; p.vx = -Math.sin(q.yaw) * v; p.vz = -Math.cos(q.yaw) * v; p.vy = q.vy; p.ground = p.knock = false; p.up = p.aim = p.jam = 0; }
 // koliko su ruke daleko od goluba
 export const reach = (p, b) => { const l = Math.hypot(p.vx, p.vz) || 1; return Math.hypot(p.x + p.vx / l * LEAP.f - b.x, p.y + LEAP.y - b.y, p.z + p.vz / l * LEAP.f - b.z); };
 export function applyFall(p, a) { if (a.fk !== 3) { p.vx = a.vx; p.vy = a.vy; p.vz = a.vz; p.ground = false; p.knock = true; } else p.vx = p.vz = 0; p.up = 0; if (!p.fall || a.how === "gurnut") { p.fall = a.s; p.fk = a.fk; } }
