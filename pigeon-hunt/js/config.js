@@ -16,7 +16,7 @@ export const GOALS = { p3: ["3 letters", "pisma", 3], p5: ["5 letters", "pisma",
 // kartice načina: slovo je početak ključa u GOALS; n u rečenici zamijeni odabrana duljina
 // tko ne upiše ime, dobije jedno od ovih
 export const NICKS = ["Captain Crumb", "Sir Coo", "Baron Beak", "Lady Flap", "Crumb Bandit", "Agent Coo", "Doctor Beak", "Miss Flutter", "Count Crumb", "Wingnut", "Big Beak", "Feather Fred"];
-export const PLAYS = [["p", "Letters", "First to bring Aunt Rose # letters wins.", "mode-letters", "Start here"], ["v", "Longest pigeon", "First to fly # seconds as the pigeon wins.", "mode-longest", ""], ["z", "Party", "Letters, but every round has a silly twist.", "mode-party", ""]];
+export const PLAYS = [["p", "Letters", "First to bring Aunt Rose # letters wins.", "mode-letters", "Start here"], ["v", "Longest pigeon", "First to fly # seconds as the pigeon wins.", "mode-longest", ""], ["z", "Party", "Letters, but every round has a silly surprise.", "mode-party", ""]];
 export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air: 2, dizzy: .8, turbo: 1.3, fly: .7, hide: 12, near: 4.5, mob: 2.2, left: 5, door: 11, more: 6, thin: [2, 4], keep: 8, hint: 5, gary: 5 }; // thin: nakon koliko sekundi se jato počne razilaziti (pisma, vrijeme), keep: koliko ih ostane do kraja // krug i polumjer jata (m), zaštita novog goluba (s), koliko novi lovac leži, let duše, koliko golub čeka da se vrata otvore, koliko su otvorena
 export const HIDE_T = ["raketa", "zvizduk", "radar", "kruh", "brasno", "drveni"]; // sprave za traženje u jatu: u potjeri golub ionako svijetli
 // runde: jedna po jedna stvar. Kartica, traženje (golub mora pojesti mrvice), potjera do tete Ruže, rezultat.
