@@ -89,6 +89,7 @@ function fxWorld(e, s, tm = time) {
     case "poskok": play("lepet", at); break;
     case "skoci": play("skoci", at); Fx.puff(e.x, e.y + .15, e.z, 8, { c: "#d8d2c4", v: 2.6, l: .4, s: .3, a: .6 }); break;
     case "samar": if (!rp) offend(e.pl, e.x, e.y, e.z, e.t ?? s.t, e.T); play("cvrkut", at); break;
+    case "pljuska": if (!rp) break; Fx.feathers(e.x, e.y + .4, e.z, 22, { v: 5, s: 1.2 }); play("ploc", at); play("cvrkut", at); Fx.shout(e.x, e.y + 1.05, e.z, "SLAP!", "#ff8a72"); views[e.id]?.o.flinch(); break;
     case "pljusak": play("ploc", at); Fx.puff(e.x, e.y + .15, e.z, 22, { c: "#d8d2c4", v: 4.5, l: .6, s: .4, a: .65 }); if (e.m < 1.9) Fx.feathers(e.x, e.y + 1, e.z, 5, { v: 3 }); break;
     case "glava": case "glavakraj": if (e.id !== me || rp) { play("lepet", at); Fx.feathers(e.x, e.y, e.z, 5, { v: 2 }); } break;
     case "utrka": play("lepet", at); play("kucanje", { x: e.F.x, y: e.F.y, z: e.F.z }); Fx.feathers(e.x, e.y + .4, e.z, 26, { v: 6 }); break;
@@ -530,7 +531,7 @@ function glow6(s, dt) {
 }
 // kolona uvrijeđenih golubova: tko je golub ili je u rundi bez pušaka, nema je; koga jato nosi, čeka ga na tlu
 const offSeat = pl => { const s = S(), id = Object.keys(s.players).find(k => s.players[k].pl === pl), p = id && G.P[id]; if (!p || s.players[id].role === "golub" || s.hot || s.end || s.scene) return null; if (p.ride || p.launch || p.mob > 0) return undefined; const v = id === me || !views[id]?.init ? p : views[id]; return { x: v.x, y: v.y, z: v.z, yaw: v.yaw }; };
-function slapped(pl, q) { const s = S(), id = Object.keys(s.players).find(k => s.players[k].pl === pl), at = { x: q.x, y: q.y + .4, z: q.z }; Fx.feathers(at.x, at.y, at.z, 18, { v: 5, s: 1.2 }); play("ploc", at); play("cvrkut", at); Say.say("uv" + q.n, Say.line("uvreda", "", Math.round(q.x * 37 + q.z * 53)), .3, 1.7, id === me ? [q.x, q.y + .9, q.z] : [q.x, q.y + 1.2, q.z]); if (id === me) { L.slp = { t: time, s: Math.random() < .5 ? 1 : -1 }; shake = Math.max(shake, .75); H6.slapped(offCount(pl)); } else { views[id]?.o.flinch(); Fx.shout(q.x, q.y + 1, q.z, "SLAP!", "#ff8a72"); } }
+function slapped(pl, q) { const s = S(), id = Object.keys(s.players).find(k => s.players[k].pl === pl), at = { x: q.x, y: q.y + .4, z: q.z }; Fx.feathers(at.x, at.y, at.z, 18, { v: 5, s: 1.2 }); if (id && !rp) Rp.recEvent({ k: "pljuska", id, pl, n: q.n, c: offCount(pl), x: q.x, y: q.y, z: q.z }, s); play("ploc", at); play("cvrkut", at); Say.say("uv" + q.n, Say.line("uvreda", "", Math.round(q.x * 37 + q.z * 53)), .3, 1.7, id === me ? [q.x, q.y + .9, q.z] : [q.x, q.y + 1.2, q.z]); if (id === me) { L.slp = { t: time, s: Math.random() < .5 ? 1 : -1 }; shake = Math.max(shake, .75); H6.slapped(offCount(pl)); } else { views[id]?.o.flinch(); Fx.shout(q.x, q.y + 1, q.z, "SLAP!", "#ff8a72"); } }
 const slapR = () => { const q = L.slp, a = q ? time - q.t : 9; return a < .8 ? q.s * .36 * Math.sin(Math.min(1, a / .1) * 1.571) * Math.exp(-Math.max(0, a - .1) * 6) : 0; };
 function drawActors(dt) {
   const s = S(), b = G.P[pid()], k = damp(16, dt); bv.fc = s.ph === "hide" ? Math.max(0, (bv.fsU || 0) - time) : 0; if (s.v6) seats6(); if (b) {
@@ -830,7 +831,7 @@ function dareEnd(s) { // redak na kraju meča; pobijeđen izazov prvi je isječa
   const c = Rp.recAll().find(c => { const [w, k] = Dare.did(c); return w === myName() && Dare.same(k, d.k); }); if (c) { c.fr = d.a; c.back = 1; clips = [c, ...clips.filter(q => q.type !== c.type)].slice(0, 3); } else for (const c of clips) c.fr = d.a;
 }
 // koga video izaziva: u sobi živog igrača o kome je isječak, inače ime koje igrač upiše
-function pal(c) { if (!net) return store.get("fr", ""); const H = lobby.players.filter(p => p.id !== (net.isHost ? "ja" : net.id)).map(p => p.name), h = Dare.did(c)[0], t = [c.text, c.names[c.meta.id], c.meta.was, c.meta.who, c.meta.thief, c.birdName].join(" "); return H.find(n => n !== h && t.includes(n)) || H.find(n => n !== h) || ""; }
+function pal(c) { const B = !net && window.__bots; /* snimanje: računalo igra prijatelje */ if (!net && !B) return store.get("fr", ""); const H = B || lobby.players.filter(p => p.id !== (net.isHost ? "ja" : net.id)).map(p => p.name), h = Dare.did(c)[0], t = [c.text, c.names[c.meta.id], c.meta.was, c.meta.who, c.meta.thief, c.birdName].join(" "); return H.find(n => n !== h && t.includes(n)) || H.find(n => n !== h) || ""; }
 const dareCard = c => { const [k, n] = Dare.dareFrom(c); return { f: c.fr, url: k ? Dare.dareUrl(k, n, myName(), c.fr) : Dare.base() }; }, dareSay = c => `${c.fr ? c.fr + ", your turn! " : ""}${Dare.dareOf(c)} ${dareCard(c).url}`.trim();
 // Safari i svi preglednici na iPhoneu uz tekst izgube video, pa ondje ide samo video, a poveznica posebno
 const WK = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent);
