@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { HALF, rng, clamp, lerp, SNOW } from "./config.js";
 import * as T from "./textures.js";
-import { HOLE, PEEK, LENS, LENSR, LENS_U, LENS_F, PIT_F, pitU, lens, mown } from "./xray.js";
+import { HOLE, PEEK, LENS, LENSR, LENS_U, LENS_F, PIT_F, PIT_L, trunk, pitU, lens, mown } from "./xray.js";
 
 export const boxes = [];      // sudari: {x0,y0,z0,x1,y1,z1}
 export const crowns = [];     // krošnje: {x,y,z,r}
@@ -115,7 +115,7 @@ export function buildWorld({ grass = 9000 } = {}) {
   mats.lim = std({ roughness: .3, metalness: .35 }); mats.staklence = std({ roughness: .06, metalness: .6, color: C("#1b2329") });
   mats.tkanina = nearFade(std({ roughness: .95, side: THREE.DoubleSide })); mats.tkanina.customProgramCacheKey = () => "tkanina"; mats.zuto = std({ roughness: .5, emissive: C("#ffc36b"), emissiveIntensity: .3 }); W.emissive.push(mats.zuto);
 
-  for (const k of ["metal", "zuto", "lim", "drvo"]) lens(mats[k]);
+  mats.deblo = mats.drvo.clone(); for (const k of ["metal", "zuto", "lim", "drvo", "deblo"]) lens(mats[k]); trunk(mats.deblo);
   // ---- tlo ----
   const H = HALF, R = RIVER;
   const flat = (k, x0, z0, x1, z1, y, s, col = WHITE) => M.quad(k, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [[x0 * s, -z1 * s], [x1 * s, -z1 * s], [x1 * s, -z0 * s], [x0 * s, -z0 * s]], col);
@@ -208,7 +208,7 @@ export function buildWorld({ grass = 9000 } = {}) {
     const trod = (x0, z0, x1, z1, col = TR) => { flat("kocka", x0, z0, x1, z1, .03, .3, col); TROD.push([x0, z0, x1, z1]); };
     const hasBox = (x, z, pad) => { let hit = false; near(x, z, pad, b => { if (b.y1 > .3 && x + pad > b.x0 && x - pad < b.x1 && z + pad > b.z0 && z - pad < b.z1) hit = true; }); return hit; };
     const pines = [], pine = (x, z, s = 1) => {
-      pines.push([x, z]); M.cyl("drvo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
+      pines.push([x, z]); M.cyl("deblo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
       for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("bor", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("bor", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); cones.push({ x, z, y: y0, h, R }); }
     };
     // ---- 1. Christmas Market: veliki bor, kućice u krugu ----
@@ -389,10 +389,10 @@ const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.tim
   float a=${amt}*(1.+uW*3.); transformed.x+=sin(uT*1.6+wp.x*.35+wp.z*.3)*a+sin(uT*4.3+wp.y*2.+wp.x)*a*.35; transformed.z+=cos(uT*1.3+wp.z*.4)*a*.7; }`); }; return mat; };
 const oneNormal = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; return mat; };
 // lišće uz samu kameru se prorijedi, da krošnja nikad ne zakloni cijeli ekran
-const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.uniforms.uLensR = LENSR; s.fragmentShader = LENS_U + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK + LENS_F + PIT_F); pitU(s); }; return mat; };
+const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.uniforms.uLensR = LENSR; s.fragmentShader = LENS_U + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK + LENS_F + PIT_F + PIT_L); pitU(s); }; return mat; };
 function buildTrees(list, root, r) {
   const kinds = { lipa: [[0, 6.6, 0, 3.1], [1.9, 5.6, .6, 2.3], [-1.6, 5.8, 1.1, 2.3], [-.4, 5.5, -1.9, 2.3], [.5, 8.4, .1, 2]], jesen: [[0, 6, 0, 2.8], [1.6, 5.2, -.8, 2], [-1.5, 5.4, .7, 2.1], [.2, 7.6, .2, 1.9]], topola: [[0, 4.6, 0, 1.6], [0, 6.8, 0, 1.75], [.1, 9, 0, 1.55], [0, 11, 0, 1.1]] };
-  const bark = lens(new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 }));
+  const bark = trunk(lens(new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 })));
   for (const k in kinds) {
     const L = list.filter(t => t.kind === k); if (!L.length) continue;
     const pos = [], nor = [], uv = [], q = new THREE.Quaternion(), v = new THREE.Vector3();

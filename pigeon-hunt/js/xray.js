@@ -18,6 +18,10 @@ export const PIT = { value: new Vector4(0, 0, 0, 0) }, PITN = { value: new Vecto
 export function pitAt(cam, x, y, z, r) { if (!r) { PIT.value.w = 0; return; } HV.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); PIT.value.set(HV.x, HV.y, HV.z, r); PITN.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); }
 export const PIT_F = `
   if (uPit.w > .1) { vec3 pd = normalize(-vViewPosition); float pt = dot(uPit.xyz, uPitN) / min(dot(pd, uPitN), -.0001); if (pt > length(vViewPosition) + .28 && distance(pd * pt, uPit.xyz) < uPit.w) discard; }`;
+export const PIT_L = `
+  if (uPit.w < -.1) { vec3 pd = normalize(-vViewPosition); float pt = dot(uPit.xyz, uPitN) / min(dot(pd, uPitN), -.0001), pr = distance(pd * pt, uPit.xyz) / -uPit.w; if (pt > length(vViewPosition) + .28 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(.72, 1., pr)) discard; }`;
+export const TRUNK_F = "\n { float tn=length(vViewPosition); if(tn<1.9&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.45,1.9,tn)*.92) discard; }";
+export const trunk = mat => { const ob = mat.onBeforeCompile, ck = mat.customProgramCacheKey(); mat.onBeforeCompile = function (s, r) { ob.call(this, s, r); s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>" + TRUNK_F + PIT_L); }; mat.customProgramCacheKey = () => "trunk" + ck; return mat; };
 export const pitU = s => { s.uniforms.uPit = PIT; s.uniforms.uPitN = PITN; };
 export const LENS_U = "uniform vec4 uHole; uniform float uLens, uLensR; uniform vec4 uPit; uniform vec3 uPitN;\n", LENS_F = `
   if (uLens > .01 && uHole.w > 1.) { float ld = length(vViewPosition), la = acos(clamp(dot(-vViewPosition / ld, uHole.xyz), -1., 1.)) * uHole.w, lq = clamp(uHole.w - uLens, .3, 1.8), lk = max((1. - smoothstep(1.5 * uLensR, 2.7 * uLensR, la)) * (1. - smoothstep(uHole.w - uLens - .4, uHole.w - uLens, ld)), 1. - smoothstep(lq * .65, lq, ld)); if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < lk * 1.01) discard; }`;
