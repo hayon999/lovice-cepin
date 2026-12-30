@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { HALF, rng, clamp, lerp, SNOW } from "./config.js";
 import * as T from "./textures.js";
+import { HOLE, PEEK, LENS, LENSR, LENS_U, LENS_F, PIT_F, PIT_L, trunk, pitU, lens, mown } from "./xray.js";
 
 export const boxes = [];      // sudari: {x0,y0,z0,x1,y1,z1}
 export const crowns = [];     // krošnje: {x,y,z,r}
@@ -26,6 +27,15 @@ function box(x0, y0, z0, x1, y1, z1, tag) {
 export function near(x, z, r, fn) {
   const seen = new Set();
   for (let i = Math.floor((x - r) / G); i <= Math.floor((x + r) / G); i++) for (let j = Math.floor((z - r) / G); j <= Math.floor((z + r) / G); j++) { const l = grid.get(key(i, j)); if (l) for (const b of l) if (!seen.has(b)) { seen.add(b); fn(b); } }
+}
+// vanjska kamera ne smije stajati u zidu ni tik uza nj: kugla polumjera r oko nje istisne se iz svake kutije
+export function roomy(p, r = .4) {
+  for (let k = 0; k < 4; k++) { let hit = 0;
+    near(p.x, p.z, r + .1, b => { const x = clamp(p.x, b.x0, b.x1), y = clamp(p.y, b.y0, b.y1), z = clamp(p.z, b.z0, b.z1), dx = p.x - x, dy = p.y - y, dz = p.z - z, d = Math.hypot(dx, dy, dz); if (d >= r) return; hit = 1;
+      if (d > 1e-4) { const f = (r + .01 - d) / d; p.x += dx * f; p.y += dy * f; p.z += dz * f; return; }
+      const a = p.x - b.x0, c = b.x1 - p.x, e = p.z - b.z0, f = b.z1 - p.z, g = b.y1 - p.y, m = Math.min(a, c, e, f, g); if (m === a) p.x = b.x0 - r; else if (m === c) p.x = b.x1 + r; else if (m === e) p.z = b.z0 - r; else if (m === f) p.z = b.z1 + r; else p.y = b.y1 + r; });
+    if (!hit) break; }
+  return p;
 }
 export function groundY(x, z) { return x > RIVER.x0 && x < RIVER.x1 && Math.abs(z) < HALF + 200 ? RIVER.bed : 0; }
 // udaljenost do prve prepreke na zraci (ili max)
@@ -101,10 +111,11 @@ export function buildWorld({ grass = 9000 } = {}) {
   const rt = T.roofTiles(); mats.crijep = std({ ...rt, roughness: .85 });
   const as = T.paving("asfalt"), pl = T.paving("ploce"), ko = T.paving("kocka"), tr = T.paving("trava");
   mats.cesta = std({ ...as, roughness: .92 }); mats.plocnik = std({ ...pl, roughness: .85 }); mats.kocka = std({ ...ko, roughness: .8 }); mats.trava = std({ ...tr, roughness: 1 });
-  mats.krov = std({ ...as, roughness: .95 }); mats.glatko = std({ roughness: .75 }); mats.metal = std({ roughness: .38, metalness: .75 }); mats.drvo = std({ map: T.wood(), roughness: .8 });
+  mats.krov = std({ ...as, roughness: .95 }); mats.glatko = std({ roughness: .75 }); mats.bor = nearFade(std({ roughness: .75 })); mats.bor.customProgramCacheKey = () => "bor"; mats.metal = std({ roughness: .38, metalness: .75 }); mats.drvo = std({ map: T.wood(), roughness: .8 });
   mats.lim = std({ roughness: .3, metalness: .35 }); mats.staklence = std({ roughness: .06, metalness: .6, color: C("#1b2329") });
-  mats.tkanina = std({ roughness: .95, side: THREE.DoubleSide }); mats.zuto = std({ roughness: .5, emissive: C("#ffc36b"), emissiveIntensity: .3 }); W.emissive.push(mats.zuto);
+  mats.tkanina = nearFade(std({ roughness: .95, side: THREE.DoubleSide })); mats.tkanina.customProgramCacheKey = () => "tkanina"; mats.zuto = std({ roughness: .5, emissive: C("#ffc36b"), emissiveIntensity: .3 }); W.emissive.push(mats.zuto);
 
+  mats.deblo = mats.drvo.clone(); for (const k of ["metal", "zuto", "lim", "drvo", "deblo"]) lens(mats[k]); trunk(mats.deblo);
   // ---- tlo ----
   const H = HALF, R = RIVER;
   const flat = (k, x0, z0, x1, z1, y, s, col = WHITE) => M.quad(k, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [[x0 * s, -z1 * s], [x1 * s, -z1 * s], [x1 * s, -z0 * s], [x0 * s, -z0 * s]], col);
@@ -197,13 +208,13 @@ export function buildWorld({ grass = 9000 } = {}) {
     const trod = (x0, z0, x1, z1, col = TR) => { flat("kocka", x0, z0, x1, z1, .03, .3, col); TROD.push([x0, z0, x1, z1]); };
     const hasBox = (x, z, pad) => { let hit = false; near(x, z, pad, b => { if (b.y1 > .3 && x + pad > b.x0 && x - pad < b.x1 && z + pad > b.z0 && z - pad < b.z1) hit = true; }); return hit; };
     const pines = [], pine = (x, z, s = 1) => {
-      pines.push([x, z]); M.cyl("drvo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
-      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("glatko", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("glatko", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); cones.push({ x, z, y: y0, h, R }); }
+      pines.push([x, z]); M.cyl("deblo", x, 0, z, .28 * s, .16 * s, 3 * s, C("#94745a"), 7); box(x - .25, 0, z - .25, x + .25, 3 * s, z + .25, "deblo"); const g = GR[r() * 3 | 0];
+      for (let i = 0; i < 3; i++) { const R = (2.7 - i * .72) * s, h = 3.3 * s, y0 = (2.15 + i * 1.8) * s; M.geo("bor", new THREE.ConeGeometry(R, h, 9), g, tr4(x, y0 + h / 2, z)); M.geo("bor", new THREE.ConeGeometry(R * .74, h * .6, 9), SN, tr4(x, y0 + h * .72, z)); crowns.push({ x, y: y0 + h * .38, z, r: R * .8 }); cones.push({ x, z, y: y0, h, R }); }
     };
     // ---- 1. Christmas Market: veliki bor, kućice u krugu ----
     trod(-27, -27, 27, 27, C("#c9c4bd"));
     { M.cyl("drvo", 0, 0, 0, 1.3, .7, 9, C("#4f3b2e"), 12); box(-1.1, 0, -1.1, 1.1, 27, 1.1, "deblo"); const og = ["#d8402f", "#f0a52a", "#3f7fd6", "#f6efdc"].map(C);
-      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("glatko", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("glatko", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 }); cones.push({ x: 0, z: 0, y: y0, h, R });
+      for (let i = 0; i < 7; i++) { const R = 9.6 - i * 1.2, h = 6.2, y0 = 3 + i * 3.6; M.geo("bor", new THREE.ConeGeometry(R, h, 18), GR[i % 3], tr4(0, y0 + h / 2, 0)); M.geo("bor", new THREE.ConeGeometry(R * .62, h * .5, 18), SN, tr4(0, y0 + h * .78, 0)); crowns.push({ x: 0, y: y0 + h * .35, z: 0, r: R * .72 }); cones.push({ x: 0, z: 0, y: y0, h, R });
         for (let k = 0; k < 9; k++) { const a = k * .7 + i * 1.3, q = .25 + (k % 3) * .22, rr = R * (1 - q) + .15; M.geo(k % 2 ? "zuto" : "glatko", new THREE.IcosahedronGeometry(k % 2 ? .22 : .38, 1), k % 2 ? C("#fff1cf") : og[(k + i) % 4], tr4(Math.cos(a) * rr, y0 + h * q, Math.sin(a) * rr)); } }
       M.geo("zuto", new THREE.OctahedronGeometry(1.25, 0), C("#ffe27a"), tr4(0, 31.6, 0)); M.cyl("glatko", 0, 0, 0, 2.6, 2.4, .5, C("#8a4b3a"), 16); box(-2.3, 0, -2.3, 2.3, .5, 2.3, "sitno"); }
     for (let k = 0; k < 8; k++) { const a = (k + .5) * Math.PI / 4, x = Math.cos(a) * 24, z = Math.sin(a) * 24, al = k % 4 === 1 || k % 4 === 2; house(x - (al ? 3 : 2.4), z - (al ? 2.4 : 3), x + (al ? 3 : 2.4), z + (al ? 2.4 : 3), 1, [C("#b5654a"), C("#8c5a3c"), C("#a8743c"), C("#7d4a3a")][k % 4], al);
@@ -230,7 +241,7 @@ export function buildWorld({ grass = 9000 } = {}) {
       for (let k = 0; k < 9; k++) { const z = zb - 6 - k * 6.2, y = Math.ceil((zb - z) / st) * rise, x = k % 2 ? 92 : 112; M.cyl("glatko", x, y, z, .07, .07, 2.8, C(k % 2 ? "#3f7fd6" : "#d8402f"), 6); M.box("glatko", x + .07, y + 1.9, z - .03, x + 1.5, y + 2.75, z + .03, C(k % 2 ? "#3f7fd6" : "#d8402f")); }
       const hy = z => clamp(Math.ceil((zb - z) / st), 0, n) * rise; for (let k = 0; k < 8; k++) { const z = zb - 3 - k * 8.4; for (const [x, col] of [[76.5, "#d8402f"], [127.5, "#3f7fd6"]]) { const y = hy(z); M.cyl("glatko", x, y, z, .08, .08, 3.2, C(col), 6); M.box("glatko", x + .08, y + 2.2, z - .03, x + 1.7, y + 3.15, z + .03, C(col)); }
         if (k % 2 === 0) { const x = k % 4 ? 84 : 120, zl = z - 4, y = hy(zl); M.cyl("metal", x, y, zl, .12, .09, 6, C("#30363c"), 6); M.geo("zuto", new THREE.SphereGeometry(.42, 8, 6), C("#ffd9a0"), tr4(x, y + 6.2, zl)); box(x - .15, y, zl - .15, x + .15, y + 6, zl + .15, "stup"); } }
-      for (let k = 0; k < 14; k++) { const sd = k % 2, z = zb + 2 - (k >> 1) * 10.5 - sd * 4, x = sd ? 132.5 + r() * 2 : 71.5 - r() * 1.5, s = 2.2 + r() * 2.2; if (!sd && z < -72) continue; M.geo("glatko", new THREE.IcosahedronGeometry(s, 0).scale(1, 1.25, 1.1).rotateY(r() * 3), C(["#3d4148", "#4b4f57", "#33373d"][k % 3]), tr4(x, s * .7, z)); M.geo("snijeg", new THREE.IcosahedronGeometry(s * .62, 0).scale(1, .5, 1), SN, tr4(x, s * 1.72, z)); box(x - s * .7, 0, z - s * .75, x + s * .7, s * 1.8, z + s * .75, "stijena"); }
+      for (let k = 0; k < 14; k++) { const sd = k % 2, z = zb + 2 - (k >> 1) * 10.5 - sd * 4, x = sd ? 132.5 + r() * 2 : 71.5 - r() * 1.5, s = 2.2 + r() * 2.2; if (!sd && z < -72) continue; M.geo("glatko", new THREE.IcosahedronGeometry(s, 0).scale(1, 1.25, 1.1).rotateY(r() * 3), C(["#8f979c", "#9da4a8", "#838b91"][k % 3]), tr4(x, s * .7, z)); M.geo("snijeg", new THREE.IcosahedronGeometry(s * .8, 1).scale(1.02, .5, 1.1), SN, tr4(x, s * 1.62, z)); box(x - s * .7, 0, z - s * .75, x + s * .7, s * 1.8, z + s * .75, "stijena"); }
       house(92, -150, 108, -140, 5, C("#8c5a3c"), true);
       const gx = 68, P = [[-74, 7], [-110, 14.5], [-146, 22]]; for (const [z, h] of P) { M.cyl("metal", gx, 0, z, .45, .3, h, C("#59626b"), 8); M.box("metal", gx - 1.6, h, z - .2, gx + 1.6, h + .3, z + .2, C("#59626b")); box(gx - .4, 0, z - .4, gx + .4, h + .3, z + .4, "stup"); }
       for (let i = 0; i < 2; i++) { const [za, ha] = P[i], [zc, hb] = P[i + 1], L2 = Math.hypot(zc - za, hb - ha), an = Math.atan2(hb - ha, za - zc); for (const sx of [-1.3, 1.3]) M.geo("metal", new THREE.CylinderGeometry(.04, .04, L2, 5).rotateX(Math.PI / 2 - an), C("#30363c"), tr4(gx + sx, (ha + hb) / 2 + .3, (za + zc) / 2)); }
@@ -378,10 +389,10 @@ const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.tim
   float a=${amt}*(1.+uW*3.); transformed.x+=sin(uT*1.6+wp.x*.35+wp.z*.3)*a+sin(uT*4.3+wp.y*2.+wp.x)*a*.35; transformed.z+=cos(uT*1.3+wp.z*.4)*a*.7; }`); }; return mat; };
 const oneNormal = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; return mat; };
 // lišće uz samu kameru se prorijedi, da krošnja nikad ne zakloni cijeli ekran
-const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition); if(nd<6.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.6,6.,nd)) discard;"); }; return mat; };
+const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.uniforms.uLensR = LENSR; s.fragmentShader = LENS_U + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK + LENS_F + PIT_F + PIT_L); pitU(s); }; return mat; };
 function buildTrees(list, root, r) {
   const kinds = { lipa: [[0, 6.6, 0, 3.1], [1.9, 5.6, .6, 2.3], [-1.6, 5.8, 1.1, 2.3], [-.4, 5.5, -1.9, 2.3], [.5, 8.4, .1, 2]], jesen: [[0, 6, 0, 2.8], [1.6, 5.2, -.8, 2], [-1.5, 5.4, .7, 2.1], [.2, 7.6, .2, 1.9]], topola: [[0, 4.6, 0, 1.6], [0, 6.8, 0, 1.75], [.1, 9, 0, 1.55], [0, 11, 0, 1.1]] };
-  const bark = new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 });
+  const bark = trunk(lens(new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 })));
   for (const k in kinds) {
     const L = list.filter(t => t.kind === k); if (!L.length) continue;
     const pos = [], nor = [], uv = [], q = new THREE.Quaternion(), v = new THREE.Vector3();
@@ -418,7 +429,7 @@ function buildBackdrop(root, r) { // brda i dalji grad iza ruba mape
 const H0 = HALF;
 function buildGrass(root, r, n, onPath, clear) {
   const g = mergeGeometries([0, 1.05, 2.1].map(a => new THREE.PlaneGeometry(1, .5).translate(0, .25, 0).rotateY(a))); { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0); }
-  const me = new THREE.InstancedMesh(g, oneNormal(windy(new THREE.MeshStandardMaterial({ map: T.grassCard(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), .02)), n), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
+  const me = new THREE.InstancedMesh(g, mown(lens(oneNormal(windy(new THREE.MeshStandardMaterial({ map: T.grassCard(), alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), .02)))), n), m = new THREE.Matrix4(), c = new THREE.Color(); let i = 0;
   while (i < n) { const e = r() < .3, x = e ? 119 + r() * 41 : -30 + r() * 109, z = e ? -150 + r() * 300 : 51 + r() * 100; if (!e && (onPath(x, z) || clear.some(([a, b, q]) => Math.hypot(x - a, z - b) < q - 2))) continue; const s = .6 + r() * .7; m.makeRotationY(r() * 6).scale(new THREE.Vector3(s, s * (.7 + r() * .6), s)).setPosition(x, .04, z); me.setMatrixAt(i, m); me.setColorAt(i++, c.setHSL(.18 + r() * .06, .3, .7 + r() * .25)); }
   me.receiveShadow = true; me.computeBoundingSphere(); root.add(me); W.grass = me;
 }

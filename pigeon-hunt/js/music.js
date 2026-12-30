@@ -1,5 +1,6 @@
 // Glazba: jedan ritam, četiri razine napetosti. Instrumenti su izračunati jednom, a razina se mijenja na početku takta.
-const BPM = [104, 104, 138, 156], UP = [0, 0, 0, 2], LEV = [.9, .85, .9, 1];
+import { ST } from "./dance.js";
+const BPM = [104, 104, 138, 156, 112], UP = [0, 0, 0, 2, 0], LEV = [.9, .85, .9, 1, 1], STEP = new Map(ST.map((q, i) => [q[0], i])); // razina 4: „Disco”, svaki korak plesa ima pljesak i notu
 const mid = n => 440 * 2 ** ((n - 69) / 12);
 export function makeMusic(A, out) {
   const sr = A.sampleRate, buf = (sec, f) => { const b = A.createBuffer(1, sec * sr | 0, sr), d = b.getChannelData(0); f(d, d.length); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= .9 / m * Math.min(1, (d.length - i) / 400); return b; }, rnd = () => Math.random() * 2 - 1, S = Math.sin, P2 = Math.PI * 2;
@@ -40,9 +41,21 @@ export function makeMusic(A, out) {
       const m = LEAD[b][s]; if (m && (F || bar % 8 > 3)) { hit("mar", t, .32, m + u, -.15, .3); if (F) hit("lim", t, .1, m + u - 12, .2, .3); }
     }
   }
+  // „Disco”: n je šesnaestinka od prvog koraka; prije nule samo palice koje broje, poslije zadnjeg koraka tišina
+  const DB = [38, 38, 43, 43, 46, 45, 38], DC = [[62, 65, 69], [62, 65, 69], [62, 67, 71], [62, 67, 71], [62, 65, 70], [61, 64, 69], [62, 65, 69]], DM = [74, 77, 81, 77, 79, 83, 86, 84, 82, 81, 79, 77, 76, 77, 79, 81, 85, 86];
+  function disco(t, sp, n) {
+    const s = (n % 16 + 16) % 16, b = Math.floor(n / 4); if (n < -17 || n > 96) return; if (n < 0) { if (n % 4 === 0) hit("puc", t, .55, 0, .1, .35); if (n > -5) hit("sna", t, .12 + (n + 5) * .07, 0, .1); if (n < -4 && n % 2 === 0) hit("hat", t, .16, 0, .3); return; }
+    const c = Math.min(6, n / 16 | 0), q = DC[c], k = n % 4 ? undefined : STEP.get(b); if (n % 4 === 0) hit("kik", t, .95); if (n % 4 === 2) hit("hat", t, .5, 0, .3); else hit("hat", t, .13, 0, .3); hit("bas", t, n % 4 === 2 ? .42 : n % 4 ? n % 4 === 3 ? .26 : 0 : .5, DB[c] + (n % 4 === 2 ? 12 : 0)); if (n % 4 === 2) for (const m of q) hit("str", t, .13, m, -.3, .2);
+    if (k !== undefined) { hit("sna", t, .62, 0, 0, .35); hit("puc", t, .5, 0, .2, .4); hit("mar", t, .42, DM[k], -.1, .35); for (const m of q) hit("lim", t, .17, m, .15, .3); if (k === ST.length - 1) { hit("cin", t, .34, 0, .1, .3); hit("mar", t, .3, DM[k] + 12, .1, .4); } }
+  }
+  let g0 = 0, nD = 0;
   return {
     bars: st.bars, get level() { return L; },
-    tick(now, want, hush) {
+    tick(now, want, hush, lead = 0) {
+      if (want === 4) { // sat igre vodi, a glazba ga glatko prati; zvučnici kasne, pa se svira malo ranije
+        const sp = 15 / BPM[4], T0 = now + lead - Math.min(.14, A.outputLatency || 0); if (L !== 4 || Math.abs(T0 - g0) > .05) { if (L !== 4) { lg.gain.cancelScheduledValues(now); lg.gain.setTargetAtTime(LEV[4], now, .04); st.bars.push([now, 4]); if (h0) { h0 = 0; hg.gain.setTargetAtTime(1, now, .03); lp.frequency.setTargetAtTime(15000, now, .03); } } L = 4; g0 = T0; nD = Math.ceil((now + .01 - g0) / sp); } else g0 += (T0 - g0) * .06;
+        for (let i = 0; i < 12 && g0 + nD * sp < now + .2; i++) { disco(g0 + nD * sp, sp, nD); nD++; } return;
+      } if (L === 4) { L = want < 0 ? 0 : want; step = bar = 0; next = now + .03; crash = 1; lg.gain.setTargetAtTime(LEV[L], now, .03); st.bars.push([next, L]); }
       if (want < 0) { if (L >= 0) { lg.gain.setTargetAtTime(0, now, .25); L = -1; } return; }
       if (L < 0) { L = want; step = bar = 0; next = now + .08; lg.gain.cancelScheduledValues(now); lg.gain.setTargetAtTime(LEV[L], now, .1); st.bars.push([next, L]); }
       if (next < now - .2) next = now + .05; // kartica je spavala

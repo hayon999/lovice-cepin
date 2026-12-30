@@ -22,15 +22,19 @@ const LOOK = { // boje i jačine po vremenu
   magla: { top: "#a7b0b4", mid: "#b6bdbf", low: "#bcc2c2", fog: "#b3babb", f0: 6, f1: 82, sun: "#f2eee4", si: 1.3, hi: .9, env: .75, exp: 1.1, cloud: .9, emi: .5, wind: .1 },
   oluja: { top: "#38444f", mid: "#616d76", low: "#838b8d", fog: "#6f7a80", f0: 40, f1: 300, sun: "#c5d2dd", si: 1.0, hi: .8, env: .55, exp: 1.35, cloud: 1, emi: .7, wind: 1 },
   noc:   { top: "#0b1626", mid: "#1c2e44", low: "#354a5e", fog: "#22344a", f0: 30, f1: 330, sun: "#9dbce8", si: .85, hi: .42, env: .28, exp: 1.9, cloud: .45, emi: 1.5, wind: .1 },
+  zlato: { top: "#7a90ad", mid: "#efc796", low: "#fbd9a4", fog: "#e0bf97", f0: 200, f1: 780, sun: "#ffc27a", si: 5.4, hi: .92, env: .95, exp: 1.08, cloud: .42, emi: .3, wind: 0 }, // jedno pismo odlučuje meč: kasno zlatno popodne
+  disko: { top: "#1b3646", mid: "#46666b", low: "#c4ab8c", fog: "#5d7a7c", f0: 90, f1: 520, sun: "#ffc99c", si: 1.7, hi: .72, env: .55, exp: 1.34, cloud: .4, emi: 1.1, wind: 0 },
 };
 if (SNOW) { // plavi sat: ružičasto-plavo nebo, topla svjetla, snijeg nosi svjetlinu
   Object.assign(LOOK.dan, { top: "#22386a", mid: "#6f6a9c", low: "#e2a59c", fog: "#8794b8", f0: 130, f1: 620, sun: "#ffc8a6", si: 1.5, hi: .78, env: .62, exp: 1.02, cloud: .5, emi: 2, wind: .1 });
   Object.assign(LOOK.magla, { top: "#b9c2cf", mid: "#c5ccd6", low: "#d0d5dc", fog: "#c9d0da", emi: 1.3 }); Object.assign(LOOK.noc, { hi: .6, exp: 1.6 });
+  Object.assign(LOOK.zlato, { top: "#33406f", mid: "#b27c86", low: "#ffb27a", fog: "#b78d8e", f0: 130, f1: 620, sun: "#ffa45c", si: 2.5, hi: .72, env: .58, exp: 1.02, emi: 2, wind: .1 });
 }
 const cur = {}, goal = {}, KC = ["top", "mid", "low", "fog", "sun"], KN = ["f0", "f1", "si", "hi", "env", "exp", "cloud", "emi", "wind"];
 for (const k of KC) { cur[k] = new THREE.Color(LOOK.dan[k]); goal[k] = new THREE.Color(LOOK.dan[k]); } for (const k of KN) cur[k] = goal[k] = LOOK.dan[k];
-export function setWeather(list, now = false) {
-  const l = list.includes("noc") ? { ...LOOK.noc } : list.includes("oluja") ? { ...LOOK.oluja } : list.includes("magla") ? { ...LOOK.magla } : { ...LOOK.dan };
+let wk = .9; export function setWeather(list, now = false) {
+  wk = list.includes("noc") ? 3 : 1.3; // mrak padne odjednom
+  const l = list.includes("noc") ? { ...LOOK.noc } : list.includes("disko") ? { ...LOOK.disko } : list.includes("zlato") ? { ...LOOK.zlato } : list.includes("oluja") ? { ...LOOK.oluja } : list.includes("magla") ? { ...LOOK.magla } : { ...LOOK.dan };
   if (list.includes("noc") && list.includes("magla")) { l.f0 = 5; l.f1 = 95; } if (list.includes("oluja")) l.wind = 1; if (list.includes("magla") && list.includes("oluja")) l.f1 = 100;
   for (const k of KC) { goal[k].set(l[k]); if (now) cur[k].copy(goal[k]); } for (const k of KN) { goal[k] = l[k]; if (now) cur[k] = l[k]; }
 }
@@ -61,7 +65,9 @@ export function initGfx(canvas, q = 2) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   gtao = new GTAOPass(scene, camera, 4, 4); gtao.overrideVisibility = function () { const c = this._visibilityCache; this.scene.traverse(o => { c.set(o, o.visible); if (o.isPoints || o.isLine || o.material && o.material.transparent && o.material.depthWrite === false) o.visible = false; }); }; /* prozirni snopovi i tragovi ne ulaze u sjene kutova */ gtao.updateGtaoMaterial({ radius: .9, distanceExponent: 1.4, thickness: 1.5, scale: 1.1, samples: 10, distanceFallOff: 1, screenSpaceRadius: false }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1, rings: 2, samples: 8 }); gtao.blendIntensity = .85; composer.addPass(gtao);
-  bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .6, .95); composer.addPass(bloom); composer.addPass(new OutputPass());
+  bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .6, .95); composer.addPass(bloom);
+  /* jedna pokvarena točka (dijeljenje s nulom u nekom materijalu) sjajem bi se raširila u crni pravokutnik preko pola slike */
+  { const m = bloom.materialHighPassFilter, a = 'float v = luminance( texel.xyz );', ok = c => `texel.${c} >= 0. && texel.${c} < 1e5 ? min( texel.${c}, 50. ) : 0.`; if (!m.fragmentShader.includes(a)) console.warn('bloom: shader se promijenio'); m.fragmentShader = m.fragmentShader.replace(a, `texel = vec4( ${ok('r')}, ${ok('g')}, ${ok('b')}, ${ok('a')} ); ` + a); } composer.addPass(new OutputPass());
   grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sat: { value: 1.08 }, con: { value: 1.27 }, vig: { value: .2 }, hurt: { value: 0 }, grey: { value: 0 }, px: { value: new THREE.Vector2() }, sharp: { value: .22 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float sat,con,vig,hurt,grey,sharp; uniform vec2 px;
       void main(){ vec3 c=texture2D(tDiffuse,u).rgb; vec3 b=(texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb)*.25; c+=(c-b)*sharp;
@@ -84,7 +90,7 @@ export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add
 let envKey = "", envAt = 0;
 const snap = new THREE.Vector3();
 export function updateGfx(dt, t, focus) {
-  const k = damp(.9, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
+  const k = damp(wk, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
   flash = Math.max(0, flash - dt * 3); const fl = flash > .55 || (flash > .2 && flash < .35) ? flash : 0;
   scene.fog.color.copy(cur.fog); scene.fog.near = cur.f0; scene.fog.far = cur.f1; const u = sky.material.uniforms; u.t.value = t; u.cl.value = cur.cloud; u.si.value = Math.min(1, cur.si / 2.5); u.star.value = clamp(cur.emi - .8, 0, 1); u.fl.value = fl;
   // u magli i nebo mora biti magla
