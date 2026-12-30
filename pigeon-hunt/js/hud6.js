@@ -36,7 +36,7 @@ export function makeHud(X) { // X: pristup stanju iz main.js
   let sbV = 0, sbT = 0; const seenBy = () => { const n = X.L.eyN > 0 ? 1 : 0; if (n !== sbV && Math.abs(X.time - sbT) > .45) { sbV = n; sbT = X.time; } return sbV; }; // ne treperi
   const SM = () => innerWidth <= 640; // uspravan mobitel: kraće rečenice
   // jedan mali redak ispod upute
-  const note = (t, s = 2) => { if (X.time < beatU && beatP > 1) return; $("#task").classList.remove("pop"); $("#note6").textContent = t; cls($("#note6"), "on", 1); noteU = X.time + s; };
+  const note = (t, s = 2) => { if (X.time < beatU && beatP > 1) return 0; $("#task").classList.remove("pop"); $("#note6").textContent = t; cls($("#note6"), "on", 1); noteU = X.time + s; return 1; };
   const quiet = keep => { noteU = 0; cls($("#note6"), "on", 0); if (!keep) Fx.hush(); }; // nova faza: stara sitna poruka više ne vrijedi
   const left = v => Math.max(0, Math.ceil(v)), secs = v => `${left(v)} more second${left(v) === 1 ? "" : "s"}`, need = k => tm() ? S().goal - (P()[k].vr || 0) : S().need - (P()[k].pis || 0), worth = () => S().tw === "dupli" ? 2 : 1, point = () => tm() ? !!S().mp : need(pid()) <= worth(), sus = () => S().sus && S().t < S().sus.u ? S().sus.L.length + 1 : 0; // može li golub pobijediti već u ovoj rundi
 
