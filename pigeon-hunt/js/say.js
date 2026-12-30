@@ -22,6 +22,11 @@ const LINES = {
   // računalni suparnik zamjeri onome tko vodi, i kad se osveti
   ljut: { _: ["This is PERSONAL!", "You and me. NOW.", "That's MY letter!", "No more Mr. Nice Guy!", "I'm telling my mum!"], sokolar: ["I've had it with you, kid!"], pekarica: ["No bread for YOU!"], strijelac: ["That's IT, partner!"], tehnicar: ["Rage mode: ON."], zamkar: ["You're in MY net now!"], kaskader: ["Hold my helmet!"] },
   kvit: { _: ["NOW we're even!", "That felt GOOD.", "Revenge is a pigeon!", "How do YOU like it?!"] },
+  // golub kojem je metak upravo skinuo perje; %: ime onoga koga traže
+  skinut: { _: ["My COAT!", "Do I look like %?!", "I'm NAKED!", "Don't look! DON'T LOOK!", "It's COLD!", "I have KIDS!", "Mummy!!", "I'm not %!", "That coat was RENTED!", "Worst Tuesday EVER!", "Eyes UP, please!", "I only came for the crumbs!", "Call my lawyer!", "Not in front of my wife!", "I just washed those!", "Where are my feathers?!", "My mum is watching!", "WHY ME?!"] },
+  // „Big Tony”: prvo gleda onoga tko ga je pogodio, a onda zove ekipu
+  tony: { _: ["You talkin' to ME?", "Big mistake, pal.", "That was my good side.", "Do you know who I AM?", "I'm not even mad. YET.", "You shot my hat.", "Who hired this clown?"] },
+  ekipa: { _: ["BOYS!", "Take out the trash!", "Show them the city!", "Say hi to the clouds!", "Teach them to fly!", "They wanted wings. Give them wings!"] },
   // golub kojeg je lovac pogodio krivo, odmah nakon šamara
   // netko mu je skočio s glave
   ljestve: { _: ["My HEAD is not a stair!", "I'm not a ladder!", "Wipe your feet first!", "You could have ASKED!", "That's my good hair!", "Was that a FOOT?!", "Do I look like furniture?!"] },
@@ -62,12 +67,13 @@ const LINES = {
   mama: { _: ["Mama?"] },
   // teta Ruža kad golub stigne, i kad stigne gol
   ruza: { _: ["For me?", "Finally!", "You're late, sweetie!", "Such a good bird!", "Is it from my son?", "Not another bill!", "Tea? Cookie? Seed?", "My favourite mailman!", "Who is chasing you, dear?", "Ooh, a love letter!", "You look tired, dear.", "Mind my flowers!", "Handsome AND fast!", "Shoo, hunters, shoo!"] },
+  rom: { _: ["Beep beep!", "Catch me, sweetie!", "I'm late for bingo!", "It goes so fast!", "Not today, dear!", "Wheee!", "Mind the wheels!", "Bills? No, thank you!", "Read it to me while I drive!", "Look, no brakes!"] },
   gola: { _: ["Where are your clothes?!", "Oh my!", "Cover yourself!", "In MY street?!", "You'll catch a cold!"] },
   // traži goluba u jatu
   trazi: { _: ["You look suspicious.", "Which one of you blinked?", "I smell feathers.", "Nobody move.", "Was it you?", "That one just winked."], strijelac: ["Stay calm, boys."], zamkar: ["Here, birdie, birdie..."], tehnicar: ["Scanning..."], pekarica: ["Who's hungry?"], sokolar: ["I know that walk."], kaskader: ["Show me your moves!"] },
   bomba: { _: ["Take it! TAKE IT!", "Who wants a hug?", "Is something ticking?", "Not me, not me!", "Free pigeon! Anyone?"], pekarica: ["It's burning!"], tehnicar: ["Which wire?"], kaskader: ["I love my job!"] },
 };
-const VOICE = { pile: 560, ruza: 235, strijelac: 150, zamkar: 255, tehnicar: 185, pekarica: 285, sokolar: 118, kaskader: 168 }, FORM = { a: [820, 1250], e: [480, 1900], i: [320, 2300], o: [480, 850], u: [340, 720], y: [320, 2100] };
+const VOICE = { tony: 92, pile: 560, ruza: 235, strijelac: 150, zamkar: 255, tehnicar: 185, pekarica: 285, sokolar: 118, kaskader: 168 }, FORM = { a: [820, 1250], e: [480, 1900], i: [320, 2300], o: [480, 850], u: [340, 720], y: [320, 2100] };
 export const voice = (t, my, up) => ({ f: (VOICE[my] || 190) * (up ? 1.55 : 1), v: (t.toLowerCase().match(/[aeiouy]+/g) || ["a"]).slice(0, 7).map(q => FORM[q[0]]), up: /[!?]$/.test(t) ? 1 : 0 });
 
 const used = {};
@@ -122,7 +128,7 @@ export function muse(id, S) { const t = S.t, y = S.players[id]?.my || ""; if (t 
 const RH = S => [S.ln.x, S.ln.y + 2.05 * KIP.big, S.ln.z];
 export function react(e, S, pid) {
   const t = S.t, L = S.players; if (t < lt) { any = -9; for (const k in last) delete last[k]; } lt = t;
-  const out = [], h = Math.round((e.x || 0) * 37 + (e.z || 0) * 53 + (e.y || 0) * 11), my = id => L[id]?.my || "", go = (w, kind, d, type, gap, all, at) => { if (t - (last[w] ?? -9) < gap || t - any < all) return; const q = line(kind, type, h); if (!q) return; last[w] = any = t + d; out.push([w, q, d, type, w === "g" || w === "l" ? 1 : 0, at]); };
+  const out = [], h = Math.round((e.x || 0) * 37 + (e.z || 0) * 53 + (e.y || 0) * 11), my = id => L[id]?.my || "", go = (w, kind, d, type, gap, all, at) => { if (t - (last[w] ?? -9) < gap || t - any < all) return; const q = line(kind, type, h); if (!q) return; last[w] = any = t + d; out.push([w, q.replace("%", L[pid]?.name || ""), d, type, w === "g" || w === "l" || w[0] === "#" ? 1 : 0, at]); };
   switch (e.k) {
     case "zamjera": go(e.id, "ljut", .6, my(e.id), 0, -9); break;
     case "zamjena": if (e.gr) go("g", "kvit", .6, e.my, 0, -9); else if (e.how === "bomba") go("g", "bomba", .4, e.my, 2, 1); else { go("g", e.j ? "ulov" : "uzeo", .6, e.my, 0, 0); if (h & 1) go(e.b, "oteto", 1.4, my(e.b), 3, -9); } break;
@@ -133,7 +139,9 @@ export function react(e, S, pid) {
     case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
     case "boing": case "skoci": if (e.k === "boing" || e.tr) go(e.id, "boing", .12, my(e.id), 4, 1); break;
     case "pad": if (e.how === "ljestve") go(e.id, "ljestve", .35, my(e.id), 0, -9); break;
-    case "nosi": go(e.id, "krivi", .5, my(e.id), 5, .8); break;
+    case "krivi": if (e.i !== undefined && !S.dk) go("#" + e.i, "skinut", .5, "", 0, 1.5); break;
+    case "tony": go("t", "tony", .12, "tony", 0, -9); break;
+    case "nosi": if (S.tn && t - S.tn.t < 3) go("t", "ekipa", .05, "tony", 0, -9); else go(e.id, "krivi", .5, my(e.id), 5, .8); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
     case "ples": if (e.q && e.n > 2 && (e.n * 7 + h) % 3 === 0) { const H = Object.keys(L).filter(i => i !== pid), w = H[(h + e.n) % H.length]; if (w) go(w, "plese", .15, my(w), 6, 4.2); } break;
     case "utrka": if (e.how === "song" && S.dk && !S.dk.ms.length) go("g", "bis", .9, my(pid), 0, -9); else if (S.tw === "goli") go("g", "bezp", 1, my(pid), 0, -9); break;
@@ -148,6 +156,7 @@ export function react(e, S, pid) {
     case "jajout": { const o = e.L[h % e.L.length]; if (o) go(o[0] === pid ? "g" : o[0], "sirovo", .75, my(o[0]), 0, -9); } break;
     case "jajkraj": go("pile", "mama", 1.3, "pile", 0, -9, [e.x, e.y + (e.id === pid ? 1.75 : 2.95), e.z]); break;
     case "kipkraj": if (S.ln) go("r", "stigao", .5, "ruza", 0, -9, RH(S)); break;
+    case "rom": go("z", "rom", .2, "ruza", 0, -9); break;
     case "dostava": go("r", S.nk ? "gola" : "ruza", .3, "ruza", 0, -9, [e.x, e.y + 2.1, e.z]); break;
   }
   return out.length ? out : null;

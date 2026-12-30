@@ -1,12 +1,13 @@
 // Prva lekcija: ista igra, ista pravila i isti ekran, samo što se korak ne pomakne dok ga igrač ne napravi.
-//   A  lovac:  priđi jatu, vikni BOO!, pogodi onoga tko nije poskočio (pero), baci se na njega (tijelo) i odleti teti Ruži;
+//   A  lovac:  pucaj na slijepo (tri kriva ostanu bez perja), vikni BOO!, pogodi onoga tko nije poskočio (pero), baci se na njega
+//              (tijelo) i odleti teti Ruži;
 //              na pola puta jedan lovac nanišani, a vrijeme stane dok se golub ne okrene oko sebe
 //   B  golub:  pojedi mrvicu, poskoči kad lovac vikne, a onda mu sjedni na glavu i najedi se do kraja
 // Botovi ovdje samo glume: šeću, viknu kad je red na to i jednom zapucaju.
 import * as W from "./world.js";
-import { BOO, HEAT, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
+import { BOO, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
 import { Rounds, topY } from "./rounds.js";
-import { EYE, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, birdFloor, strollOk, r1 } from "./sim.js";
+import { EYE, BR, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, birdFloor, strollOk, r1 } from "./sim.js";
 
 const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), BIG = 1e6, AIM = 1; // AIM: koliko traje nišanjenje u lekciji
 const dots = (n, of = ROLL.max) => `<em class="rl">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "" : "o"}"></i>`).join("")}</em>`;
@@ -21,7 +22,16 @@ export class Lesson extends Rounds {
       const L = W.QUARTERS.flatMap((_, q) => arenas(q).map((_, a) => { const N = next4(q, a).map(k => shade(k.q, k.a)).sort((x, y) => x - y); return [q, a, shade(q, a) + (N.length > 1 ? N[0] * 1.5 : 1e6)]; })).sort((x, y) => x[2] - y[2]); if (L.length && !this.opt.at) this.opt = { ...this.opt, at: L[this.opt.rnd ?? Math.random() * Math.min(3, L.length) | 0].slice(0, 2) };
     }
     super.first(); const S = this.S, me = this.opt.me; this.me = me; this.touch = this.opt.touch; this.part = 1; this.cardT = 1.7; this.oops = 0;
-    S.les = { n: "", heat: 1, task: b => this.task(b), keys: b => this.keys(b), marks: m => this.marks(m) }; S.cr = []; S.wait = 0; S.ph = "hide"; S.pe = this.ft = BIG; for (const id in S.players) S.players[id].cd.boo = 0; this.go("walk");
+    S.les = { n: "", task: b => this.task(b), keys: b => this.keys(b), marks: m => this.marks(m) }; S.cr = []; S.wait = 0; S.ph = "hide"; S.pe = this.ft = BIG; for (const id in S.players) S.players[id].cd.boo = 0; this.wn = this.wt = 0; this.near1(); this.go("try");
+  }
+  // igrač počinje usred jata, nekoliko koraka od Percyja, okrenut onamo gdje je golubova najviše; Percy mu nije baš ispred nišana, da ga prvi metak ne pogodi slučajno
+  near1() {
+    const p = this.P[this.who()], b = this.bird(), y0 = b.y - BR, L = [], o = {}; let top = -99; for (let i = 0; i < COMMON_N; i++) if (commonAt(i, this.S.t + 1, this.S.away, o) === 0) L.push([o.x, o.z]);
+    for (const r of [6, 5.4, 6.6]) for (let k = 0; k < 24; k++) {
+      const a = k * .2618, x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r, y = floorAt(x, z, y0 + 1), w = Math.atan2(-(b.x - x), -(b.z - z)); if (Math.abs(y - y0) > .3 || hitBox(x, y + .3, z) || wetAt(x, z) || !W.sees({ x, y: y + EYE, z }, { x: b.x, y: b.y + .1, z: b.z })) continue;
+      let wall = 0; for (let q = 0; q < 8; q++) if (W.ray(x, y + 1.2, z, Math.sin(q * .785), 0, Math.cos(q * .785), 2.6) < 2.5) wall += 3; // zid ne smije zakloniti pola slike
+      for (const g of [.34, -.34]) { let n = -wall; for (const [X, Z] of L) { const d = Math.hypot(X - x, Z - z), u = Math.abs(wrap(Math.atan2(-(X - x), -(Z - z)) - w - g)); if (d < 1.5) n -= 1; else if (d < 12 && u < .62) n += d < 8 ? 1.3 : 1; if (d < 12 && u < .05) n += .6; } if (n > top) { top = n; Object.assign(p, { x: r1(x), y: y + .02, z: r1(z), yaw: wrap(w + g), pitch: -.17 }); } }
+    }
   }
   go(n) { const S = this.S; if (S.les.n === n && this.t0 !== undefined) return; S.les.n = n; this.t0 = S.t; if (n === "head") S.cr = S.cr.filter(q => q.e); }
   fav(L) { return L.map(k => [k, shade(k.q, k.a)]).sort((x, y) => x[1] - y[1])[0][0]; }
@@ -33,8 +43,8 @@ export class Lesson extends Rounds {
   task(b) {
     const S = this.S, T = this.touch, F = S.fin;
     switch (S.les.n) {
-      case "walk": return ["🔎", "One of them is Percy", T ? "Left thumb: walk until it burns!" : "Walk until it says BURNING!", undefined, 1];
-      case "boo": return ["🔥", "You're right next to Percy!", "Shout BOO! Real pigeons jump"];
+      case "try": return ["🎯", "One of these is Percy. Shoot!", ["Just guess. It costs nothing", "Not Percy! Try another one", "Still not Percy. One more!", "Poor thing. That wasn't Percy either"][Math.min(3, this.wn)], undefined, 1];
+      case "boo": return ["📣", "There's a faster way: BOO!", "Real pigeons jump. Percy won't"];
       case "wait": return ["👀", "Who didn't jump?", "Real pigeons jump at once"];
       case "shoot": return ["🎯", "Percy didn't jump. Shoot!", "One hit and Percy has to fly"];
       case "again": return ["🤲", "Now dive at Percy!", "Catch the pigeon and you become it"];
@@ -47,8 +57,8 @@ export class Lesson extends Rounds {
     }
     return null;
   }
-  keys() { const L = this.S.les, n = L.n; return n === "head" ? null : n === "walk" ? [["W A S D", "Walk", 0], ["Mouse", "Look", 0]] : n === "boo" ? [["Space", "BOO!", 0, "hot"]] : n === "shoot" ? [["Click", "Shoot", 0, "hot"]] : n === "again" ? [["Space", "Dive!", 0, "hot"]] : n === "roll" ? [["Space", "Roll", L.now ? 0 : 1, L.now ? "hot" : "w"]] : n === "hop" ? [["Space", "Hop", 0, "hot"]] : []; }
-  marks(m) { const S = this.S, c = S.circ, b = this.bird(), n = S.les.n; if (n === "walk" && c && hyp(this.P[this.who()], c) > 9) m("les", "zona", "Over here", c.x, b.y + 1.6, c.z, 1); if (n === "shoot" || n === "again") m("les", "golub", "Percy", b.x, b.y, b.z, 1); const h = n === "head" && this.P[this.near()]; if (h && hyp(h, b) > TOP.r) m("les", "zona", "Sit up here!", h.x, h.y + topY(S) + .5, h.z, 1); }
+  keys() { const L = this.S.les, n = L.n; return n === "head" ? null : n === "try" ? [["Click", "Shoot", 0, "hot"], ...(this.touch ? [] : [["Mouse", "Look", 0]])] : n === "boo" ? [["Space", "BOO!", 0, "hot"]] : n === "shoot" ? [["Click", "Shoot", 0, "hot"]] : n === "again" ? [["Space", "Dive!", 0, "hot"]] : n === "roll" ? [["Space", "Roll", L.now ? 0 : 1, L.now ? "hot" : "w"]] : n === "hop" ? [["Space", "Hop", 0, "hot"]] : []; }
+  marks(m) { const S = this.S, b = this.bird(), n = S.les.n; if (n === "shoot" || n === "again") m("les", "golub", "Percy", b.x, b.y, b.z, 1); const h = n === "head" && this.P[this.near()]; if (h && hyp(h, b) > TOP.r) m("les", "zona", "Sit up here!", h.x, h.y + topY(S) + .5, h.z, 1); }
 
   // ---------------- pravila su ista, samo je sve namješteno da uspije ----------------
   group() { return null; }
@@ -62,7 +72,7 @@ export class Lesson extends Rounds {
     if (this.part !== 1) for (let k = 0; k < 60; k++) { const L = [], a = this.R() * 6.283; let x = b.x, z = b.z; for (let i = 0; i < 3; i++) { const u = a + (i % 2 ? .8 : -.4); x -= Math.sin(u) * 2.4; z -= Math.cos(u) * 2.4; const y = birdFloor({ x, y: b.y + .6, z }); if (Math.abs(y - b.y) > .5 || c && Math.hypot(x - c.x, z - c.z) > c.r - 1.3 /* izvan kruga golub ne može */ || hitBox(x, y + .1, z) || wetAt(x, z) || !strollOk(L.at(-1) || b, { x, z }, b.y)) break; L.push({ x: r1(x), y: r1(y), z: r1(z), e: 0 }); } if (L.length === 3) { this.S.cr = L; return; } }
     super.crumbs(c, b, near); if (this.part === 1) this.S.cr = [];
   }
-  wrongBird(id, i) { const S = this.S, o = {}; if (S.ph !== "hide" || !(i >= 0 && i < COMMON_N) || commonAt(i, S.t, S.away, o) === 2) return; S.away[i] = { a: S.t, b: S.t + 90, k: 1 }; this.emit({ k: "krivi", id, x: r1(o.x), y: r1(o.y + .3), z: r1(o.z) }); this.scatter(o.x, o.z, 1.7, 0, 1); }
+  wrongBird(id, i) { const S = this.S, o = {}; if (S.ph !== "hide" || !(i >= 0 && i < COMMON_N) || commonAt(i, S.t, S.away, o) === 2) return; S.away[i] = { a: S.t, b: S.t + 90, k: 1 }; const h = this.P[id]; if (++this.wn === 3) this.wt = S.t; this.emit({ k: "krivi", id, i, x: r1(o.x), y: r1(o.y + .3), z: r1(o.z), w: r1(o.yaw), s: [r1(h.x), r1(h.z)] }); }
   // pogađa samo igrač: prvi pogodak je pero, drugi tijelo; vremena ima koliko hoće
   steal(by, how) {
     const S = this.S, first = S.ph === "hide"; if (this.part === 2 || by !== this.who() || this.mine() || !super.steal(by, how)) return false; S.fin.u = S.pe = S.t + BIG;
@@ -71,7 +81,7 @@ export class Lesson extends Rounds {
   pick() { return { pl: this.me, why: "les" }; }
   chase(how, by) { if (this.part === 2) return this.done(); return super.chase(how, by); }
   clue() { this.ring = null; }
-  boo(id) { super.boo(id); const S = this.S; if (id === this.who()) { S.players[id].cd.boo = r1(S.t + 1.6); if (this.bw) { this.go("wait"); S.slow = { k: .34, u: r1(S.t + BOO.w + BOO.hop + .1) }; } } }
+  boo(id) { this.booR = this.part === 1 ? Math.max(BOO.r, hyp(this.P[id], this.bird()) + 1.5) : 0; /* povik uvijek dopre do Percyja */ super.boo(id); const S = this.S; if (id === this.who()) { S.players[id].cd.boo = r1(S.t + 1.6); if (this.bw) { this.go("wait"); S.slow = { k: .34, u: r1(S.t + BOO.w + BOO.hop + .1) }; } } }
   busted(b) { super.busted(b); const S = this.S; if (this.part === 1) { if (S.red) S.red.u = S.t + BIG; this.go("shoot"); } else { S.slow = null; this.oops++; this.booT = S.t + 3; this.go("eat"); } }
   begin(sw) { super.begin(sw); const S = this.S; if (this.t0 !== undefined && S.round > 1) { this.part = 2; this.crumbs(S.circ, this.bird(), 3); this.S.les.n = "card"; } }
   open6() { super.open6(); this.S.pe = this.S.t + BIG; if (this.part === 2) this.go("eat"); }
@@ -95,7 +105,7 @@ export class Lesson extends Rounds {
   update(dt) {
     super.update(dt); const S = this.S, t = S.t, L = S.les, me = this.who(), p = this.P[me], b = this.bird(); if (!this.full && (S.ph === "hide" || S.ph === "race")) S.pe = Math.max(S.pe, t + 99);
     if (this.part === 1) {
-      if (S.ph === "hide" && L.n === "walk" && S.circ && hyp(p, b) < HEAT.r[2] - .1) this.go("boo"); if (S.ph === "hide" && L.n === "boo" && hyp(p, b) > HEAT.r[2] + 1.4) this.go("walk");
+      if (S.ph === "hide" && L.n === "try" && (this.wn > 2 && t > this.wt + 1.2 || t > this.t0 + 30)) this.go("boo");
       if (S.ph === "hide" && L.n === "wait" && !this.bw) this.go("boo");
       if (S.ph === "race" && L.n === "fly" && this.sh && t > this.t0 + 1.2) { // vidi ga ispred sebe, ili ga upravo prolazi
         const h = this.P[this.sh], x = h.x - b.x, z = h.z - b.z; if (Math.hypot(x, z) < 19 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b) || -(x * Math.sin(b.yaw) + z * Math.cos(b.yaw)) < 8 && hyp(b, S.fin) < this.d0 * .7 || hyp(b, S.fin) < this.d0 * .4) { this.tb = t + AIM; S.safe = Math.min(S.safe, r1(t)); this.go("roll"); S.slow = { k: .5, u: t + BIG }; this.emit({ k: "cilja", id: this.sh, d: AIM, x: r1(h.x), y: r1(h.y + EYE), z: r1(h.z), f: 0 }); }
