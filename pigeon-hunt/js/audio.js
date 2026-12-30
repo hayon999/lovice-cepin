@@ -57,6 +57,7 @@ const SND = {
   boo(p) { nz(p, { t: .06, f: 420, f2: 160, v: 1.1, ref: 34 }); vox(p, 235, 150, .46, [320, 820], 1.5, 34); vox(p, 118, 76, .46, [300, 760], 1, 34); nz(p, { t: .3, f: 1500, f2: 500, v: .35, at: .3, q: .6, type: "bandpass", ref: 20 }); },
   dusa(p) { nz(p, { t: .7, f: 350, f2: 3400, v: .7, type: "bandpass", ref: 40 }); tn(p, { f: 260, f2: 1560, t: .6, v: .2, type: "triangle", ref: 40 }); tn(p, { f: 1180, f2: 240, t: .6, v: .16, ref: 40 }); for (const [i, f] of [784, 1175, 1568].entries()) tn(p, { f, t: .24, v: .12, at: .62 + i * .06, type: "triangle", ref: 40 }); },
   // runde: hrskanje mrvice, podrig, rastegnut trenutak, trzaj krila
+  gric(p) { for (const [a, f] of [[.02, 2300], [.17, 1900], [.33, 2500], [.5, 2000]]) { nz(p, { t: .05, f, f2: f * .6, v: .62, q: 1.4, type: "bandpass", at: a, ref: 26 }); nz(p, { t: .04, f: 620, f2: 280, v: .35, at: a + .01, ref: 24 }); } },
   njam(p) { for (const [a, f] of [[0, 2600], [.1, 2100], [.21, 2900]]) { nz(p, { t: .06, f, f2: f * .55, v: 1.1, q: 1.6, type: "bandpass", at: a, ref: 40 }); nz(p, { t: .05, f: 700, f2: 260, v: .7, at: a + .01, ref: 34 }); } for (const [a, f] of [[.3, 784], [.38, 1175]]) tn(p, { f, t: .16, v: .2, at: a, type: "triangle", ref: 60 }); },
   coo(p) { vox(p, 300, 430, .15, [520, 900], 2.4, 44); setTimeout(() => vox(p, 440, 250, .5, [560, 980], 3.4, 44), 150); },
   // skok za golubom: uzvik pa zamah; pad na trbuh: pljesak, tup udarac i "uf"

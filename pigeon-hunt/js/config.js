@@ -21,7 +21,7 @@ export const SWAP = { need: 3, wait: 3, r: 14, fl: 12.5, high: 13, safe: 3, air:
 export const HIDE_T = ["raketa", "zvizduk", "radar", "kruh", "brasno", "drveni"]; // sprave za traženje u jatu: u potjeri golub ionako svijetli
 // runde: jedna po jedna stvar. Kartica, traženje (golub mora pojesti mrvice), potjera do tete Ruže, rezultat.
 // card: koliko traje kartica (prva, ostale), hide: najdulje traženje, need: koliko mrvica, eat: koliko blizu i koliko dugo golub mora biti na mrvici, walk: hod igračeva goluba, gap: razmak mrvica, fan: kad krene prva skupina i razmak skupina, grp: koliko ih trči, stay: koliko kljucaju, red: koliko stoji uskličnik nad onim tko nije poskočio, slow: usporenje i koliko sekundi igre traje, air: zaštita na početku potjere i nakon krađe, res: koliko traje rezultat, fat: koliko je po mrvici sporiji, cs: najveće ubrzanje od novčića, coin: koliko ga da jedan novčić, dash: trajanje i razmak naleta, body: koliko pogodaka izdrži tek ukradeno tijelo
-export const RND = { card: [4.4, 2.8, 2.5, 1.9], hide: 16, growl: [8.5, 8, 3.4], ring: 6, warm: 11, pick: [5.2, 4.4, 1.4], mp: 13, need: 3, eat: [.95, .2], walk: 1.9, gap: 7.5, fan: [1.4, 2.4, 3.4], grp: [5, 7], stay: [3, 4.6], red: 1.7, slow: [.25, .32], air: [1.5, .9], hold0: 3.8, hit: .9, shield: 2, runs: 9, far6: [50, 46, 42], calm6: [2.4, 1.8], gap6: [1.9, 1.1, .45], dq: [1.1, 2.6], nom: .7, res: 3.4, fat: .05, cs: .16, coin: .34, dash: [.55, 3.2], body: 2, lap: [3.4, 2.4], calm: [3.2, 2.2], pk7: [5.6, 4.6], lapT: 3.2, hold: 5, far: 30, trk: [.22, 2.5, 8], bum: 1.5, zar: 1.8, sus: [14, .6], lv: 1 };
+export const RND = { card: [4.4, 2.8, 2.5, 1.9], hide: 16, growl: [8.5, 8, 3.4], ring: 6, warm: 11, pick: [5.2, 4.4, 1.4], mp: 13, need: 3, eat: [.95, .2], walk: 1.9, gap: 7.5, fan: [1.4, 2.4, 3.4], grp: [5, 7], stay: [3, 4.6], red: 1.7, slow: [.25, .32], air: [1.5, .9], hold0: 3.8, hit: .9, shield: 2, runs: 9, far6: [50, 46, 42], calm6: [2.4, 1.8], gap6: [1.9, 1.1, .45], dq: [1.1, 2.6], nom: .9, res: 3.4, fat: .05, cs: .16, coin: .34, dash: [.55, 3.2], body: 2, lap: [3.4, 2.4], calm: [3.2, 2.2], pk7: [5.6, 4.6], lapT: 3.2, hold: 5, far: 30, trk: [.22, 2.5, 8], bum: 1.5, zar: 1.8, sus: [14, .6], lv: 1 };
 // metak igrača koji prođe tik uz goluba ga preplaši: m koliko blizu, s koliko dugo tetura, k brzina računalnog goluba, hu brzina goluba kojim upravlja čovjek, cd razmak
 export const WOB = { m: 1.7, s: .8, k: .6, hu: .85, cd: .85, a: .85, hz: 21 };
 // potjera: od d metara do goluba pogled se kroz w metara suzi za f stupnjeva
@@ -30,7 +30,7 @@ export const FOC = { d: 6, w: 8, f: 15 };
 export const BUB = { r: 1.05, hit: .9, gap: .3, own: 1.4, min: 1 };
 // okret u zraku: dok se golub vrti, meci ga promaše. Jedan ima uvijek, a svaka pojedena mrvica donese još jedan
 // pf: koliko prije najavljenog udarca okret vrijedi kao savršen (besplatan je i radi i bez okreta u zalihi), sf0 i cd0: prerani okret bez zalihe, got: koliko okreta ima ukradeno tijelo
-export const ROLL = { pf: .5, pfk: .87, pfm: .25, pfh: .7, sf0: .3, cd0: 1.2, got: 2, s: .5, sf: 1, sfb: .5, cd: 1, cdb: 1.4, side: 2.4, base: 1, max: 4, rob: 1, near: 1.7, slow: [.35, .1] };
+export const ROLL = { brk: .95, pf: .5, pfk: .87, pfm: .25, pfh: .7, sf0: .3, cd0: 1.2, got: 2, s: .5, sf: 1, sfb: .5, cd: 1, cdb: 1.4, side: 2.4, base: 1, max: 4, rob: 1, near: 1.7, slow: [.35, .1] };
 // razmak između hitaca u rundama: nitko ne puni pušku, a svi lovci pogađaju otprilike jednako često
 export const GAP6 = { strijelac: 1.15, zamkar: 1.05, tehnicar: .75, pekarica: 1, sokolar: 1.15, kaskader: .85 };
 // solo: protivnici po ligama (ime, vještina); pobjeda vodi u iduću, uvjerljiva ligu i preskoči, a svaki poraz ih malo olakša
@@ -60,7 +60,8 @@ export const TIME = { need: 60, near: 5.5, x2: 2, hat: 3, rose: 5, last: 8, lst:
 export const TOP = { r: 2.8, lag: 1.5, eat: 1.8, cd: 5, y: 2.14, tell: 2.4, hint: 3.2, bot: [4.2, 2] };
 export const BOO = { first: 3.5, r: 6.5, cd: 4.5, all: 2.4, w: .28, v: .035, hop: .55, win: .95, calm: 2.3, out: 1.7 }; // lovac vikne: jato u krugu poskoči, a glumac mora poskočiti s njim
 export const SHOO = { v: 4.6, run: 7, r: 2.8, gap: 2.4, lazy: .1, win: .95, hold: .45 }; // lovac trči kroz jato: golubovi u krugu r prhnu (hodom od v upola bliži), svaki najviše jednom u gap sekundi, a lijenih je lazy; igrač ima win sekundi da prhne i on (hold: tek dulji Space je polijetanje)
-export const BONK = { s: .8, f: 6, imm: 3.5 }; // lovci su suparnici: metak drugog lovca sruši
+export const FACE = { s: .95, out: .14, up: .3, r: 10, cone: .42, far: 6, big: 1.9, lead: 2.2, see: [.1, .45], near: .45, sly: [.15, .75], wait: 3 }; // ljudsko lice pri jelu: koliko traje, koliko brzo nestane, s koliko se metara i pod kojim kutom broji da ga lovac može vidjeti
+export const BONK = { s: .8, f: 6, imm: 3.5, hu: 5, wet: 1.6 }; // lovci su suparnici: metak drugog lovca sruši
 export const PIGEON_LIVES = 3;
 export const LETTERS = { min: 3, max: 7, def: 5, solo: 3, soloH: 3 }; // solo: kad čovjek sam igra goluba
 export const HUNTERS = { min: 2, max: 4, def: 3 };

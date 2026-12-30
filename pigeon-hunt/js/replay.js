@@ -174,7 +174,7 @@ function caption(c) {
 function clear(A, e) { const v = e.clone().sub(A), L = v.length(); if (L < .5) return e; v.divideScalar(L); let d = Math.min(L, ray(A.x, A.y, A.z, v.x, v.y, v.z, L) - .35); while (d > 1.1 && leafy(A.x + v.x * d, A.y + v.y * d, A.z + v.z * d, .5)) d -= .25; return d >= L ? e : A.clone().addScaledVector(v, Math.max(1, d)); }
 // stoji li neki lovac kameri na putu
 function blocked(e, A, H, skip) { const x = A.x - e.x, z = A.z - e.z, L = Math.hypot(x, z) || 1; for (const id in H) { const h = H[id], k = clamp(((h.x - e.x) * x + (h.z - e.z) * z) / (L * L), 0, 1), y = lerp(e.y, A.y, k); if (id === skip ? Math.hypot(h.x - e.x, h.z - e.z) < 1.1 : k < .85 && Math.hypot(h.x - e.x - x * k, h.z - e.z - z * k) < .7 && y > h.y - .2 && y < h.y + 2) return true; } return false; }
-const BK = ["x", "y", "z", "pitch", "bank", "flap", "dive", "brake"], HK = ["x", "y", "z", "pitch", "vx", "vz", "fall", "mob", "bank", "flap"];
+const BK = ["x", "y", "z", "pitch", "bank", "flap", "dive", "brake", "fc"], HK = ["x", "y", "z", "pitch", "vx", "vz", "fall", "mob", "bank", "flap"];
 const mix = (a, b, k, keys) => { const o = { ...a }; for (const q of keys) o[q] = lerp(a[q] || 0, b[q] || 0, k); o.yaw = a.yaw + wrap(b.yaw - a.yaw) * k; return o; };
 const c0 = c => c.type === "dvije" ? 1.4 : .3;
 export class Replay {
