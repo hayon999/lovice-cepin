@@ -47,6 +47,10 @@ export function skid(P, o, s, dt, t) {
   put(P, I.fL, L.x * 1.5, L.y + .03, L.z + .42 + a * .05, -.42, .25); put(P, I.fR, F.x * 1.5, F.y + .03, F.z + .2 + b * .05, -.36, -.25); hand(P, "L", .5 + b * .08, .2 + a * .36, .06 + b * .3, 1, .1, -.3); hand(P, "R", -.5 + a * .08, .2 + b * .36, .06 - a * .3, -1, .1, -.3);
 }
 export function wave(P, o, s, dt, t) { hand(P, "L", .36 + S(t * 9) * .1, .56, .1, .9, -.6, 0); add(P, I.ch, 0, 0, -.06 + S(t * 4.5) * .03); add(P, I.hd, 0, S(t * .7) * .3, .08); }
+// „Disco”: pljesak iznad glave uz mali poskok
+export function clap(P, o, s, dt, t) { stow(P, o); const c = .5 + .5 * C(t * 21), h = Math.abs(S(t * 10.5)); add(P, I.hp, 0, .05 * h - .03, 0); add(P, I.ch, -.08, 0, 0); add(P, I.hd, -.2, 0, 0); const w = .035 + .2 * (1 - c); hand(P, "L", w, .62, .16, 1, .1, .1); hand(P, "R", -w, .62, .16, -1, .1, .1); }
+// cupkanje u mjestu: b je otkucaj, k koliko jako
+export function groove(P, o, b, k) { const a = S(b * Math.PI), h = Math.abs(C(b * Math.PI)); add(P, I.hp, a * .05 * k, -.035 * h * k, 0); add(P, I.h, 0, 0, a * .07 * k); add(P, I.sp, 0, 0, -a * .09 * k); add(P, I.ch, .04 * h * k, 0, a * .06 * k); add(P, I.hd, .14 * h * k, 0, a * .1 * k); P[I.fL + 1] += Math.max(0, a) * .07 * k; P[I.fR + 1] += Math.max(0, -a) * .07 * k; }
 // BOO!: nagne se naprijed, ruke visoko kao duh, prsti rašireni
 export function boo(P, o, s, dt, t) { stow(P, o); const j = S(t * 34) * .02; add(P, I.hp, 0, -.05, .05); add(P, I.sp, .16, 0, 0); add(P, I.ch, .1, 0, j * 2); add(P, I.nk, -.12, 0, 0); add(P, I.hd, -.2, j * 3, 0); hand(P, "L", .34 + j, .5, .3, 1, .1, -.2); hand(P, "R", -.34 + j, .5, .3, -1, .1, -.2); }
 // „Statues”: osam smiješnih poza; što dulje stoji, to se više njiše

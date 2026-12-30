@@ -3,7 +3,7 @@
 import { DISKO as D, RND, clamp, lerp, wrap } from "./config.js";
 import * as W from "./world.js";
 import { place } from "./eggs.js";
-import { ST, DUR, tOf, cellAt, meAt, tripAt, nextStep } from "./dance.js";
+import { ST, DUR, tOf, onS, freeAt, cellAt, meAt, tripAt, nextStep } from "./dance.js";
 import { COMMON_N, EYE, commonAt, floorAt, hitBox, wetAt, setQ, r1 } from "./sim.js";
 const O = {}, r2 = v => Math.round(v * 100) / 100, hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -17,19 +17,26 @@ export function start(G, c) {
   for (const f of F) S.away[f.i] = { a: r1(t + G.R() * .6), b: t + 200, k: 1 }; // tko ne stane na podij, odleti
   Object.assign(S, { dk: k, cr: [], sus: null, red: null, fan: [], boo: null, eat: 0, hg: 1e9, pe: r1(k.u) }); setQ(S);
   G.nom = null; for (const i of H) if (G.br[i]) Object.assign(G.br[i], { tg: null, wu: null, lk: null, dkn: 0, coo: G.coo || 0 }); /* što su računala vidjela prije plesa, više ne vrijedi */
-  G.dp = null; if (G.br[G.pid]) { const p = lerp(D.miss[0], D.miss[1], Math.min(1, G.kk(G.pid))), f = 2 + G.R() * 4 | 0, s = Math.min(ST.length - 2, f + 3 + G.R() * 5 | 0); G.dp = { [f]: 1, [s]: 1 }; for (let i = f + 1; i < ST.length; i++) if (G.R() < p) G.dp[i] = 1; } // na kojim će se koracima računalni golub spotaknuti
+  G.dp = null; if (G.br[G.pid]) { const p = lerp(D.miss[0], D.miss[1], Math.min(1, G.kk(G.pid))), Q = ST.map((_, i) => i).filter(i => !ST[i][3]), f = 2 + G.R() * 4 | 0, s = Math.min(Q.length - 2, f + 3 + G.R() * 5 | 0); G.dp = { [Q[f]]: 1, [Q[s]]: 1 }; for (let i = f + 1; i < Q.length; i++) if (G.R() < p) G.dp[Q[i]] = 1; }
+  { const m = H.some(i => !S.players[i].bot), B = H.filter(i => G.br[i]).sort(() => G.R() - .5).slice(0, m ? 1 : 2); G.cpT = {}; G.cpN = {}; B.forEach((i, j) => { G.cpN[i] = k.t0 + D.bt * (m ? 5 + G.R() * 4 : (j ? 6.4 : .2) + G.R() * 3); }); } // kad će pljesnuti računala; čovjeku ostave više mjesta
+  // na kojim će se koracima računalni golub spotaknuti
   return { dk: k, away: S.away, pe: S.pe, hg: S.hg };
 }
 export function tick(G) {
-  const S = G.S, t = S.t, k = S.dk; if (t >= k.u) return G.chase("song"); const bot = !!G.dp;
-  for (let i = 0; i < ST.length; i++) { const T = tOf(k, i); if (T > t) break; if (k.K[i] !== undefined || k.ms.some(m => T > m - .05 && T < m + D.tr - .12)) continue; if (bot ? !G.dp[i] : false) { step(G, i, G.R() < lerp(D.sl[0], D.sl[1], Math.min(1, G.kk(G.pid))) ? 1 : 2); return; } if (t > T + D.w + (bot ? 0 : .8)) { step(G, i, 0, 0); return; } }
+  const S = G.S, t = S.t; if (t >= S.dk.u) return G.chase("song"); for (const i in G.cpN) if (t > G.cpN[i]) { delete G.cpN[i]; if (G.br[i]) clap(G, i); } const k = S.dk, bot = !!G.dp;
+  for (let i = 0; i < ST.length; i++) { const T = tOf(k, i); if (T > t) break; if (!onS(k, i) || k.K[i] !== undefined || k.ms.some(m => T > m - .05 && T < m + D.tr - .12)) continue; if (bot ? !G.dp[i] : false) { step(G, i, G.R() < lerp(D.sl[0], D.sl[1], Math.min(1, G.kk(G.pid))) ? 1 : 2); return; } if (t > T + D.w + (bot ? 0 : .8)) { step(G, i, 0, 0); return; } }
 }
 // javio je igračev ekran: na kojem koraku i koliko točno
-export function press(G, id, a) { const S = G.S, k = S.dk, n = a.n | 0; if (!k || id !== G.pid || S.ph !== "hide" || !ST[n] || k.K[n] !== undefined || Math.abs(S.t - tOf(k, n)) > 1.6 || tripAt(k, S.t) >= 0 && !a.q) return; step(G, n, clamp(a.q | 0, 0, 2), a.e ? 1 : 0); }
+export function press(G, id, a) { const S = G.S, k = S.dk, n = a.n | 0; if (!k || id !== G.pid || S.ph !== "hide" || !ST[n] || !onS(k, n) || k.K[n] !== undefined || Math.abs(S.t - tOf(k, n)) > 1.6 || tripAt(k, S.t) >= 0 && !a.q) return; step(G, n, clamp(a.q | 0, 0, 2), a.e ? 1 : 0); }
 function step(G, n, q, e) {
   const S = G.S, t = S.t, k = { ...S.dk, K: { ...S.dk.K, [n]: q } }, P = S.players[G.pid]; let up = 0; meAt(k, t, O); const at = { x: r2(O.x), y: r2(O.y), z: r2(O.z) };
   if (q === 1) k.wb = [...k.wb, r2(t)].slice(-3); if (q) { k.ok++; P.korak = (P.korak || 0) + 1; if (k.ok % D.roll === 0 && k.r < RND.need) { k.r++; up = 1; } } else { k.ms = [...k.ms, r2(t)]; P.spot = (P.spot || 0) + 1; }
   S.dk = k; if (!q) narrow(G, at); G.emit({ k: "ples", id: G.pid, n, q, e, up, ks: k.K, ms: k.ms, wb: k.wb, ok: k.ok, r: k.r, sus: q ? undefined : S.sus, ...at });
+}
+// lovac pljesne: jato skoči na prvi slobodan otkucaj. Ako slobodnog nema, čuje se samo pljesak
+export function clap(G, id) {
+  const S = G.S, k = S.dk, t = S.t, p = G.P[id], P = S.players[id], Q = D.cp; if (!k || S.ph !== "hide" || id === G.pid || !p || p.fall > 0 || p.launch || t < (G.cpT?.[id] || 0)) return; const n = freeAt(k, t); (G.cpT ??= {})[id] = t + (n < 0 ? .5 : Q.cd - .15);
+  if (n >= 0) { S.dk = { ...k, cp: { ...k.cp, [n]: P.pl } }; P.pljes = (P.pljes || 0) + 1; if (G.dp && G.R() < lerp(Q.miss[0], Q.miss[1], Math.min(1, G.kk(G.pid)))) G.dp[n] = 1; } G.emit({ k: "pljes", id, n, cp: S.dk.cp || {}, x: r2(p.x), y: r2(p.y), z: r2(p.z) });
 }
 // spoticanje suzi krug: upitnici ostanu nad onima koji plešu oko njega, ali on nije uvijek u sredini
 function narrow(G, at) {

@@ -1,7 +1,8 @@
 // Slika „Disco” runde: svijetleći podij pod jatom, zrcalna kugla na tri balona i snopovi svjetla. Sve ide iz istog sata kao i ples, pa je i u isječku u taktu.
 import * as THREE from "three";
 import { DISKO as D, clamp, lerp } from "./config.js";
-import { cellAt } from "./dance.js";
+import { ST, cellAt, onS } from "./dance.js";
+import { play } from "./audio.js";
 import { floorAt, hitBox, wetAt } from "./sim.js";
 
 const N = 9, C = (N - 1) / 2, PAL = ["#12352b", "#1d4a3c", "#57c785", "#a9e5c3", "#f6efdc", "#2f8f83", "#8fd3c8"].map(c => new THREE.Color(c));
@@ -29,8 +30,8 @@ function build() {
 function fit(k) { const e = { ...k, n: N, m: N }; for (let j = 0; j < N * N; j++) { cellAt(e, j, 0, O); G.ok[j] = Math.abs(floorAt(O.x, O.z, k.y + 1.2) - k.y + D.fl) > .2 || wetAt(O.x, O.z) || hitBox(O.x, k.y + .06, O.z, 1.2) ? 0 : 1; } }
 export function discoDraw(S, cam) {
   const k = S.dk, t = S.t, on = !!k && !S.scene && !S.end && t < k.u + 1.1 && t >= k.ts - .1; if (!on) { if (G) G.visible = false; return; } if (!G) { if (!sc) return; G = build(); }
-  { const K = k.t0 + "|" + k.x + "|" + k.z; if (G.k !== K) { G.k = K; fit(k); G.position.set(k.x, k.y, k.z); G.rotation.y = k.a; } } G.visible = true; const b = (t - k.t0) / D.bt, n = Math.floor(b), u = b - n, end = Math.max(0, t - k.u); U.t.value = t; U.g.value = (b < 0 ? .22 : .3 + .42 * Math.exp(-u * 2.6)) * (end ? Math.max(0, 1 - end * 2) : 1);
-  for (let j = 0; j < N * N; j++) { const i = j % N, r = j / N | 0, d = Math.hypot(i - C, r - C), a = G.ok[j] ? clamp((t - k.ts - .1 - d * .13) / .35, 0, 1) * (end ? 1 - clamp((end - d * .05) / .4, 0, 1) : 1) : 0, z = a * (1.7 - .7 * a) + (a >= 1 && b >= 0 ? .0 : 0); G.T.setMatrixAt(j, m.compose(v.set((i - C) * D.sp, 0, -(r - C) * D.sp), q, s.set(z || 1e-4, a || 1e-4, z || 1e-4))); c0.copy(PAL[tone(i, r, n)]); G.T.setColorAt(j, c0); }
+  { const K = k.t0 + "|" + k.x + "|" + k.z; if (G.k !== K) { G.k = K; fit(k); G.position.set(k.x, k.y, k.z); G.rotation.y = k.a; } } G.visible = true; const b = (t - k.t0) / D.bt, n = Math.floor(b), u = b - n, end = Math.max(0, t - k.u); const cp = k.cp && ST.some((s, i) => s[3] && s[0] === n && onS(k, i)); if (cp && G.cp !== n && u < .5) play("lepet", { x: k.x, y: k.y + 1, z: k.z }); G.cp = cp ? n : -1; U.t.value = t; U.g.value = cp ? .85 * Math.exp(-u * 1.8) + .1 : (b < 0 ? .22 : .3 + .42 * Math.exp(-u * 2.6)) * (end ? Math.max(0, 1 - end * 2) : 1);
+  for (let j = 0; j < N * N; j++) { const i = j % N, r = j / N | 0, d = Math.hypot(i - C, r - C), a = G.ok[j] ? clamp((t - k.ts - .1 - d * .13) / .35, 0, 1) * (end ? 1 - clamp((end - d * .05) / .4, 0, 1) : 1) : 0, z = a * (1.7 - .7 * a) + (a >= 1 && b >= 0 ? .0 : 0); G.T.setMatrixAt(j, m.compose(v.set((i - C) * D.sp, 0, -(r - C) * D.sp), q, s.set(z || 1e-4, a || 1e-4, z || 1e-4))); c0.copy(PAL[cp ? 4 : tone(i, r, n)]); G.T.setColorAt(j, c0); }
   G.T.instanceMatrix.needsUpdate = G.T.instanceColor.needsUpdate = true;
   const f = clamp((t - k.ts) / 1.5, 0, 1), y = 4.7 + (1 - f) ** 3 * 15 + end * end * 9 + Math.sin(t * 1.3) * .08; G.K.position.y = y; G.ball.rotation.y = t * .9; G.K.rotation.z = Math.sin(t * .9) * .03;
   G.L.forEach((l, i) => { const w = i / 7 * 6.2832 + t * (i % 2 ? .32 : -.24); l.visible = b > -1 && !end; l.rotation.set(.42 + .2 * Math.sin(t * .7 + i * 1.7), w, 0); l.material.uniforms.a.value = clamp(b + 1, 0, 1) * (.1 + .16 * Math.exp(-u * 3) * ((n + i) % 2 ? 1 : .25)); });

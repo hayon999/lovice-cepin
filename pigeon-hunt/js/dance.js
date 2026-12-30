@@ -5,13 +5,18 @@
 import { DISKO as D, FACE, clamp, lerp, wrap } from "./config.js";
 const sm = k => k * k * (3 - 2 * k);
 // koraci: [otkucaj, pokret, kamo se red pomakne]. h poskok u stranu, j skok uvis, s okret, p krilo uvis
-export const ST = [[0, "h", 1], [2, "p", 1], [4, "h", 0], [6, "p", 0], [8, "h", -1], [10, "h", 0], [11, "j", 0], [12, "h", 1], [14, "h", 0], [15, "s", 0], [16, "h", 1], [17, "h", 0], [18, "h", -1], [19, "h", 0], [20, "s", 0], [21, "j", 0], [22, "s", 0], [23, "p", 0]], DUR = 25 * D.bt;
-export const tOf = (k, i) => k.t0 + ST[i][0] * D.bt;
+// četvrti broj 1: skok koji se pleše samo ako ga neki lovac zatraži pljeskom (S.dk.cp: { korak: tko })
+export const ST = [[0, "h", 1], [1, "j", 1, 1], [2, "p", 1], [3, "j", 1, 1], [4, "h", 0], [5, "j", 0, 1], [6, "p", 0], [7, "j", 0, 1], [8, "h", -1], [9, "j", -1, 1], [10, "h", 0], [11, "j", 0], [12, "h", 1], [13, "j", 1, 1], [14, "h", 0], [15, "s", 0], [16, "h", 1], [17, "h", 0], [18, "h", -1], [19, "h", 0], [20, "s", 0], [21, "j", 0], [22, "s", 0], [23, "p", 0]], DUR = 25 * D.bt;
+export const tOf = (k, i) => k.t0 + ST[i][0] * D.bt, onS = (k, i) => !ST[i][3] || !!k.cp?.[i];
+// na koji bi se korak skočilo da netko sad pljesne; -1: jato je već zauzeto
+export function freeAt(k, t) { const Q = D.cp; for (let i = 0; i < ST.length; i++) { if (!ST[i][3] || k.cp?.[i]) continue; const l = tOf(k, i) - t; if (l < Q.lead) continue; if (l > Q.far) return -1; if (!Object.keys(k.cp || {}).some(j => Math.abs(ST[j][0] - ST[i][0]) < Q.gap)) return i; } return -1; }
+// otkucaj po kojem lovci cupkaju dok jato pleše; -1: nema glazbe
+export const groove = S => S.dk && S.ph === "hide" && !S.end && S.t > S.dk.t0 - 1 && S.t < S.dk.u ? (S.t - S.dk.t0) / D.bt : -1;
 // zajednički pomak cijelog jata u trenutku t (računa se jednom, a vrijedi za sve)
-const M = { t: NaN, k: NaN }, C0 = {};
+const M = { t: NaN, k: NaN, c: 0 }, C0 = {};
 export function beatAt(k, t) {
-  if (M.t === t && M.k === k.t0) return M; const b = (t - k.t0) / D.bt; let i = -1; while (i + 1 < ST.length && ST[i + 1][0] <= b + 1e-6) i++; const s = ST[i], a = i > 0 ? ST[i - 1][2] : 0, u = s ? t - tOf(k, i) : 9, e = s ? sm(clamp(u / D.ht, 0, 1)) : 1;
-  M.t = t; M.k = k.t0; M.i = i; M.u = u; M.m = s ? s[1] : ""; M.off = s ? lerp(a, s[2], e) * D.side : 0; M.dir = s ? Math.sign(s[2] - a) : 0; M.y = s && u < D.ht ? Math.sin(u / D.ht * Math.PI) * D.up[s[1]] : 0; M.bp = (b % 1 + 1) % 1; return M;
+  if (M.t === t && M.k === k.t0 && M.c === k.cp) return M; const b = (t - k.t0) / D.bt; let i = -1; for (let j = 0; j < ST.length && ST[j][0] <= b + 1e-6; j++) if (onS(k, j)) i = j; const s = ST[i], a = i > 0 ? ST[i - 1][2] : 0, u = s ? t - tOf(k, i) : 9, e = s ? sm(clamp(u / D.ht, 0, 1)) : 1;
+  M.t = t; M.k = k.t0; M.c = k.cp; M.i = i; M.u = u; M.m = s ? s[1] : ""; M.off = s ? lerp(a, s[2], e) * D.side : 0; M.dir = s ? Math.sign(s[2] - a) : 0; M.y = s && u < D.ht ? Math.sin(u / D.ht * Math.PI) * D.up[s[1]] : 0; M.bp = (b % 1 + 1) % 1; return M;
 }
 export function cellAt(k, j, off, o) { const u = (j % k.n - (k.n - 1) / 2) * D.sp + off, v = ((j / k.n | 0) - (k.m - 1) / 2) * D.sp, c = Math.cos(k.a), s = Math.sin(k.a); o.x = k.x + u * c - v * s; o.z = k.z - u * s - v * c; return o; }
 // o ulazi s mjestom na kojem bi golub inače stajao: odande dotrči u svoj red i pleše. Vraća 0 još stoji, 1 trči, 2 pleše
@@ -33,7 +38,7 @@ export function meAt(k, t, o) {
 export const slipAt = (S, t = S.t) => { const k = S.dk; if (!k || S.ph !== "hide") return 0; const a = tripAt(k, t); return a < 0 ? 0 : Math.max(0, FACE.s - a); };
 export const dancing = S => !!S.dk && S.ph === "hide" && !S.end;
 // idući korak koji skriveni igrač mora pogoditi (-1: nema ga više); koraci dok leži se preskaču
-export function nextStep(k, t, done = k.K) { for (let i = 0; i < ST.length; i++) { const T = tOf(k, i); if (done[i] === undefined && T + D.w >= t && !k.ms.some(m => T > m - .05 && T < m + D.tr - .12)) return i; } return -1; }
+export function nextStep(k, t, done = k.K) { for (let i = 0; i < ST.length; i++) { const T = tOf(k, i); if (onS(k, i) && done[i] === undefined && T + D.w >= t && !k.ms.some(m => T > m - .05 && T < m + D.tr - .12)) return i; } return -1; }
 export function body(S, p, t = S.t) { const o = B0; meAt(S.dk, t, o); Object.assign(p, { x: o.x, y: o.y + D.br, z: o.z, yaw: o.yaw, perched: 1, act: 1, walk: o.walk ? 1 : 0, peck: 0, flap: 0, lift: 0, pitch: 0, bank: 0, sp: 0, vx: 0, vy: 0, vz: 0 }); return o; }
 const B0 = {};
 // poza na podiju (stance.js): s.pz 6 pleše, 7 spotiče se; s.k vrijeme od zadnjeg koraka ili od spoticanja

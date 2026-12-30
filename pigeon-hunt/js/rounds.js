@@ -467,7 +467,7 @@ export class Rounds extends Game {
     if (a.a === "bira") { if (S.players[id].pl === S.pick?.ch) this.choose(a.i); return; }
     if (a.a === "gurni") return void (Kip.isKip(S) ? Kip.push(this, id) : Egg.isEgg(S) ? Egg.push(this, id) : Ball.isBall(S) ? Ball.kick(this, id) : this.gura(id)); if (a.a === "sudar") return void (id === this.pid && Ball.flat(this, a.o, a.how)); if (a.a === "sjedi") return void Egg.sit(this, id, a.i);
     if (a.a === "glasno") return void (Kip.isKip(S) && Kip.heard(this, id));
-    if (a.a === "ples") return void Disco.press(this, id, a);
+    if (a.a === "ples") return void Disco.press(this, id, a); if (a.a === "pljes") return void Disco.clap(this, id);
     if (a.a === "leti") { if (id === this.pid) this.go6(); return; }
     if (a.a === "glava") { if (id === this.pid && S.ph === "hide") S.hat ? this.off("sam") : this.mount(a.id); return; }
     if (a.a === "mik") { S.players[id].mic = a.on ? 1 : 0; return; } // Loud mode: igra pravim glasom

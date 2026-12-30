@@ -17,7 +17,8 @@ export const goalAt = (S, q, R = BALL.R) => ({ x: S.ln.x + Math.cos(q.a) * R, z:
 export const growN = S => { const Q = S.hot, G = BALL.gr, t = Q.end ? Q.u : S.t; return Q.go ? clamp(Math.floor((t - Q.go - G[0]) / G[1]) + 1, 0, G[3]) : 0; };
 export const gwAt = S => BALL.gw + BALL.gr[2] * growN(S), ghAt = S => BALL.gh * (1 + (gwAt(S) / BALL.gw - 1) * .55);
 const side = (S, q, x, z) => (z - S.ln.z) * Math.cos(q.a) - (x - S.ln.x) * Math.sin(q.a);
-export function mouth(S, x, z, w = gwAt(S)) { return S.hot.g.findIndex(q => (x - S.ln.x) * Math.cos(q.a) + (z - S.ln.z) * Math.sin(q.a) > 0 && Math.abs(side(S, q, x, z)) < w); }
+export const shut = S => !S.hot.end && S.t < (S.hot.op || 0); // golovi su još zatvoreni
+export function mouth(S, x, z, w = gwAt(S)) { return shut(S) ? -1 : S.hot.g.findIndex(q => (x - S.ln.x) * Math.cos(q.a) + (z - S.ln.z) * Math.sin(q.a) > 0 && Math.abs(side(S, q, x, z)) < w); }
 // koliko je lopta visoko iznad tla
 export const up = p => p.y - BR - (p.gy ?? Math.max(0, floorAt(p.x, p.z, p.y + .5)));
 
@@ -41,13 +42,14 @@ export function start(G, c) {
   S.ln = { x: r2(A.x), y: r2(A.y), z: r2(A.z), a: r2(a), sx: r2(A.x), sz: r2(A.z), n }; /* golovi su uvijek na istom mjestu na ekranu: gore, dolje lijevo i dolje desno */
   const g = L.map((id, i) => ({ id, pl: S.players[id].pl, n: S.players[id].name, a: r2(u0 + (n === 2 ? .5 : n === 4 ? i / n + .125 : i / n) * TAU + (n === 2 ? i * Math.PI : 0)) }));
   for (const q of g) { const x = A.x + Math.cos(q.a) * (BALL.R - 2), z = A.z + Math.sin(q.a) * (BALL.R - 2); H[q.id] = [r2(x), r2(Math.max(0, floorAt(x, z, A.y + 1.6))), r2(z)]; } H[G.pid] = [r2(A.x), r2(A.y), r2(A.z)];
-  S.hot = { z: 4, u: r1(t + BALL.st + BALL.max), t0: r1(t), go: r1(t + BALL.st), by: "", bt: 0, iu: 0, n: 0, L: {}, last: "", f: 0, g };
+  S.hot = { z: 4, u: r1(t + BALL.st + BALL.max), t0: r1(t), go: r1(t + BALL.st), op: r1(t + BALL.st + BALL.cl), by: "", bt: 0, iu: 0, n: 0, L: {}, last: "", f: 0, g };
   for (const id in H) if (G.br[id]) { const y = id === G.pid ? a : Math.atan2(-(A.x - H[id][0]), -(A.z - H[id][2])); id === G.pid ? tossB(b, H[id], y, BALL.fly) : toss(G.P[id], H[id], y, BALL.fly); }
   G.emit({ k: "vruce", id: G.pid, x: r1(b.x), y: r1(b.y), z: r1(b.z), ...go, hot: S.hot, circ: null, pe: S.pe, ln: S.ln, H });
 }
 export function step(G) {
   const S = G.S, t = S.t, Q = S.hot, b = G.bird(); if (Q.end) return; S.reveal = t + .3;
   if (!Q.f) { if (t >= Q.go) { S.hot = { ...Q, f: 1 }; G.emit({ k: "lopta", f: 1, hot: S.hot }); } return; }
+  if (!Q.o && t >= Q.op) { S.hot = { ...Q, o: 1 }; return void G.emit({ k: "lopta", f: 1, o: 1, hot: S.hot }); }
   if (!b.kf && Math.hypot(b.x - S.ln.x, b.z - S.ln.z) > BALL.R - BALL.r + .3 && up(b) < ghAt(S)) { const i = mouth(S, b.x, b.z); if (i >= 0) return finish(G, Q.g[i]); }
   if (t >= Q.u) finish(G, null);
 }
@@ -103,10 +105,10 @@ export function steer(S, p, m, yaw, dt, P, id, hop) { const k = Math.min(1, m); 
 export function bot(G, id, dt) {
   const S = G.S, t = S.t, Q = S.hot, D = BALL, p = G.P[id], B = G.br[id], b = G.bird(), A = S.ln, k = Math.min(1, G.kk(id)), hu = !G.br[G.pid], R = Math.random; p.q = p.aim = 0; p.nv = 1; p.ch = D.v / 8.7 * lerp(.86, 1, k); p.pitch = 0; B.wu = B.dw = null; if (busy(p)) return void stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev);
   let g = null; if (Q.f === 1 && !Q.end) {
-    if (B.lz) { /* noga je već u zraku: prati loptu i udari kad dođe vrijeme */ g = [b.x, b.z]; if (t >= B.lz.u) { B.lz = null; B.ln = t + lerp(2, 1.2, k) + R() * .8; p.yaw = Math.atan2(-(b.x - p.x), -(b.z - p.z)); kick(G, id); if (busy(p)) return; } }
+    if (B.lz) { /* noga je već u zraku: prati loptu i udari kad dođe vrijeme */ g = [b.x, b.z]; if (t >= B.lz.u) { B.lz = null; B.ln = t + (shut(S) ? .55 + R() * .5 : lerp(2, 1.2, k) + R() * .8); p.yaw = Math.atan2(-(b.x - p.x), -(b.z - p.z)); kick(G, id); if (busy(p)) return; } }
     else {
       if (t > (B.lr || 0)) { B.lr = t + lerp(.32, .14, k) + R() * .1; const q = goalAt(S, goalOf(S, id) || Q.g[0]), e = .3, bx = b.x + b.vx * e, bz = b.z + b.vz * e, ux = bx - q.x, uz = bz - q.z, ul = Math.hypot(ux, uz) || 1, me = Math.atan2(p.z - bz, p.x - bx), to = Math.atan2(uz, ux), da = wrap(to - me), d = Math.hypot(p.x - bx, p.z - bz); B.la = Math.abs(da); if (Math.abs(da) > .6) { const a = me + Math.sign(da) * Math.min(Math.abs(da), 1), r = clamp(d, 1.7, 3); B.lg = [bx + Math.cos(a) * r, bz + Math.sin(a) * r]; } else B.lg = [bx + ux / ul * .9, bz + uz / ul * .9]; }
-      g = B.lg; const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < D.arm + .5 && B.la < lerp(.95, .6, k) + (t - (B.ln || 0) > 2.5 ? .7 : 0) && t > (B.ln ??= t + .5 + R()) && up(b) < .4 && (!hu || t > G.zn)) { const T = hu ? lerp(D.wu[0], D.wu[1], G.jak ? G.jak(id) : k) : .22 + R() * .1; B.lz = { u: t + T }; if (hu) G.zn = t + T + D.zg; G.emit({ k: "zamah", id, d: r2(T), x: r1(p.x), y: r1(p.y), z: r1(p.z) }); }
+      g = B.lg; const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < D.arm + .5 && B.la < lerp(.95, .6, k) + (t - (B.ln || 0) > 2.5 ? .7 : 0) && t > (B.ln ??= t + (shut(S) ? .05 + R() * .4 : .5 + R())) && up(b) < .4 && (!hu || t > G.zn)) { const T = hu ? lerp(D.wu[0], D.wu[1], G.jak ? G.jak(id) : k) : .22 + R() * .1; B.lz = { u: t + T }; if (hu) G.zn = t + T + D.zg; G.emit({ k: "zamah", id, d: r2(T), x: r1(p.x), y: r1(p.y), z: r1(p.z) }); }
     }
   }
   const l = g ? Math.hypot(g[0] - p.x, g[1] - p.z) : 0, y = l > .15 ? Math.atan2(-(g[0] - p.x), -(g[1] - p.z)) : Math.atan2(-(b.x - p.x), -(b.z - p.z)); p.yaw = wrap(p.yaw + wrap(y - p.yaw) * damp(11, dt)); stepHunter(p, { f: l > .3 && !(B.lz && l < 1.25) ? 1 : 0, r: 0, yaw: p.yaw, sprint: true }, dt, S.ev); inside(S, p);
