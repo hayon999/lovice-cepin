@@ -4,7 +4,7 @@
 //   B  golub:  pojedi mrvicu, poskoči kad lovac vikne, a onda mu sjedni na glavu i najedi se do kraja
 // Botovi ovdje samo glume: šeću, viknu kad je red na to i jednom zapucaju.
 import * as W from "./world.js";
-import { BOO, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
+import { BOO, HEAT, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
 import { Rounds, topY } from "./rounds.js";
 import { EYE, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, birdFloor, strollOk, r1 } from "./sim.js";
 
@@ -21,7 +21,7 @@ export class Lesson extends Rounds {
       const L = W.QUARTERS.flatMap((_, q) => arenas(q).map((_, a) => { const N = next4(q, a).map(k => shade(k.q, k.a)).sort((x, y) => x - y); return [q, a, shade(q, a) + (N.length > 1 ? N[0] * 1.5 : 1e6)]; })).sort((x, y) => x[2] - y[2]); if (L.length && !this.opt.at) this.opt = { ...this.opt, at: L[this.opt.rnd ?? Math.random() * Math.min(3, L.length) | 0].slice(0, 2) };
     }
     super.first(); const S = this.S, me = this.opt.me; this.me = me; this.touch = this.opt.touch; this.part = 1; this.cardT = 1.7; this.oops = 0;
-    S.les = { n: "", task: b => this.task(b), keys: b => this.keys(b), marks: m => this.marks(m) }; S.cr = []; S.wait = 0; S.ph = "hide"; S.pe = this.ft = BIG; for (const id in S.players) S.players[id].cd.boo = 0; this.go("walk");
+    S.les = { n: "", heat: 1, task: b => this.task(b), keys: b => this.keys(b), marks: m => this.marks(m) }; S.cr = []; S.wait = 0; S.ph = "hide"; S.pe = this.ft = BIG; for (const id in S.players) S.players[id].cd.boo = 0; this.go("walk");
   }
   go(n) { const S = this.S; if (S.les.n === n && this.t0 !== undefined) return; S.les.n = n; this.t0 = S.t; if (n === "head") S.cr = S.cr.filter(q => q.e); }
   fav(L) { return L.map(k => [k, shade(k.q, k.a)]).sort((x, y) => x[1] - y[1])[0][0]; }
@@ -33,8 +33,8 @@ export class Lesson extends Rounds {
   task(b) {
     const S = this.S, T = this.touch, F = S.fin;
     switch (S.les.n) {
-      case "walk": return ["👟", "Walk to the pigeons", T ? "Left thumb walks, right thumb looks" : "W A S D walks, the mouse looks"];
-      case "boo": return ["📣", "One of them is Percy", "Shout BOO! Real pigeons jump"];
+      case "walk": return ["🔎", "One of them is Percy", T ? "Left thumb: walk until it burns!" : "Walk until it says BURNING!", undefined, 1];
+      case "boo": return ["🔥", "You're right next to Percy!", "Shout BOO! Real pigeons jump"];
       case "wait": return ["👀", "Who didn't jump?", "Real pigeons jump at once"];
       case "shoot": return ["🎯", "Percy didn't jump. Shoot!", "One hit and Percy has to fly"];
       case "again": return ["🤲", "Now dive at Percy!", "Catch the pigeon and you become it"];
@@ -48,7 +48,7 @@ export class Lesson extends Rounds {
     return null;
   }
   keys() { const L = this.S.les, n = L.n; return n === "head" ? null : n === "walk" ? [["W A S D", "Walk", 0], ["Mouse", "Look", 0]] : n === "boo" ? [["Space", "BOO!", 0, "hot"]] : n === "shoot" ? [["Click", "Shoot", 0, "hot"]] : n === "again" ? [["Space", "Dive!", 0, "hot"]] : n === "roll" ? [["Space", "Roll", L.now ? 0 : 1, L.now ? "hot" : "w"]] : n === "hop" ? [["Space", "Hop", 0, "hot"]] : []; }
-  marks(m) { const S = this.S, c = S.circ, b = this.bird(), n = S.les.n; if (n === "walk" && c) m("les", "zona", "Over here", b.x, b.y + 1.6, b.z, 1); if (n === "shoot" || n === "again") m("les", "golub", "Percy", b.x, b.y, b.z, 1); const h = n === "head" && this.P[this.near()]; if (h && hyp(h, b) > TOP.r) m("les", "zona", "Sit up here!", h.x, h.y + topY(S) + .5, h.z, 1); }
+  marks(m) { const S = this.S, c = S.circ, b = this.bird(), n = S.les.n; if (n === "walk" && c && hyp(this.P[this.who()], c) > 9) m("les", "zona", "Over here", c.x, b.y + 1.6, c.z, 1); if (n === "shoot" || n === "again") m("les", "golub", "Percy", b.x, b.y, b.z, 1); const h = n === "head" && this.P[this.near()]; if (h && hyp(h, b) > TOP.r) m("les", "zona", "Sit up here!", h.x, h.y + topY(S) + .5, h.z, 1); }
 
   // ---------------- pravila su ista, samo je sve namješteno da uspije ----------------
   group() { return null; }
@@ -95,7 +95,7 @@ export class Lesson extends Rounds {
   update(dt) {
     super.update(dt); const S = this.S, t = S.t, L = S.les, me = this.who(), p = this.P[me], b = this.bird(); if (!this.full && (S.ph === "hide" || S.ph === "race")) S.pe = Math.max(S.pe, t + 99);
     if (this.part === 1) {
-      if (S.ph === "hide" && L.n === "walk" && S.circ && hyp(p, b) < BOO.r - 1.4) this.go("boo"); if (S.ph === "hide" && L.n === "boo" && hyp(p, b) > BOO.r - .2) this.go("walk");
+      if (S.ph === "hide" && L.n === "walk" && S.circ && hyp(p, b) < HEAT.r[2] - .1) this.go("boo"); if (S.ph === "hide" && L.n === "boo" && hyp(p, b) > HEAT.r[2] + 1.4) this.go("walk");
       if (S.ph === "hide" && L.n === "wait" && !this.bw) this.go("boo");
       if (S.ph === "race" && L.n === "fly" && this.sh && t > this.t0 + 1.2) { // vidi ga ispred sebe, ili ga upravo prolazi
         const h = this.P[this.sh], x = h.x - b.x, z = h.z - b.z; if (Math.hypot(x, z) < 19 && W.sees({ x: h.x, y: h.y + EYE, z: h.z }, b) || -(x * Math.sin(b.yaw) + z * Math.cos(b.yaw)) < 8 && hyp(b, S.fin) < this.d0 * .7 || hyp(b, S.fin) < this.d0 * .4) { this.tb = t + AIM; S.safe = Math.min(S.safe, r1(t)); this.go("roll"); S.slow = { k: .5, u: t + BIG }; this.emit({ k: "cilja", id: this.sh, d: AIM, x: r1(h.x), y: r1(h.y + EYE), z: r1(h.z), f: 0 }); }

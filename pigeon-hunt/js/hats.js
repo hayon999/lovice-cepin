@@ -2,6 +2,7 @@
 // Prostor je isti kao kod poštarske kape: 0 je tjeme, z naprijed, polumjer oko .13. top: visina na koju sjeda kruna.
 import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
+import { isBag, bagGeo, bagMat } from "./bag.js";
 const C = h => new THREE.Color(h), P = THREE;
 const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; for (const k in g.attributes) if (k !== "position" && k !== "normal") g.deleteAttribute(k); const n = g.attributes.position.count, a = new Float32Array(n * 3), q = new THREE.Color(), v = new THREE.Vector3(), f = typeof c === "function" ? c : null, d = f ? null : C(c); for (let i = 0; i < n; i++) { q.copy(f ? f(v.fromBufferAttribute(g.attributes.position, i)) : d); a.set([q.r, q.g, q.b], i * 3); } g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
 const cyl = (r1, r2, h, x = 0, y = 0, z = 0) => new P.CylinderGeometry(r1, r2, h, 28).translate(x, y, z), ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => new P.SphereGeometry(r, 22, 14).scale(sx, sy, sz).translate(x, y, z), dome = (r, k) => new P.SphereGeometry(r, 28, 10, 0, 6.2832, 0, 1.5708).scale(1, k, 1);
@@ -51,10 +52,10 @@ Object.assign(H, {
   disko: { top: .185, spin: { y: .098, v: 1.4, g: () => { const g = new P.SphereGeometry(.088, 22, 15).toNonIndexed(), p = g.attributes.position, n = p.count / 6, a = new Float32Array(p.count * 3), R = rnd(5), L = ["#ffffff", "#c9d6e2", "#8fa3b5", "#e8f3ff", "#aebfd0", "#f3c6dd", "#bfe9dc", "#6f8396"]; for (let i = 0; i < p.count; i += 6) { const q = C(L[Math.floor(R() * L.length)]); for (let k = 0; k < 6 && i + k < p.count; k++) a.set([q.r, q.g, q.b], (i + k) * 3); } g.computeVertexNormals(); for (const k in g.attributes) if (k !== "position" && k !== "normal") g.deleteAttribute(k); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return [g]; } }, g: () => [paint(cyl(.03, .036, .016, 0, .002, 0), "#3a3f45"), paint(cyl(.006, .006, .02, 0, .188, 0), "#3a3f45")] }
 });
 const cache = {};
-export const hatOf = k => H[k] ? cache[k] ??= { top: H[k].top, geo: mergeGeometries(H[k].g()), spin: H[k].spin && { y: H[k].spin.y, v: H[k].spin.v, geo: mergeGeometries(H[k].spin.g()) } } : null;
+export const hatOf = k => isBag(k) ? cache["@"] ??= { bag: 1, top: .135, geo: bagGeo() } /* visina iznad koje golub sjedi: vrećica je viša od glave za toliko */ : H[k] ? cache[k] ??= { top: H[k].top, geo: mergeGeometries(H[k].g()), spin: H[k].spin && { y: H[k].spin.y, v: H[k].spin.v, geo: mergeGeometries(H[k].spin.g()) } } : null;
 // mreža s dijelom koji se vrti sam od sebe (propeler, disko kugla)
 export function hatMesh(k, mat) {
-  const h = hatOf(k); if (!h) return null; const m = new THREE.Mesh(h.geo, mat); m.castShadow = true;
+  const h = hatOf(k); if (!h) return null; const m = new THREE.Mesh(h.geo, h.bag ? bagMat(k, mat === "p" ? "p" : "h") : mat); m.castShadow = true;
   if (h.spin) { const q = new THREE.Mesh(h.spin.geo, mat); q.position.y = h.spin.y; q.castShadow = true; q.onBeforeRender = () => { q.rotation.y = performance.now() / 1000 * h.spin.v; q.updateMatrixWorld(); }; m.add(q); }
   return m;
 }

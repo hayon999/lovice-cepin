@@ -8,6 +8,7 @@ import { fabric, dotTex } from "./textures.js";
 import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
 import { hatOf, hatMesh } from "./hats.js";
+import { isBag, TOP as BAG } from "./bag.js";
 import { birdParts, PG_TOP } from "./birdy.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty", sokolar: "hank", kaskader: "rocco" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5, sokolar: 2 };
@@ -85,7 +86,7 @@ export class Person {
   wear(k = "") { if (k === (this.wk || "")) return; this.wk = k; if (this.wm) this.B.head.remove(this.wm); this.wm = k ? hatMesh(k, mat("ormar", { vertexColors: true, roughness: .78 })) : null; const y = (HAT[this.kind] || HAT.ruza)[0]; this.wt = 0; if (this.wm) { this.wm.position.set(0, y - .03, -.005); seeThru(this.wm); this.B.head.add(this.wm); } this.topOff(); }
   // runda „Join the flock”: golublja glava, krila i rep preko lovčeve odjeće; puška se skloni, a šešir i kruna idu na vrh nove glave
   birdy(on) { if (!on === !this.pg) return; this.pg = on ? 1 : 0; if (on) (this.pq ??= birdParts(this)).t = 0; if (this.pq) for (const m of [this.pq.head, this.pq.tail, ...this.pq.w]) m.visible = !!on; this.topOff(); }
-  topOff() { const g = this.pg, y = g ? PG_TOP : (HAT[this.kind] || HAT.ruza)[0]; if (this.wm) { this.wm.position.y = y - .03; this.wm.scale.setScalar(WEAR * (g ? 1.3 : 1)); } this.wt = this.wm ? hatOf(this.wk).top * WEAR * (g ? 1.3 : 1) - .03 : 0; this.wy = y + this.wt; if (this.kr) this.kr.position.y = this.wy; if (this.pm) this.pm.visible = !!this.pf && !g; }
+  topOff() { const g = this.pg, y = g ? PG_TOP : (HAT[this.kind] || HAT.ruza)[0]; if (isBag(this.wk)) { const k = g ? .62 : 1.04, b = g ? y - .05 : 0; this.wm.position.set(0, b, 0); this.wm.scale.setScalar(k); this.wt = b + BAG * k - y; } else { if (this.wm) { this.wm.position.y = y - .03; this.wm.scale.setScalar(WEAR * (g ? 1.3 : 1)); } this.wt = this.wm ? hatOf(this.wk).top * WEAR * (g ? 1.3 : 1) - .03 : 0; } this.wy = y + this.wt; if (this.kr) this.kr.position.y = this.wy; if (this.pm) this.pm.visible = !!this.pf && !g; }
   flap(dt, t) { const q = this.pq; q.t += dt; const k = q.t < .16 ? .2 + q.t * 6.9 : 1 + .3 * Math.exp(-(q.t - .16) * 9) * Math.cos((q.t - .16) * 20), v = clamp(this.m?.v / 6 || 0, 0, 1); q.head.scale.setScalar(k); q.head.position.z = Math.sin((this.m?.u || 0) * 12.566) * .05 * v; q.tail.scale.setScalar(Math.min(1.15, k)); q.tail.rotation.set(Math.sin(t * 7) * .12, Math.sin(t * 5) * .16, 0); for (const m of q.w) m.scale.setScalar(clamp(k, .2, 1)); }
   flinch() { this.fz = 1; }
   // Zorin laso i mreža koja joj padne na glavu
