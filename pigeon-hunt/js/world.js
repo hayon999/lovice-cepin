@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "../vendor/addons/utils/BufferGeometryUtils.js";
 import { HALF, rng, clamp, lerp, SNOW } from "./config.js";
 import * as T from "./textures.js";
-import { HOLE, PEEK, LENS, LENS_F, lens, mown } from "./xray.js";
+import { HOLE, PEEK, LENS, LENSR, LENS_U, LENS_F, PIT_F, pitU, lens, mown } from "./xray.js";
 
 export const boxes = [];      // sudari: {x0,y0,z0,x1,y1,z1}
 export const crowns = [];     // krošnje: {x,y,z,r}
@@ -389,7 +389,7 @@ const windy = (mat, amt) => { mat.onBeforeCompile = s => { s.uniforms.uT = W.tim
   float a=${amt}*(1.+uW*3.); transformed.x+=sin(uT*1.6+wp.x*.35+wp.z*.3)*a+sin(uT*4.3+wp.y*2.+wp.x)*a*.35; transformed.z+=cos(uT*1.3+wp.z*.4)*a*.7; }`); }; return mat; };
 const oneNormal = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;"); }; return mat; };
 // lišće uz samu kameru se prorijedi, da krošnja nikad ne zakloni cijeli ekran
-const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.fragmentShader = "uniform vec4 uHole; uniform float uLens;\n" + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK + LENS_F); }; return mat; };
+const nearFade = mat => { const ob = mat.onBeforeCompile; mat.onBeforeCompile = s => { ob(s); s.uniforms.uHole = HOLE; s.uniforms.uLens = LENS; s.uniforms.uLensR = LENSR; s.fragmentShader = LENS_U + s.fragmentShader.replace("#include <alphatest_fragment>", "#include <alphatest_fragment>\n float nd=length(vViewPosition),dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(nd<6.&&dth>smoothstep(1.6,6.,nd)) discard;" + PEEK + LENS_F + PIT_F); pitU(s); }; return mat; };
 function buildTrees(list, root, r) {
   const kinds = { lipa: [[0, 6.6, 0, 3.1], [1.9, 5.6, .6, 2.3], [-1.6, 5.8, 1.1, 2.3], [-.4, 5.5, -1.9, 2.3], [.5, 8.4, .1, 2]], jesen: [[0, 6, 0, 2.8], [1.6, 5.2, -.8, 2], [-1.5, 5.4, .7, 2.1], [.2, 7.6, .2, 1.9]], topola: [[0, 4.6, 0, 1.6], [0, 6.8, 0, 1.75], [.1, 9, 0, 1.55], [0, 11, 0, 1.1]] };
   const bark = lens(new THREE.MeshStandardMaterial({ color: "#6d543f", roughness: 1 }));

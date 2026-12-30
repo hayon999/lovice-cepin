@@ -40,6 +40,16 @@ const LINES = {
   vidim: { _: ["I SAW THAT!", "Eyes in my back!", "Caught you, sweetie!", "You blinked!", "Nice try, dear!", "BAG!"] },
   sumnja: { _: ["Who moved?!", "Hmmmm...", "I heard something.", "Such lovely statues.", "Nobody moves!"] },
   stigao: { _: ["How did you get here?!", "I looked away for ONE second!", "You again?!", "Fine. You win."] },
+  // „Pigeon football”: lopta ima lice i mišljenje
+  lopta: { _: ["I'm not a ball!", "Not the face. NOT THE FACE.", "Why is it always me?", "I have rights!", "Can't we play cards?"], sokolar: ["I'm seventy-one!"], tehnicar: ["This wasn't in the manual!"], pekarica: ["I'm more of a bun!"], kaskader: ["Best stunt EVER!"], strijelac: ["I want my rifle back!"], zamkar: ["It's a trap!"] },
+  sutnut: { _: ["MY FACE!", "OW! My everything!", "I saw stars!", "REFEREE!!", "That was my NOSE!", "Mooooom!", "I felt that yesterday!"], tehnicar: ["Hardware damage!"], pekarica: ["My cheeks!"], kaskader: ["AGAIN! AGAIN!"], sokolar: ["My teeth!"] },
+  ole: { _: ["OLÉ!", "Too slow!", "Missed me!", "Is that a foot?", "Hop!"], sokolar: ["My knees still work!"], tehnicar: ["Goal not found."] },
+  zrak: { _: ["REFEREE!", "The ball cheated!", "Who moved it?!", "My good foot!", "I meant to do that.", "Slippery grass!"], sokolar: ["My hip!"], strijelac: ["The sun was in my eyes!"], tehnicar: ["Foot not found."] },
+  pregazen: { _: ["Strike...", "Get it OFF me!", "Flat. I'm flat.", "Which way did it go?", "I need new ribs."], pekarica: ["Now I know how dough feels."], sokolar: ["I've had worse Tuesdays."] },
+  gol: { _: ["GOOOOOAL!", "And the crowd goes COO!", "Champions!", "Sign my beak!", "Did you SEE that?!", "Top corner!"], kaskader: ["Somebody film this!"], sokolar: ["Like in '62!"], pekarica: ["Hot out of the oven!"], tehnicar: ["Goal.exe complete!"] },
+  krivigol: { _: ["Wrong goal. WRONG GOAL.", "I was confused!", "Whose side am I on?", "We don't talk about this.", "Oops."] },
+  hvala: { _: ["Thanks, partner!", "I didn't even move!", "Best teammate ever!", "I'll take it!"] },
+  nitko: { _: ["Nobody scores on ME!", "Full time! FULL TIME!", "I'm untouchable!", "Can I stop being round now?"] },
   // „Musical eggs”: sirovo jaje na glavi, sigurno na jajetu, i majka kojoj se upravo izleglo pile
   sirovo: { _: ["That's raw!", "I asked for scrambled!", "It's in my ears!", "Anyone got toast?", "Is it on my hat?!", "Sunny side up..."], pekarica: ["Needs salt!"], tehnicar: ["That's not waterproof!"], kaskader: ["Protein!"], sokolar: ["My good hat!"], strijelac: ["Who ordered this?!"], zamkar: ["Cold! COLD!"] },
   sjedim: { _: ["Bok bok bok!", "Mine! All mine!", "It's warm...", "Don't look at me.", "I'm a natural!", "Find your own egg!"], kaskader: ["Best seat ever!"], sokolar: ["My back feels great!"] },
@@ -122,6 +132,10 @@ export function react(e, S, pid) {
     case "kip": if (e.f === 3 && S.ln && (h + S.hot.n) % 2 === 0) go("r", "sumnja", .15, "ruza", 5, 1.5, RH(S)); break;
     case "kipudar": if (S.ln && (h & 1 || e.id === pid)) go("r", "vidim", .1, "ruza", 1.6, .5, RH(S)); else go(e.id === pid ? "g" : e.id, e.by ? "guran" : "kipnuo", .7, my(e.id), 3, .5); break;
     case "sjeo": if ((h + e.i) % 2 === 0) go(e.id === pid ? "g" : e.id, "sjedim", .45, my(e.id), 4, 1.1); break;
+    case "lopta": if (S.hot?.z === 4) go("g", "lopta", .5, my(pid), 0, -9); break;
+    case "sut": if (e.ok) { if (S.hot?.n < 2 || h % 3) go("g", "sutnut", .12, my(pid), 2.6, .7); } else if (h & 1) go("g", "ole", .15, my(pid), 3, .5); else go(e.id, "zrak", .75, my(e.id), 3, .5); break;
+    case "pregazen": if (h % 3) go(e.id, "pregazen", .8, my(e.id), 5, 1.2); break;
+    case "gol": { const by = Object.keys(L).find(k => L[k].pl === e.by); if (!e.id) go("g", "nitko", .5, my(pid), 0, -9); else if (e.own) { h & 1 && by && by !== pid ? go(by, "krivigol", .6, my(by), 0, -9) : go(e.id, "hvala", .6, my(e.id), 0, -9); } else go(e.id, "gol", .5, my(e.id), 0, -9); } break;
     case "jajout": { const o = e.L[h % e.L.length]; if (o) go(o[0] === pid ? "g" : o[0], "sirovo", .75, my(o[0]), 0, -9); } break;
     case "jajkraj": go("pile", "mama", 1.3, "pile", 0, -9, [e.x, e.y + (e.id === pid ? 1.75 : 2.95), e.z]); break;
     case "kipkraj": if (S.ln) go("r", "stigao", .5, "ruza", 0, -9, RH(S)); break;
