@@ -10,4 +10,5 @@ Igra u pregledniku: jedan golub pismonoša protiv 2 do 4 lovca. Nema gradnje, do
 - `js/net.js`: sobe preko PeerJS-a, `js/main.js`: upravljanje i sučelje
 - `tools/make_hunters.py`: izrada modela likova iz MakeHuman podataka (CC0)
 
-Knjižnice u `vendor/`: three.js i PeerJS (MIT).
+Knjižnice u `vendor/`: three.js i PeerJS (MIT), a `addons/libs/meshopt_decoder.module.js` je dio meshoptimizera (MIT).
+Igra učitava sažete likove iz `models/small/`. Izvornici su u `models/`, a sažima ih `tools/pack_models.mjs`.

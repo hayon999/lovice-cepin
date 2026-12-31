@@ -24,6 +24,15 @@ const LINES = {
   kvit: { _: ["NOW we're even!", "That felt GOOD.", "Revenge is a pigeon!", "How do YOU like it?!"] },
   // golub kojem je metak upravo skinuo perje; %: ime onoga koga traže
   skinut: { _: ["My COAT!", "Do I look like %?!", "I'm NAKED!", "Don't look! DON'T LOOK!", "It's COLD!", "I have KIDS!", "Mummy!!", "I'm not %!", "That coat was RENTED!", "Worst Tuesday EVER!", "Eyes UP, please!", "I only came for the crumbs!", "Call my lawyer!", "Not in front of my wife!", "I just washed those!", "Where are my feathers?!", "My mum is watching!", "WHY ME?!"] },
+  // cinkaroš: pokazuje spužvastom rukom na pravoga; %: ime onoga koga cinka
+  cinka: { _: ["It was %!", "%! Over THERE!", "Shoot %, not me!", "% owes me bread!", "I'll tell you EVERYTHING!", "That one's NO pigeon!", "I'm just a witness!", "Take % instead!", "% has a BAG! Look!", "Can I have my coat back?", "I want a deal!", "Snitches get crumbs!", "I saw EVERYTHING!", "% made me do it!", "There! THERE! Are you blind?", "You didn't hear it from ME!", "%'s wings are FAKE!", "Tell my wife I snitched!"] },
+  cinkl: { _: ["LEFT! LEFT!", "To your left, genius!", "% is on your LEFT!", "Left! And I want my coat!", "A bit more LEFT!"] },
+  cinkr: { _: ["RIGHT! RIGHT!", "To your right, genius!", "% is on your RIGHT!", "Right! And I want my coat!", "A bit more RIGHT!"] },
+  cinkd: { _: ["Further back!", "% is BEHIND me!", "Keep going! That way!", "Straight on, genius!", "Back there! WAY back!"] },
+  cinkn: { _: ["BEHIND YOU!", "Turn AROUND!", "% is behind YOU!", "You walked PAST %!", "Wrong way, genius!"] },
+  cinkb: { _: ["Right NEXT to me!", "THIS one! This one HERE!", "% is right HERE!", "So close! It's my neighbour!"] },
+  // isto, ali onaj koga cinka sjedi lovcu na glavi
+  cinkg: { _: ["Nice HAT!", "Closer than you think!", "Look in a MIRROR!", "Are you BLIND?!", "Your hat just winked!", "Getting warmer. WARMER.", "I'd check that hat."] },
   // „Big Tony”: prvo gleda onoga tko ga je pogodio, a onda zove ekipu
   tony: { _: ["You talkin' to ME?", "Big mistake, pal.", "That was my good side.", "Do you know who I AM?", "I'm not even mad. YET.", "You shot my hat.", "Who hired this clown?"] },
   ekipa: { _: ["BOYS!", "Take out the trash!", "Show them the city!", "Say hi to the clouds!", "Teach them to fly!", "They wanted wings. Give them wings!"] },
@@ -42,6 +51,8 @@ const LINES = {
   // golub bomba prešla je na njega
   // prijatelj ga je gurnuo među golubove
   guran: { _: ["TRAITOR!", "HEY!", "We were friends!", "Not cool!", "I'll remember this!"], sokolar: ["Respect your elders!"], kaskader: ["I do my own falls!"] },
+  // golub mu je upravo skinuo perec s leđa
+  perec: { _: ["My PRETZEL!", "THIEF! Stop that bird!", "That was my LUNCH!", "Who DID that?!", "It was still WARM!", "I only took ONE bite!", "Give it BACK!"], strijelac: ["Nobody touches my snack!"], zamkar: ["I had a trap in it!"], tehnicar: ["That was a prototype!"], pekarica: ["My best batch!", "That's MY dough!"], sokolar: ["Sixty years, never robbed!"], kaskader: ["That was a PROP!"] },
   // „Statues”: ulovljen, i teta Ruža koja ga je ulovila
   kipnuo: { _: ["I didn't move!", "It was the wind!", "I only blinked!", "I sneezed!", "Is that... a HANDBAG?!", "My leg itched!"], tehnicar: ["Lag! That was lag!"], strijelac: ["My knee clicked!"], sokolar: ["At my age?!"], kaskader: ["Worth it!"], pekarica: ["I smelled bread!"], zamkar: ["A twig moved!"] },
   vidim: { _: ["I SAW THAT!", "Eyes in my back!", "Caught you, sweetie!", "You blinked!", "Nice try, dear!", "BAG!"] },
@@ -93,7 +104,7 @@ function paint(o) {
 const queue = []; let tm = 0;
 // w: "g" golub u letu, "l" golub u pobjedničkom krugu, "r" teta Ruža ili tijelo lovca; d: za koliko progovori; o: stalno mjesto; on: glas, kad oblačić iskoči
 export function say(w, t, d = 0, l = 1.5, o = null, on = null, own = 0) { if (t) queue.push({ w, t, at: tm + d, l, o, on, own }); }
-export const live = () => pool.filter(o => o.l > 0).map(o => [o.w, o.t, o.s.visible ? 1 : 0, o.T - o.l]);
+export const live = () => pool.filter(o => o.l > 0).map(o => [o.w, o.t, o.s.visible && (o.a ?? 1) > .3 ? 1 : 0, o.T - o.l]);
 export function hushSay() { queue.length = 0; for (const o of pool) { o.l = 0; o.s.visible = false; } }
 const P = new THREE.Vector3(), Q = new THREE.Vector3(), R = { x: 0, y: 0, hw: 0, fr: 0, d: 1 };
 const wide = t => { const g = pool[0].c.getContext("2d"); g.font = F; return (Math.min(980, Math.ceil(g.measureText(t).width) + 84) + 24) / CH; };
@@ -107,7 +118,7 @@ export function updateSay(dt, cam, H, at, { clip = 0, hi = .84, free = null } = 
   tm += dt; const tg = Math.tan(cam.fov * Math.PI / 360), fr = clamp(clip ? .064 : .07, 38 / H, .12);
   for (let i = queue.length; i--;) if (tm >= queue[i].at) {
     const q = queue[i], late = tm > q.at + (free ? 1.9 : .4); if (!late && (!at(q.w, P, q.o, 1) || !place(q.W ??= wide(q.t), cam, clip, hi, fr) || free && !free(q.w, R))) { if (q.own) { queue.splice(i, 1); q.on?.(null); } continue; } /* pričeka da se natpis makne ili da se glava vidi */
-    queue.splice(i, 1); if (late) continue; if (q.w === "pile") for (const x of pool) x.l = 0; /* pile nitko ne prekida */ const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
+    queue.splice(i, 1); if (late) continue; if (q.w === "pile") for (const x of pool) x.l = 0; /* pile nitko ne prekida */ const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; if (!clip) for (const x of pool) if (x !== o && x.l > .12) x.l = .12; /* u igri uvijek govori samo jedan */ Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
   }
   for (const o of pool) {
     if (o.l <= 0) continue; o.l -= dt; const ok = o.l > 0 && at(o.w, P, o.o) && place(o.W, cam, clip, hi, fr); o.s.visible = !!ok; if (!ok) continue;
@@ -137,9 +148,10 @@ export function react(e, S, pid) {
     case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
     case "boing": case "skoci": if (e.k === "boing" || e.tr) go(e.id, "boing", .12, my(e.id), 4, 1); break;
     case "pad": if (e.how === "ljestve") go(e.id, "ljestve", .35, my(e.id), 0, -9); break;
-    case "krivi": if (e.i !== undefined && !S.dk) go("#" + e.i, "skinut", .5, "", 0, 1.5); break;
+    case "krivi": if (e.i !== undefined && !S.dk) go("#" + e.i, e.pt ? S.hat?.id === e.id ? "cinkg" : h % 5 < 2 ? "cinka" : "cink" + (e.pt[2] || "a") : "skinut", e.pt ? .35 : .5, "", 0, e.pt ? S.players[e.id]?.bot ? .7 : -9 : 1.5); break;
     case "tony": go("t", "tony", .12, "tony", 0, -9); break;
     case "nosi": if (S.tn && t - S.tn.t < 3) go("t", "ekipa", .05, "tony", 0, -9); else go(e.id, "krivi", .5, my(e.id), 5, .8); break;
+    case "njam": if (e.pz) go(e.pz, "perec", .35, my(e.pz), 0, -9); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
     case "ples": if (e.q && e.n > 2 && (e.n * 7 + h) % 3 === 0) { const H = Object.keys(L).filter(i => i !== pid), w = H[(h + e.n) % H.length]; if (w) go(w, "plese", .15, my(w), 6, 4.2); } break;
     case "utrka": if (e.how === "song" && S.dk && !S.dk.ms.length) go("g", "bis", .9, my(pid), 0, -9); else if (S.tw === "goli") go("g", "bezp", 1, my(pid), 0, -9); break;

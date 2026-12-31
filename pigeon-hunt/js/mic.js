@@ -1,7 +1,7 @@
 // Loud mode: pravi glas umjesto tipke Space. Zvuk nikad ne izlazi iz uređaja: gleda se koliko je glasno, a zadnjih 24 s ostaje u memoriji da igračev vrisak može u njegov isječak.
 //   lovac u traženju: vikni BOO!    golub u letu: vikni i brže letiš    golub u skrivanju: tišina, svaki zvuk je COO
 export const tap = { s: null, n: 0, async get() {
-  if (!navigator.mediaDevices?.getUserMedia) return "This browser can't use a microphone here."; if (!this.s) { try { this.s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); } catch (e) { return e?.name === "NotFoundError" ? "No microphone found." : "The microphone is blocked. Allow it in the browser, then try again."; } } this.n++; return this.s;
+  if (!navigator.mediaDevices?.getUserMedia) return "This browser can't use a microphone here."; if (!this.s || this.s.active === false) { try { this.s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); } catch (e) { return e?.name === "NotFoundError" ? "No microphone found." : "The microphone is blocked. Allow it in the browser, then try again."; } } this.n++; return this.s;
 }, drop() { if (this.n && !--this.n) { for (const t of this.s?.getTracks() || []) t.stop(); this.s = null; } } };
 let ctx = null, an = null, buf = null, str = null, ring = null, rw = 0, rt = 0, sr = 0, sp = null, fl = .01, arm = 1, loud = 0, hum = 0, top = 0;
 export const mic = {
@@ -10,8 +10,9 @@ export const mic = {
   async start() {
     if (this.on) return ""; if (window.__mic) { this.on = true; return ""; }
     const r = await tap.get(); if (typeof r === "string") return r; str = r;
-    ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume?.(); an = ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); const src = ctx.createMediaStreamSource(str); src.connect(an); fl = .01; this.tape(src); this.on = true; return "";
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume?.(); an = ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); const src = ctx.createMediaStreamSource(str); src.connect(an); fl = .01; this.tape(src); this.on = true; { const s0 = str; s0.getTracks?.()[0]?.addEventListener?.("ended", () => { if (str === s0) this.stop(); }); } return "";
   },
+  wake(f) { f(ctx); }, // nakon poziva ili druge aplikacije
   stop() { this.on = false; this.lvl = this.nl = 0; if (str) tap.drop(); if (sp) sp.onaudioprocess = null; ctx?.close?.(); ctx = an = str = sp = ring = null; rw = rt = 0; },
   // vrpca od 24 s, upola rjeđi uzorci
   tape(src) { try { sr = ctx.sampleRate / 2; ring = new Float32Array(Math.ceil(sr * 24)); rw = rt = 0; sp = ctx.createScriptProcessor(4096, 1, 1); const z = ctx.createGain(); z.gain.value = 0; src.connect(sp); sp.connect(z); z.connect(ctx.destination); sp.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); for (let i = 0; i + 1 < d.length; i += 2) ring[rw++ % ring.length] = (d[i] + d[i + 1]) / 2; rt = performance.now(); }; } catch { ring = null; } },

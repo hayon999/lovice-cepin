@@ -43,6 +43,8 @@ let flash = 0; export const lightning = () => { flash = 1; }, calm = () => { fla
 
 export function initGfx(canvas, q = 2) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  canvas.addEventListener("webglcontextrestored", () => { envKey = ""; env = null; }); // mobitel u pozadini uzme slikovnu memoriju pa je vrati: odsjaj neba mora se nacrtati ponovno, inače slika ostane tamna
+  renderer.debug.checkShaderErrors = !!window.__test; // u igri se ne čeka izvještaj prevoditelja
   renderer.toneMapping = THREE.AgXToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = true;
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   scene = new THREE.Scene(); scene.fog = new THREE.Fog("#c0ccd3", 130, 620); camera = new THREE.PerspectiveCamera(72, 1, .08, 1100); scene.add(camera);
@@ -83,11 +85,25 @@ export function setQuality(q, manual = true) {
 }
 export const autoQuality = () => { autoQ = true; };
 let frame = null; export function setFrame(w, h) { frame = w ? [w, h] : null; resize(); } // stalna veličina slike za isječke
+let fitN = 0, fitW = 0, fitH = 0; // mobitel nakon okretanja zna novu veličinu javiti tek koji trenutak kasnije
 export function resize() {
-  const [w, h] = frame || [innerWidth, innerHeight], p = frame ? 1 : Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); if (frame) camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
+  const [w, h] = frame || [fitW = innerWidth, fitH = innerHeight], p = frame ? 1 : Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); if (frame) camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
 }
 export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add(m); const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: SNOW ? "#c9d3e6" : "#77756c" })); g.rotation.x = -Math.PI / 2; g.position.y = -12; s.add(g); const r = pm.fromScene(s, .02, .1, 1000); env?.dispose(); env = r; scene.environment = r.texture; }
-let envKey = "", envAt = 0;
+// isto za lik koji još nije u sceni
+export function warmFor(o) { renderer.setRenderTarget(composer.renderTarget1); const M = renderer.compile(o, camera, scene); renderer.setRenderTarget(null); return M; }
+// jesu li programi tih materijala prevedeni do kraja, da ih crtanje ne mora čekati
+export const ready = M => { for (const m of M) { const p = renderer.properties.get(m).currentProgram; if (p && !p.isReady()) return false; } return true; };
+// proba: stvari se jednom nacrtaju, sitne i duboko ispod grada, pa su spremne i sjene, teksture i oblici; u istom trenu vrate se kako su bile
+const box = new THREE.Group(); box.position.y = -400; box.scale.setScalar(1e-3);
+{ const g = new THREE.PlaneGeometry(), a = new THREE.MeshStandardMaterial(), b = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); for (const [m, n] of [[a, 0], [b, 1], [b, 0], [a, 1]]) { const o = n ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m); o.castShadow = true; o.frustumCulled = false; box.add(o); } } // točkice tim redom izazovu i sve četiri vrste sjena
+export function stage(L, dt) {
+  L = L.filter(o => !o.parent || !o.visible); const was = [], par = L.map(o => o.parent); for (const o of L) { box.add(o); o.traverse(q => { was.push(q, q.visible, q.frustumCulled); q.visible = q.material !== null; q.frustumCulled = false; }); }
+  scene.add(box); renderer.shadowMap.needsUpdate = true; try { draw(dt); } catch (e) { console.warn(e); } finally { scene.remove(box); for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; } L.forEach((o, i) => par[i] ? par[i].add(o) : box.remove(o)); }
+}
+// programi za crtanje počnu se prevoditi čim grad stoji, u pozadini, a ne tek kad se prva slika već čeka
+export function warm() { updateGfx(0, 0, camera.position); renderer.setRenderTarget(composer.renderTarget1); renderer.compile(scene, camera); renderer.setRenderTarget(null); }
+let envKey = "", envAt = 0; export const lost = () => !!renderer?.getContext().isContextLost();
 const snap = new THREE.Vector3();
 export function updateGfx(dt, t, focus) {
   const k = damp(wk, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
@@ -100,8 +116,14 @@ export function updateGfx(dt, t, focus) {
   const s = sun.shadow.camera.right * 2 / sun.shadow.mapSize.x * 4; snap.copy(focus).divideScalar(s).round().multiplyScalar(s); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(SUN, 210);
   const key = goal.top.getHexString(); if (key !== envKey || (envAt && t > envAt)) { if (key !== envKey) { envAt = envKey ? t + 3 : 0; envKey = key; } else envAt = 0; buildEnv(); }
 }
+let shN = 0;
+// uređaj koji je morao popustiti idući put počinje sa slikom koju je izdržao; nakon mirnog posjeta smije još jednom probati bolju
+export const auto = { top: 2, fails: 0, save: null };
 export function draw(dt) {
-  if (qual > 0) composer.render(dt); else renderer.render(scene, camera);
+  { const m = renderer.shadowMap, n = frame || qual > 0 ? 1 : autoQ && frameT > 1 / 33 ? 3 : 2; m.autoUpdate = n < 2; if (n > 1 && (++shN % n === 0 || !sun.shadow.map)) m.needsUpdate = true; } // na najslabijoj slici sjene kasne sličicu ili dvije, a posla je upola manje
+  { const n = performance.now(); if (!frame && n > fitN) { fitN = n + 400; if (innerWidth !== fitW || innerHeight !== fitH) resize(); } }
+  composer.render(dt); // i najslabija slika ide istim putem: izravno na zaslon svi bi se materijali prevodili iznova i igra bi usred meča stala
   if (!autoQ) return; frameT = frameT * .95 + dt * .05; // sporo računalo samo dobije lakšu sliku
-  if (document.hidden || dt > .4) return; if (frameT > 1 / 36) { slow += dt; if (slow > 5 && qual > 0) { setQuality(qual - 1, false); slow = -4; } } else slow = Math.max(0, slow - dt);
+  if (document.hidden || dt > .4) return; if (frameT > 1 / 36) { slow += dt; if (slow > 5 && qual > 0) { setQuality(qual - 1, false); slow = -4; auto.save?.(qual, ++auto.fails); } } else slow = Math.max(0, slow - dt);
+  if (frameT > 1 / 50) quick = Math.max(0, quick - dt * 3); else if ((quick += dt) > 45) { quick = -1e9; if (qual < auto.top && auto.fails < 2) auto.save?.(qual + 1, auto.fails); }
 }

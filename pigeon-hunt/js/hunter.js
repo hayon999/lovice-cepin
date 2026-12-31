@@ -2,6 +2,7 @@
 import { seeThru } from "./xray.js";
 import * as THREE from "three";
 import { GLTFLoader } from "../vendor/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "../vendor/addons/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "../vendor/addons/utils/SkeletonUtils.js";
 import { clamp, damp, lerp, wrap, SNOW } from "./config.js";
 import { fabric, dotTex } from "./textures.js";
@@ -9,16 +10,21 @@ import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
 import { hatOf, hatMesh } from "./hats.js";
 import { isBag, TOP as BAG } from "./bag.js";
+import { perecMesh } from "./perec.js";
 import { birdParts, PG_TOP } from "./birdy.js";
+import { feather } from "./pigeon.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty", sokolar: "hank", kaskader: "rocco" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5, sokolar: 2 };
+// likovi su sažeti (tools/pack_models.mjs), a preuzimaju se čim se skripta pokrene, dok se grad još gradi; na lošoj vezi proba se triput
+const got = {}, grab = f => got[f] ??= (async () => { for (let n = 0; ; n++) try { const r = await fetch(new URL(`../models/small/${f}.glb`, import.meta.url)); if (!r.ok) throw new Error(`${f} ${r.status}`); return await r.arrayBuffer(); } catch (e) { if (n > 1) { got[f] = null; throw e; } await new Promise(r => setTimeout(r, 700 + n * 1500)); } })();
+for (const f of Object.values(FILE)) grab(f).catch(() => { });
 // novi likovi se učitaju u pozadini, tek kad je izbornik već otvoren
 let more = null; export const loadMore = () => more ??= load(MORE).catch(() => { more = null; }), hasAll = kinds => kinds.every(k => !MORE[k] || src[k]);
 export const loadHunters = onStep => load(FILE, onStep);
 async function load(list, onStep) {
-  const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); let n = 0;
+  const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); let n = 0;
   await Promise.all(Object.entries(list).map(async ([k, f]) => {
-    const g = (await L.loadAsync(new URL(`../models/${f}.glb`, import.meta.url).href)).scene;
+    const g = (await L.parseAsync(await grab(f), "")).scene; got[f] = null;
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if (m.name === "cloth") { m.normalMap = fab; m.normalScale.set(.35, .35); } if (m.name === "eye") o.castShadow = false; if (SNOW && m.name === "cloth" && DARK[k]) { const c = o.geometry.attributes.color, d = new THREE.Color(DARK[k]); for (let i = 0; i < c.count; i++) if (Math.min(c.getX(i), c.getY(i), c.getZ(i)) > .55) c.setXYZ(i, d.r, d.g, d.b); c.needsUpdate = true; } } }); src[k] = g; onStep?.(++n);
   }));
 }
@@ -63,6 +69,9 @@ export function crownMesh(r = .12) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(r * .15, 10, 8), m), j = new THREE.Mesh(new THREE.SphereGeometry(r * .13, 8, 6), mat(i % 2 ? "krg" : "krr", { color: i % 2 ? "#57c785" : "#e5533d", roughness: .25 })); b.position.set(Math.sin(a) * r * 1.16, r * 1.33, Math.cos(a) * r * 1.16); const e = a + Math.PI / n; j.position.set(Math.sin(e) * r * 1.05, r * .3, Math.cos(e) * r * 1.05); g.add(b, j); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
+// likovi za idući meč slažu se jedan po jedan dok igrač gleda izbornik, pa dodir na Play ne čeka
+const spare = {}; export const person = k => spare[k]?.pop() || new Person(k);
+export function spareOne() { for (const k of [...Object.keys(FILE), ...Object.keys(MORE)]) if (k !== "ruza" && src[k] && !spare[k]?.length) { const o = new Person(k); (spare[k] ??= []).push(o); return o; } return null; }
 export class Person {
   constructor(kind) {
     this.kind = kind; this.group = new THREE.Group(); const m = SkeletonUtils.clone(src[kind]); this.group.add(m); this.B = {}; this.R = {}; this.mq = {}; this.mp = {};
@@ -81,6 +90,9 @@ export class Person {
   }
   // pero zataknuto za kapu: ovaj je lovac goluba već pogodio jednom, drugi pogodak donosi mu tijelo
   plume(on) { if (!on === !this.pf) return; this.pf = on ? 1 : 0; if (on && !this.pm) { const [y, r] = HAT[this.kind] || HAT.ruza; this.pm = plumeMesh(); this.pm.position.set(r * .86, y * .5, -r * .25); this.pm.rotation.set(-.42, .5, -.36, "YXZ"); this.B.head.add(this.pm); } if (this.pm) this.pm.visible = !!on && !this.pg; this.ps = 0; }
+  // perec na leđima dok ga golub ne ukrade; k: malo veći kad ga gleda golub
+  perec(on, k = 1) { if (!on && !this.pz?.visible) return; if (on && !this.pz) { this.pz = perecMesh(); seeThru(this.pz); const q = this.R.hips, c = this.R.spine; this.pz.position.set(0, (c.y - q.y) * .6, -.2); this.pz.rotation.set(.1, Math.PI, 0); this.B.hips.add(this.pz); } this.pz.visible = !!on; if (on) this.pz.scale.setScalar(k); }
+  pzAt(v) { return this.pz?.parent ? this.pz.getWorldPosition(v) : null; }
   yolk(on) { if (!on && !this.yo?.visible) return; if (on && !this.yo) { this.yo = yolkMesh((HAT[this.kind] || HAT.ruza)[1]); seeThru(this.yo); this.B.head.add(this.yo); } this.yo.visible = !!on; if (on) this.yo.position.set(0, this.wy ?? (HAT[this.kind] || HAT.ruza)[0], 0); }
   crown(on) { if (on && !this.kr) { const [y, r] = HAT[this.kind] || HAT.ruza; this.kr = crownMesh(r); this.kr.position.set(0, y + (this.wt || 0), -.005); this.B.head.add(this.kr); } if (this.kr) this.kr.visible = !!on; }
   wear(k = "") { if (k === (this.wk || "")) return; this.wk = k; if (this.wm) this.B.head.remove(this.wm); this.wm = k ? hatMesh(k, mat("ormar", { vertexColors: true, roughness: .78 })) : null; const y = (HAT[this.kind] || HAT.ruza)[0]; this.wt = 0; if (this.wm) { this.wm.position.set(0, y - .03, -.005); seeThru(this.wm); this.B.head.add(this.wm); } this.topOff(); }
@@ -114,7 +126,7 @@ export class Person {
   }
   // skok za golubom: ispružen naprijed, ruke ispred glave, noge mlataraju; na tlu klizi na trbuhu, a noge mu se prebace preko leđa
   dive(dt, s, t) {
-    if (s.fall > 0 && !this.was) { this.ft = this.lt = 0; } this.was = s.fall > 0; this.ft += dt; this.fk = 4; if (s.fall > 0 && !s.air) this.lt += dt; const k = this.fl, R = this.R, e = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, "YXZ")), gr = clamp(this.lt / .1, 0, 1), hit = Math.sin(clamp(this.lt / .55, 0, 1) * Math.PI), wild = 1 - gr;
+    if (s.fall > 0 && (!this.was || this.fk !== 4)) { this.ft = this.lt = 0; } this.was = s.fall > 0; this.ft += dt; this.fk = 4; if (s.fall > 0 && !s.air) this.lt += dt; const k = this.fl, R = this.R, e = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, "YXZ")), gr = clamp(this.lt / .1, 0, 1), hit = Math.sin(clamp(this.lt / .55, 0, 1) * Math.PI), wild = 1 - gr;
     const F = e((1.38 + .16 * gr) * k, 0, Math.sin(t * 9) * .07 * k * wild); this.mp.hips.copy(R.hips); this.mp.hips.y = lerp(R.hips.y, lerp(1.08, .19 + hit * .05, gr), k); this.B.hips.position.copy(this.mp.hips); this.mq.hips.copy(F); this.B.hips.quaternion.copy(F);
     const J = (x, y, z) => e(x * k, y * k, z * k).premultiply(F), D = (x, y, z) => V(x, y, z).applyQuaternion(F); this.set("spine", "hips", J(-.1 - .22 * hit, 0, 0)); this.set("chest", "spine", J(-.16 - .1 * gr, Math.sin(t * 11) * .08 * wild, 0)); this.set("neck", "chest", J(-.42, 0, 0)); this.set("head", "neck", J(-.62 + .2 * gr, Math.sin(t * 13) * .12 * wild, 0));
     for (const [S, x] of [["L", 1], ["R", -1]]) { const w = Math.sin(t * 19 + (x > 0 ? 0 : 3.1)); this.limb("upleg_" + S, "loleg_" + S, "foot_" + S, "hips", D(x * (.13 + .1 * gr), -this.legL * (.96 - .1 * Math.abs(w) * wild - .5 * hit), -(.2 * w * wild) - .62 * hit).add(this.mp.hips), D(x * .3, 0, 1), () => J(.9, 0, 0)); this.set("clav_" + S, "chest", Q().copy(this.mq.chest)); const u = Math.sin(t * 23 + x); this.limb("uparm_" + S, "loarm_" + S, "hand_" + S, "clav_" + S, this.pg ? D(x * .62, .26, -.12 - .3 * Math.sin(t * 26) * wild).add(this.mp.chest) : D(x * (.15 + .3 * gr + .05 * u * wild), .74 - .16 * gr, .1 - .06 * gr + .05 * u * wild).add(this.mp.chest), D(x, -.2, .5)); }
@@ -185,11 +197,21 @@ const HOLD = {
   tehnicar: { R: { a: .021, b: .0165, f: [.05, 1.4, .8], idx: [-.3, .95, .7] }, L: { a: .026, b: .025, f: [0, 1.2, .6], thumb: [.2, -.5, .9] }, tilt: .16, eR: V(-.17, -.4, -.42), eL: V(.26, -.36, -.4), rl: { p: [-.045, .035, .04], r: [.3, .32, .4] }, run: { p: [.0, -.06, .03], r: [-.42, .25, .1] }, kick: [.035, .14, .004, 190, 19] },
 };
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } up(dt) { for (let n = Math.ceil(dt / .012), h = dt / n; n > 0; n--) { this.v += (-this.k * this.x - this.c * this.v) * h; this.x += this.v * h; } return this.x; } }
+// perje u cijevi: šest pera viri iz puške dok se ne očisti
+let stG = null; const stuffG = () => stG ??= [["#5b6472", "#a9b3bf"], ["#dfe4e8", "#f3f5f6"], ["#474f5c", "#97a2af"], ["#8b95a2", "#c9d0d7"], ["#3d4552", "#a3acb8"], ["#c9d0d7", "#eceff1"]].map(([a, b], i) => feather(.1 + (i % 3) * .02, .017, new THREE.Color(a), new THREE.Color(b)));
 export class ViewModel {
   constructor(type, cue) {
-    this.g = new THREE.Group(); this.type = type; const w = this.w = makeWeapon(type), u = w.userData, H = this.H = HOLD[type]; w.rotation.y = Math.PI; const h = this.h = new THREE.Group(); h.add(w); this.g.add(h); this.ga = new GunAnim(w, cue);
+    this.g = new THREE.Group(); this.type = type; const w = this.w = makeWeapon(type), u = w.userData, H = this.H = HOLD[type]; w.rotation.y = Math.PI; const h = this.h = new THREE.Group(); h.add(w); this.g.add(h);
     const R = this.R = new Hand(type, false, H.R), L = this.L = new Hand(type, true, H.L); this.r0 = u.grip.clone(); this.l0 = u.fore.clone(); R.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))).premultiply(Q().setFromAxisAngle(V(1, 0, 0), H.tilt)); if (u.pistol) L.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0))).premultiply(Q().setFromAxisAngle(V(1, 0, 0), H.tilt)); else L.g.rotation.set(0, .16, .12); w.add(R.g, L.g);
-    this.flash = flashMesh(type); this.flash.position.copy(u.tip); w.add(this.flash); this.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } }); const [, , , k, c] = H.kick; this.sz = new Spring(k, c); this.sr = new Spring(k * .8, c); this.sy2 = new Spring(k, c); this.sl = new Spring(120, 13); this.fl = this.ads = this.sx = this.sy = this.bobT = this.thr = this.run = this.t = 0; this.eq = 1; this.sinceShot = 9; this.air = 0; this.fall = 0;
+    this.flash = flashMesh(type); this.flash.position.copy(u.tip); w.add(this.flash); this.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } }); const [, , , k, c] = H.kick; this.sz = new Spring(k, c); this.sr = new Spring(k * .8, c); this.sy2 = new Spring(k, c); this.sl = new Spring(120, 13); this.fresh(cue);
+  }
+  // ruke i puška istog lika koriste se ponovno nakon svake zamjene tijela: kao da su tek uzete
+  fresh(cue) { this.ga = new GunAnim(this.w, cue); for (const s of [this.sz, this.sr, this.sy2, this.sl]) s.x = s.v = 0; this.fl = this.ads = this.sx = this.sy = this.bobT = this.thr = this.run = this.t = 0; this.eq = 1; this.sinceShot = 9; this.air = 0; this.fall = 0; this.flash.visible = false; this.g.visible = true; this.stuff(1); return this; }
+  // k = koliko je puška već očišćena; pera ispadaju jedno po jedno
+  stuff(k) {
+    if (k >= 1) { if (this.stf) this.stf.visible = false; return; }
+    if (!this.stf) { const g = this.stf = new THREE.Group(), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }); stuffG().forEach((q, i) => { const o = new THREE.Mesh(q, m), h = new THREE.Group(); o.rotation.set([-.62, -.35, -.8, -.5, -.95, -.2][i], 0, i * 1.3); h.rotation.z = i * 1.047 + .3; h.add(o); g.add(h); o.frustumCulled = false; }); g.rotation.y = Math.PI; g.position.copy(this.w.userData.tip); g.position.z -= .02; this.w.add(g); }
+    this.stf.visible = true; this.stf.children.forEach((h, i) => { h.visible = k < .52 + i * .09; h.rotation.x = Math.sin(this.t * 31 + i * 2) * .06; h.scale.setScalar(Math.min(1, .3 + k * 9)); });
   }
   shoot() { const [z, r, y, k] = this.H.kick, w = Math.sqrt(k) * 1.9, q = lerp(1, .55, this.ads); this.fl = .055; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(.85 + Math.random() * .3); this.sz.v += z * w * q; this.sr.v += r * w * q * .9; this.sy2.v += (Math.random() - .5) * y * w * 3 * q; this.sinceShot = 0; this.ga.shot(); }
   update(dt, { aim, speed, ground, dx, dy, reload, vy }) {

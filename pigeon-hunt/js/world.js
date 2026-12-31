@@ -11,6 +11,7 @@ export const crowns = [];     // krošnje: {x,y,z,r}
 export const vents = [];      // zračni otvori koji lovce izbace na krov
 export const letterSpots = [];// {x,y,z,name}
 export const ruzaSpots = [];
+export const rails = [];      // ograde bez sudara: [x0, z0, x1, z1, visina]; samo za kameru u videima
 export const hunterSpawns = [];
 export const QUARTERS = [];    // {name, x, z, r, letters: [indeksi], ruza: [indeksi]}; runda se igra u jednoj četvrti
 export const lampPos = [];
@@ -20,13 +21,16 @@ export const onIce = (x, z) => ICE.r > 0 && Math.hypot(x - ICE.x, z - ICE.z) < I
 const G = 8, grid = new Map();
 const key = (i, j) => i * 1000 + j;
 function box(x0, y0, z0, x1, y1, z1, tag) {
-  const b = { x0, y0, z0, x1, y1, z1, tag }; boxes.push(b);
+  const b = { x0, y0, z0, x1, y1, z1, tag, nq: 0 }; boxes.push(b);
   for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) { const k = key(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }
   return b;
 }
+let nearN = 0, nearD = 0; // svaka se kutija javi jednom: prati se oznakom na njoj, a poziv unutar poziva svojim popisom
 export function near(x, z, r, fn) {
-  const seen = new Set();
-  for (let i = Math.floor((x - r) / G); i <= Math.floor((x + r) / G); i++) for (let j = Math.floor((z - r) / G); j <= Math.floor((z + r) / G); j++) { const l = grid.get(key(i, j)); if (l) for (const b of l) if (!seen.has(b)) { seen.add(b); fn(b); } }
+  const i0 = Math.floor((x - r) / G), i1 = Math.floor((x + r) / G), j0 = Math.floor((z - r) / G), j1 = Math.floor((z + r) / G);
+  if (i0 === i1 && j0 === j1) { const l = grid.get(key(i0, j0)); if (l) for (const b of l) fn(b); return; }
+  const id = ++nearN, seen = nearD++ ? new Set() : null;
+  try { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = grid.get(key(i, j)); if (l) for (const b of l) { if (seen) { if (seen.has(b)) continue; seen.add(b); } else { if (b.nq === id) continue; b.nq = id; } fn(b); } } } finally { nearD--; }
 }
 // vanjska kamera ne smije stajati u zidu ni tik uza nj: kugla polumjera r oko nje istisne se iz svake kutije
 export function roomy(p, r = .4) {
@@ -38,10 +42,13 @@ export function roomy(p, r = .4) {
   return p;
 }
 export function groundY(x, z) { return x > RIVER.x0 && x < RIVER.x1 && Math.abs(z) < HALF + 200 ? RIVER.bed : 0; }
+// dok se traži mjesto za kameru isječka gleda se samo okolica događaja, jer cijeli grad ima više od tisuću prepreka; bez brojeva opet vrijedi sve
+let B6 = boxes, C6 = crowns, K6 = [];
+export function nearby(x0, z0, x1, z1) { if (x0 === undefined) { B6 = boxes; C6 = crowns; K6 = cones; return; } B6 = boxes.filter(b => b.x1 > x0 && b.x0 < x1 && b.z1 > z0 && b.z0 < z1); C6 = crowns.filter(c => c.x + c.r > x0 && c.x - c.r < x1 && c.z + c.r > z0 && c.z - c.r < z1); K6 = cones.filter(c => c.x + c.R > x0 && c.x - c.R < x1 && c.z + c.R > z0 && c.z - c.R < z1); }
 // udaljenost do prve prepreke na zraci (ili max)
 export function ray(ox, oy, oz, dx, dy, dz, max) {
   let best = max; const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
-  for (const b of boxes) {
+  for (const b of B6) {
     let a = (b.x0 - ox) * ix, c = (b.x1 - ox) * ix, lo = Math.min(a, c), hi = Math.max(a, c);
     a = (b.y0 - oy) * iy; c = (b.y1 - oy) * iy; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c)); if (hi < lo || lo > best || hi < 0) continue;
     a = (b.z0 - oz) * iz; c = (b.z1 - oz) * iz; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c));
@@ -50,14 +57,14 @@ export function ray(ox, oy, oz, dx, dy, dz, max) {
   if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best && groundY(ox + dx * t, oz + dz * t) === 0) best = t; const w = (RIVER.water - oy) / dy; if (w > 0 && w < best) best = w; }
   return best;
 }
-export function inCrown(x, y, z, pad = 0) { for (const c of crowns) { const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = c.r + pad; if (dx * dx + dy * dy + dz * dz < r * r) return c; } return null; }
+export function inCrown(x, y, z, pad = 0) { for (const c of C6) { const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = c.r + pad; if (dx * dx + dy * dy + dz * dz < r * r) return c; } return null; }
 // smreke su stošci, a kugle iz crowns ih samo otprilike prate; kamera isječka mora znati točno
-const cones = [], inCone = (x, y, z, pad = 0) => cones.some(c => y > c.y - pad && y < c.y + c.h && Math.hypot(x - c.x, z - c.z) < c.R * (1 - Math.max(0, y - c.y) / c.h) + pad);
+const cones = K6, inCone = (x, y, z, pad = 0) => K6.some(c => y > c.y - pad && y < c.y + c.h && Math.hypot(x - c.x, z - c.z) < c.R * (1 - Math.max(0, y - c.y) / c.h) + pad);
 export const leafy = (x, y, z, pad = 0) => !!inCrown(x, y, z, pad) || inCone(x, y, z, pad);
-export function veil(a, b) { let n = crownBetween(a, b); if (cones.length) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), k = Math.max(3, Math.ceil(L / .35)); for (let i = 0; i < k; i++) { const t = i / k; if (inCone(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) n += L / k; } } return n; }
+export function veil(a, b) { let n = crownBetween(a, b); if (K6.length) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), k = Math.max(3, Math.ceil(L / .35)); for (let i = 0; i < k; i++) { const t = i / k; if (inCone(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) n += L / k; } } return n; }
 export function crownBetween(a, b) { // ukupna debljina krošnji na crti
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1; let sum = 0;
-  for (const c of crowns) { const t = clamp(((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / (L * L), 0, 1), px = a.x + dx * t - c.x, py = a.y + dy * t - c.y, pz = a.z + dz * t - c.z, d2 = px * px + py * py + pz * pz, r2 = c.r * c.r; if (d2 < r2) sum += 2 * Math.sqrt(r2 - d2); }
+  for (const c of C6) { const t = clamp(((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / (L * L), 0, 1), px = a.x + dx * t - c.x, py = a.y + dy * t - c.y, pz = a.z + dz * t - c.z, d2 = px * px + py * py + pz * pz, r2 = c.r * c.r; if (d2 < r2) sum += 2 * Math.sqrt(r2 - d2); }
   return sum;
 }
 export function sees(a, b) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); if (L < .5) return true; return ray(a.x, a.y, a.z, dx / L, dy / L, dz / L, L) >= L - .6 && crownBetween(a, b) < 2.2; }
@@ -363,7 +370,7 @@ export function buildWorld({ grass = 9000 } = {}) {
   { const x = 138, z = -72; M.cyl("glatko", x, 0, z, 4.6, 3, 15, C("#f7f1e4"), 18); M.cyl("cigla", x, 0, z, 4.8, 4.7, 1.6, C("#c08a68"), 18); M.geo("crijep", new THREE.ConeGeometry(3.7, 3.8, 18), WHITE, new THREE.Matrix4().makeTranslation(x, 16.9, z)); M.box("drvo", x - 4.9, 0, z - .8, x - 4.3, 2.4, z + .8, C("#6b3f2a"), .4); box(x - 3.6, 0, z - 3.6, x + 3.6, 15, z + 3.6, "zgrada"); box(x - 2, 15, z - 2, x + 2, 17.4, z + 2, "krov"); box(x - .8, 17.4, z - .8, x + .8, 18.6, z + .8, "krov"); letterSpots.push({ x, y: 18.6, z });
     const bl = new THREE.Group(), bm = new Mesher(); for (let i = 0; i < 4; i++) { const m = new THREE.Matrix4().makeRotationZ(i * Math.PI / 2); bm.geo("drvo", new THREE.BoxGeometry(.25, 9, .2).translate(0, 4.5, 0), C("#7a5638"), m); bm.geo("tkanina", new THREE.PlaneGeometry(1.7, 6.8).translate(.95, 5.3, 0), C("#f4ead2"), m); for (let q = 0; q < 6; q++) bm.geo("drvo", new THREE.BoxGeometry(1.8, .07, .08).translate(.9, 2 + q * 1.3, .05), C("#7a5638"), m); } bm.build(mats, bl); bl.position.set(x - 4.2, 14, z); bl.rotation.y = -Math.PI / 2; W.blades = bl; root.add(bl); }
   { const x0 = 134, z0 = 2; const top = house(x0, z0, x0 + 13, z0 + 18, 1, C("#b24a38"), false); letterSpots.push({ x: x0 + 6.5, y: top, z: z0 + 9, snap: 1 }); for (let i = 0; i < 9; i++) { const hx = 122 + r() * 30, hz = -44 + r() * 38; M.geo("tkanina", new THREE.CylinderGeometry(1.1, 1.1, 1.5, 18).rotateZ(Math.PI / 2), C("#d8b45a"), new THREE.Matrix4().makeRotationY(r() * 3).setPosition(hx, 1.1, hz)); box(hx - .9, 0, hz - .9, hx + .9, 2.1, hz + .9, "bala"); } }
-  for (let z = -150; z < 150; z += 4) if (Math.abs(z + 52) > 8 && Math.abs(z - 47) > 8) { M.box("drvo", 117.9, 0, z, 118.1, 1.1, z + .16, C("#8d6b4a"), .5); for (const y of [.45, .85]) M.box("drvo", 117.95, y, z, 118.05, y + .12, z + 4, C("#9a7753"), .5); }
+  for (let z = -150; z < 150; z += 4) if (Math.abs(z + 52) > 8 && Math.abs(z - 47) > 8) { rails.push([118, z, 118, z + 4, 1.1]); M.box("drvo", 117.9, 0, z, 118.1, 1.1, z + .16, C("#8d6b4a"), .5); for (const y of [.45, .85]) M.box("drvo", 117.95, y, z, 118.05, y + .12, z + 4, C("#9a7753"), .5); }
   for (let i = 0, n = 0; i < 500 && n < 34; i++) { const x = 121 + r() * 36, z = 34 + r() * 116; if (tree.some(t => Math.hypot(t.x - x, t.z - z) < 7) || Math.abs(z - 47) < 6) continue; addTree(x, z, r() < .4 ? "topola" : "lipa", .95 + r() * .5); n++; } for (const z of [-140, -122, -104, -30]) addTree(152 + r() * 5, z, "topola", 1.2); for (let z = -140; z < 150; z += 19) if (Math.abs(z + 52) > 8 && Math.abs(z - 47) > 8 && Math.abs(z + 5) > 12) addTree(80.5, z, z % 2 ? "jesen" : "lipa", .8);
 
   // ---- mjesta za pisma, Ružu i zračne otvore na krovovima ----
