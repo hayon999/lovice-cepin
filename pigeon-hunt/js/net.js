@@ -25,11 +25,19 @@ export class Net {
   hail(d) { for (const c of this.links()) if (c.open) c.send(d); }
   beat() {
     const t = Date.now(), gap = t - this.tk; this.tk = t; if (this.closed) return; if (gap > 4000) for (const k of this.last.keys()) this.last.set(k, this.isHost ? t : t - 6500); // i sami smo spavali, pa nitko nije kriv; gost domaćinu da još 3,5 s
-    if ((this.n = (this.n || 0) + 1) % 2 || gap > 1500) this.hail({ m: "tu" });
+    if ((this.n = (this.n || 0) + 1) % 2 || gap > 1500) this.hail({ m: "tu" }); for (const c of this.links()) this.ping(c);
     for (const [k, u] of [...this.last]) if (t - u > 10000) { this.last.delete(k); this.isHost ? this.drop(k) : this.cut(); }
   }
   drop(id) { this.last.delete(id); const c = this.conns.get(id) || this.wait.get(id)?.c; this.wait.delete(id); if (this.conns.delete(id)) this.h.left(id); try { c?.close(); } catch { /* već zatvoreno */ } }
   gone(t) { if (!this.closed) this.h.lost(t); }
+  // Brza staza za položaje: bez reda i bez ponavljanja, pa jedan izgubljeni paket ne zaustavi sve iza sebe.
+  // Koristi se samo dok druga strana javlja da nas na njoj čuje, inače sve ide glavnom vezom.
+  lane(c, got) {
+    try { c.fast = c.peerConnection.createDataChannel("p", { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); } catch { return; } c.ear = c.ack = 0;
+    c.fast.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch { return; } if (!d || typeof d !== "object") return; c.ear = Date.now(); if (d.m === "~") { if (d.h) c.ack = c.ear; } else got(d); }; this.ping(c);
+  }
+  ping(c) { if (c.fast?.readyState === "open") try { c.fast.send(JSON.stringify({ m: "~", h: Date.now() - c.ear < 3500 ? 1 : 0 })); } catch { /* zatvara se */ } }
+  quick(c, d) { const f = c?.fast; if (f?.readyState !== "open" || Date.now() - c.ack > 3500) return false; if (f.bufferedAmount > 6000) return true; /* veza ne stiže: ovaj položaj preskoči */ try { f.send(JSON.stringify(d)); return true; } catch { return false; } }
   // tko je došao usred meča čeka na vezi i uđe čim meč završi
   admit() { for (const [id, q] of [...this.wait]) { this.wait.delete(id); this.enter(q.c, q.n, q.f, q.b); } }
   enter(c, n, f, b = 0) { const why = this.h.join(c.peer, n, f, b), r = why === "back"; if (why === "busy") { this.wait.set(c.peer, { c, n, f, b }); c.send({ m: "cekaj", map: this.h.map?.() }); return; } if (why && !r) { c.send({ m: "ne", t: why }); setTimeout(() => c.close(), 400); return; } this.conns.set(c.peer, c); c.send({ m: "ver", v: VER, r: r ? 1 : 0 }); this.h.joined(c.peer, r ? b : 0); }
@@ -37,7 +45,7 @@ export class Net {
     await load(); this.isHost = true; const config = await ice(); return new Promise((ok, no) => {
       const p = this.peer = new window.Peer(PRE + code, tk ? { token: tk, config } : { config }), tm = setTimeout(() => { if (keep && tries < 12 && !this.code) { p.destroy(); this.host(code, tries + 4, keep, tk).then(ok, no); } else no(new Error("The room won't open. Check your internet and try again.")); }, 14000); /* nakon promjene mape pokušaj opet i kad istekne vrijeme */
       p.on("open", () => { clearTimeout(tm); this.code = code; ok(code); }); p.on("error", e => { if (e.type === "unavailable-id" && tries < (keep ? 12 : 4)) { clearTimeout(tm); p.destroy(); setTimeout(() => this.host(keep ? code : makeCode(), tries + 1, keep, tk).then(ok, no), keep ? 1200 : 0); } else if (!this.code) { clearTimeout(tm); no(new Error(MSG[e.type] || "The room won't open. Try again.")); } }); p.on("disconnected", () => { if (!p.destroyed) setTimeout(() => !p.destroyed && p.reconnect(), 1500); });
-      p.on("connection", c => { const mine = () => this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c; /* gost koji se vraća zove novom vezom s istim brojem */ c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return mine() ? this.drop(c.peer) : 0; if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (d.v !== VER) { c.send({ m: "ne", t: OLD }); setTimeout(() => c.close(), 400); return; } if (mine()) return; if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.drop(c.peer); this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f, d.b | 0); } else if (this.conns.get(c.peer) === c) this.h.msg(c.peer, d); }); const bye = () => { if (mine()) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
+      p.on("connection", c => { const mine = () => this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c; /* gost koji se vraća zove novom vezom s istim brojem */ c.on("open", () => this.lane(c, d => { if (d.m === "mv" && this.conns.get(c.peer) === c) this.h.msg(c.peer, d); })); c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return mine() ? this.drop(c.peer) : 0; if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (d.v !== VER) { c.send({ m: "ne", t: OLD }); setTimeout(() => c.close(), 400); return; } if (mine()) return; if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.drop(c.peer); this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f, d.b | 0); } else if (this.conns.get(c.peer) === c) this.h.msg(c.peer, d); }); const bye = () => { if (mine()) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
     });
   }
   // ---- gost ---- id i tk: isti gost nakon što je preglednik ponovno učitao stranicu, pa ga domaćin prepozna i vrati mu tijelo
@@ -52,7 +60,7 @@ export class Net {
   // nazovi domaćina. b: 0 prvi put, 1 veza je pukla, 2 stranica je ponovno učitana. Javi 1 kad smo unutra ili čekamo kraj meča, inače razlog ili 0
   call(b) {
     const c = this.up = this.peer.connect(PRE + this.cd, { reliable: true }); let st = 0; return new Promise(ok => {
-      if (!c) return ok(0); this.bad = () => ok(0); c.on("open", () => c.send({ m: "hi", n: this.nm, f: this.f1, v: VER, b }));
+      if (!c) return ok(0); this.bad = () => ok(0); c.on("open", () => { this.lane(c, d => { if (d.m === "p" && this.up === c && st === 2) this.h.msg("host", d); }); c.send({ m: "hi", n: this.nm, f: this.f1, v: VER, b }); });
       c.on("data", d => {
         if (this.up !== c || !d || typeof d !== "object") return; if (d.m === "tu") { this.last.set("host", Date.now()); return; } if (this.last.has("host")) this.last.set("host", Date.now());
         if (d.m === "bok" && d.r && this.code) { ok(0); this.cut(2e4, "The host left, so the room is closed."); return; }

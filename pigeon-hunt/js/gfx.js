@@ -85,8 +85,9 @@ export function setQuality(q, manual = true) {
 }
 export const autoQuality = () => { autoQ = true; };
 let frame = null; export function setFrame(w, h) { frame = w ? [w, h] : null; resize(); } // stalna veličina slike za isječke
+let fitN = 0, fitW = 0, fitH = 0; // mobitel nakon okretanja zna novu veličinu javiti tek koji trenutak kasnije
 export function resize() {
-  const [w, h] = frame || [innerWidth, innerHeight], p = frame ? 1 : Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); if (frame) camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
+  const [w, h] = frame || [fitW = innerWidth, fitH = innerHeight], p = frame ? 1 : Math.min(devicePixelRatio, [.75, 1, 1.25][qual]); if (frame) camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setPixelRatio(p); renderer.setSize(w, h, false); composer.setPixelRatio(p); composer.setSize(w, h); grade.uniforms.px.value.set(1 / (w * p), 1 / (h * p));
 }
 export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add(m); const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: SNOW ? "#c9d3e6" : "#77756c" })); g.rotation.x = -Math.PI / 2; g.position.y = -12; s.add(g); const r = pm.fromScene(s, .02, .1, 1000); env?.dispose(); env = r; scene.environment = r.texture; }
 // isto za lik koji još nije u sceni
@@ -111,6 +112,7 @@ let shN = 0;
 export const auto = { top: 2, fails: 0, save: null };
 export function draw(dt) {
   { const m = renderer.shadowMap, n = frame || qual > 0 ? 1 : autoQ && frameT > 1 / 33 ? 3 : 2; m.autoUpdate = n < 2; if (n > 1 && (++shN % n === 0 || !sun.shadow.map)) m.needsUpdate = true; } // na najslabijoj slici sjene kasne sličicu ili dvije, a posla je upola manje
+  { const n = performance.now(); if (!frame && n > fitN) { fitN = n + 400; if (innerWidth !== fitW || innerHeight !== fitH) resize(); } }
   composer.render(dt); // i najslabija slika ide istim putem: izravno na zaslon svi bi se materijali prevodili iznova i igra bi usred meča stala
   if (!autoQ) return; frameT = frameT * .95 + dt * .05; // sporo računalo samo dobije lakšu sliku
   if (document.hidden || dt > .4) return; if (frameT > 1 / 36) { slow += dt; if (slow > 5 && qual > 0) { setQuality(qual - 1, false); slow = -4; auto.save?.(qual, ++auto.fails); } } else slow = Math.max(0, slow - dt);
