@@ -18,7 +18,7 @@ export class Net {
   constructor(h) {
     this.h = h; this.conns = new Map(); this.wait = new Map(); this.last = new Map(); this.tk = Date.now();
     // Znak života svake 2 s. Interval, ne crtanje, jer crtanje stane čim netko prijeđe na drugu karticu.
-    this.iv = setInterval(() => this.beat(), 1000); this.bye = () => { try { this.hail({ m: "bok" }); const t = performance.now(); while (performance.now() - t < 150); /* kratko čekanje da poruka ode prije nego preglednik ugasi karticu */ for (const c of this.links()) c.peerConnection?.close(); } catch { /* stranica se ionako zatvara */ } }; addEventListener("pagehide", this.bye); this.back = e => { if (e.persisted) location.reload(); }; addEventListener("pageshow", this.back);
+    this.iv = setInterval(() => this.beat(), 1000); this.bye = () => { try { this.hail({ m: "bok", r: 1 }); /* r: stranica se zatvara ili ponovno učitava, možda se vrati */ const t = performance.now(); while (performance.now() - t < 150); /* kratko čekanje da poruka ode prije nego preglednik ugasi karticu */ for (const c of this.links()) c.peerConnection?.close(); } catch { /* stranica se ionako zatvara */ } }; addEventListener("pagehide", this.bye); this.back = e => { if (e.persisted) location.reload(); }; addEventListener("pageshow", this.back);
   }
   get addr() { return PRE + this.code; } // adresa domaćina
   links() { return this.isHost ? [...this.conns.values(), ...[...this.wait.values()].map(q => q.c)] : this.up ? [this.up] : []; }
@@ -55,6 +55,7 @@ export class Net {
       if (!c) return ok(0); this.bad = () => ok(0); c.on("open", () => c.send({ m: "hi", n: this.nm, f: this.f1, v: VER, b }));
       c.on("data", d => {
         if (this.up !== c || !d || typeof d !== "object") return; if (d.m === "tu") { this.last.set("host", Date.now()); return; } if (this.last.has("host")) this.last.set("host", Date.now());
+        if (d.m === "bok" && d.r && this.code) { ok(0); this.cut(2e4, "The host left, so the room is closed."); return; }
         if (d.m === "bok" || d.m === "ne") { const t = d.m === "ne" ? d.t : "The host closed the room."; ok(t); return d.m === "bok" && this.code ? this.gone() : this.no(t); }
         if (d.m === "cekaj") { st = this.wt = 1; clearTimeout(this.tm); ok(1); this.h.wait?.(d.map, this.cd, !!this.code || b > 0); return; }
         if (st < 2) { if (d.m !== "ver" || d.v !== VER) { ok(OLD); return this.no(OLD); } /* domaćin još ima staru inačicu */ const was = !!this.code; st = 2; this.wt = 0; this.yes(); ok(1); if (was) this.h.back?.(d); return; }
@@ -64,9 +65,9 @@ export class Net {
     });
   }
   // veza je pukla, a domaćin se nije oprostio (poziv, druga aplikacija, druga mreža): zovi ga opet dok se ne javi
-  async cut() {
-    if (this.closed || this.rb) return; this.rb = 1; this.last.delete("host"); this.h.cut?.(); const r = await this.again(9e4); this.rb = 0; if (this.closed || r === 1) return;
-    const t = r || "The connection to the room was lost. Join again with the code."; this.code ? this.h.lost(t) : this.no(t);
+  async cut(ms = 9e4, why = "") {
+    if (this.closed || this.rb) return; this.rb = 1; this.last.delete("host"); this.h.cut?.(why); const r = await this.again(ms); this.rb = 0; if (this.closed || r === 1) return;
+    const t = r || why || "The connection to the room was lost. Join again with the code."; this.code ? this.h.lost(t) : this.no(t);
   }
   async again(ms) {
     const W = m => new Promise(r => setTimeout(r, m)), p = this.peer, hang = () => { const c = this.up; this.up = null; try { c?.close(); } catch { /* već zatvoreno */ } }; let u = Date.now() + ms, n = 0; hang();

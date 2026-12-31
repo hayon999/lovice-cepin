@@ -43,6 +43,7 @@ let flash = 0; export const lightning = () => { flash = 1; }, calm = () => { fla
 
 export function initGfx(canvas, q = 2) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  canvas.addEventListener("webglcontextrestored", () => { envKey = ""; env = null; }); // mobitel u pozadini uzme slikovnu memoriju pa je vrati: odsjaj neba mora se nacrtati ponovno, inače slika ostane tamna
   renderer.debug.checkShaderErrors = !!window.__test; // u igri se ne čeka izvještaj prevoditelja
   renderer.toneMapping = THREE.AgXToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = true;
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
@@ -92,7 +93,7 @@ export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add
 export function warmFor(o) { renderer.setRenderTarget(composer.renderTarget1); renderer.compile(o, camera, scene); renderer.setRenderTarget(null); }
 // programi za crtanje počnu se prevoditi čim grad stoji, u pozadini, a ne tek kad se prva slika već čeka
 export function warm() { updateGfx(0, 0, camera.position); renderer.setRenderTarget(composer.renderTarget1); renderer.compile(scene, camera); renderer.setRenderTarget(null); }
-let envKey = "", envAt = 0;
+let envKey = "", envAt = 0; export const lost = () => renderer.getContext().isContextLost();
 const snap = new THREE.Vector3();
 export function updateGfx(dt, t, focus) {
   const k = damp(wk, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
