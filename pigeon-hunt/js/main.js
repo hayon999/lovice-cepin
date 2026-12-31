@@ -282,7 +282,13 @@ function endGame() { setTimeout(() => { if (!G?.S.end || endSc) return; document
 const RATE = ["How fun was that match?", "Not fun", "Meh", "It was okay", "Fun!", "So much fun!"];
 function rateUI(n = 0) { $("#rq").textContent = RATE[n]; [...$("#rs").children].forEach((b, i) => b.classList.toggle("on", i < n)); }
 function rateIn(id, s) { if (!G?.S.end || ![1, 2, 3, 4, 5].includes(s)) return; const w = lobby.players.findIndex(p => p.id === id), g = G.at0m ??= Date.now(), R = store.get("rate", []).filter(r => r.g !== g || r.w !== w); R.push({ g, w, s, v: K.VER, m: G.S.mode, n: net ? lobby.players.length : 1, d: new Date().toISOString().slice(0, 10) }); store.set("rate", R.slice(-400)); }
-function rateSum(full) { const R = store.get("rate", []).filter(r => r.v === K.VER), avg = L => (L.reduce((a, r) => a + r.s, 0) / L.length).toFixed(1), F = R.filter(r => r.n > 1), A = R.filter(r => r.n < 2), part = (t, L) => L.length ? `${t} ${avg(L)} of 5 (${L.length} rating${L.length > 1 ? "s" : ""})${full ? `: ${L.map(r => r.s).join(" ")}` : ""}` : ""; const M = m => R.filter(r => r.m === m); return R.length ? [part("With friends", F), part("Alone", A), full ? part("Letters", M("pisma")) : "", full ? part("Longest pigeon", M("vrijeme")) : ""].filter(Boolean).join(full ? "\n" : ", ") : "No ratings yet. Tap the stars after a match."; }
+// ocjene svih inačica ostaju: u postavkama piše zadnja koja ih ima, a gumb kopira sve
+const rated = () => [...new Set(store.get("rate", []).map(r => r.v))].sort((a, b) => b - a);
+function rateSum(full) {
+  const V = rated(), avg = L => (L.reduce((a, r) => a + r.s, 0) / L.length).toFixed(1), part = (t, L) => L.length ? `${t} ${avg(L)} of 5 (${L.length} rating${L.length > 1 ? "s" : ""})${full ? `: ${L.map(r => r.s).join(" ")}` : ""}` : "";
+  const one = v => { const R = store.get("rate", []).filter(r => r.v === v), M = m => R.filter(r => r.m === m); return [part("With friends", R.filter(r => r.n > 1)), part("Alone", R.filter(r => r.n < 2)), full ? part("Letters", M("pisma")) : "", full ? part("Longest pigeon", M("vrijeme")) : ""].filter(Boolean).join(full ? "\n" : ", "); };
+  return !V.length ? "No ratings yet. Tap the stars after a match." : full ? V.map(v => `Version ${v}\n${one(v)}`).join("\n\n") : one(V[0]) + (V[0] === K.VER ? "" : `, before the last update`);
+}
 
 // konačni poredak: isti znakovi kao na ljestvici u meču
 function stand6(s) { const tm = tmode(), L = Object.entries(s.players).sort(([, a], [, b]) => (tm ? b.vr - a.vr : b.pis - a.pis) || b.gt - a.gt); return L.map(([k, p], i) => `<div class="${k === me ? "me " : ""}${i ? "" : "w"}"><i>${i + 1}</i><b>${k === me ? "You" : esc(p.name)}</b>${!s.lg && s.win6?.[p.pl] ? `<em>🏆${s.win6[p.pl]}</em>` : ""}${tm ? `<span>${Math.floor(p.vr)} s</span>` : `<span class="l">${Array.from({ length: s.need }, (_, i) => `<u class="${i < p.pis ? "on" : ""}"></u>`).join("")}</span>`}</div>`).join(""); }
@@ -909,10 +915,10 @@ function setPause(v) { if (!G || G.S.end) return; paused = v; $("#pause").hidden
 const SETN = { sens: v => v.toFixed(2), asens: v => v.toFixed(2), fov: v => v + "°", shk: v => Math.round(v * 100) + " %", vol: v => Math.round(v * 100) + " %", mus: v => Math.round(v * 100) + " %" };
 function showSet() { for (const k in SETN) { $("#" + k).value = cfg[k]; $(`#${k}-v`).textContent = SETN[k](cfg[k]); } for (const k of ["qual", "cros"]) $("#" + k).value = cfg[k === "qual" ? "q" : k]; for (const k of ["invy", "fps"]) $("#" + k).checked = cfg[k]; $("#full").checked = !!document.fullscreenElement; }
 function applySet() { document.documentElement.style.setProperty("--cr", cfg.cros); $("#fpsv").hidden = !cfg.fps; setVolume(cfg.vol, cfg.mus); }
-function setOpen(v) { $("#sett").hidden = !v; if (v) { showSet(); $("#rsum").textContent = rateSum(); $("#rcopy").hidden = !store.get("rate", []).some(r => r.v === K.VER); $("#sett").scrollTop = 0; } }
+function setOpen(v) { $("#sett").hidden = !v; if (v) { showSet(); $("#rsum").textContent = rateSum(); $("#rcopy").hidden = !rated().length; $("#sett").scrollTop = 0; } }
 function bindSet() {
   $("#rs").onclick = e => { const s = +e.target.dataset.s; if (!s || !G?.S.end) return; play("klik"); rateUI(s); net && !net.isHost ? net.send({ m: "zvj", s }) : rateIn("ja", s); };
-  $("#rcopy").onclick = () => { const t = `Pigeon Hunt ${K.VER}\n${rateSum(1)}`; navigator.clipboard?.writeText(t).then(() => { $("#rcopy").textContent = "Copied"; setTimeout(() => { $("#rcopy").textContent = "Copy ratings"; }, 1500); }, () => { $("#rsum").textContent = t; }); };
+  $("#rcopy").onclick = () => { const t = `Pigeon Hunt\n${rateSum(1)}`; navigator.clipboard?.writeText(t).then(() => { $("#rcopy").textContent = "Copied"; setTimeout(() => { $("#rcopy").textContent = "Copy ratings"; }, 1500); }, () => { $("#rsum").textContent = t; }); };
   const put = (k, v) => { cfg[k] = v; store.set("cfg", cfg); applySet(); showSet(); };
   for (const k in SETN) $("#" + k).oninput = e => put(k, +e.target.value); for (const k of ["invy", "fps"]) $("#" + k).onchange = e => put(k, e.target.checked);
   $("#vol").onchange = () => play("klik"); $("#cros").onchange = e => put("cros", e.target.value); $("#qual").onchange = e => { put("q", e.target.value); applyQ(); };
