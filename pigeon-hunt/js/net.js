@@ -1,7 +1,8 @@
 // Sobe preko WebRTC-a (PeerJS). Domaćin računa igru, ostali šalju svoje kretanje i radnje.
 import { VER, NET } from "./config.js";
 const PRE = "pigeonhunt-v5-", ABC = "ABCDEFGHJKLMNPRSTUVZ";
-const OLD = "The game was just updated and one of you still has the old version. Both of you: refresh the page, then open a new room.";
+// nova inačica objavljena je dok netko još ima staru stranicu: stara je sama uzme i vrati se u sobu (h.fresh), a ako to ne može, piše tko što treba
+const GOLD = "This page is from before the last update. Refresh it and join again.", HOLD = "Your friends still have the old version. Ask the host to refresh the page and invite you again.", newer = v => +v > +VER;
 let lib = null;
 // popis poslužitelja za spajanje; posrednik je tu samo ako je upisan u config.js
 async function ice() {
@@ -48,13 +49,13 @@ export class Net {
     await load(); this.isHost = true; const config = await ice(); return new Promise((ok, no) => {
       const p = this.peer = new window.Peer(PRE + code, tk ? { token: tk, config } : { config }), tm = setTimeout(() => { if (keep && tries < 12 && !this.code) { p.destroy(); this.host(code, tries + 4, keep, tk).then(ok, no); } else no(new Error("The room won't open. Check your internet and try again.")); }, 14000); /* nakon promjene mape pokušaj opet i kad istekne vrijeme */
       p.on("open", () => { clearTimeout(tm); this.code = code; ok(code); }); p.on("error", e => { if (e.type === "unavailable-id" && tries < (keep ? 12 : 4)) { clearTimeout(tm); p.destroy(); setTimeout(() => this.host(keep ? code : makeCode(), tries + 1, keep, tk).then(ok, no), keep ? 1200 : 0); } else if (!this.code) { clearTimeout(tm); no(new Error(MSG[e.type] || "The room won't open. Try again.")); } }); p.on("disconnected", () => { if (!p.destroyed) setTimeout(() => !p.destroyed && p.reconnect(), 1500); });
-      p.on("connection", c => { const mine = () => this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c; /* gost koji se vraća zove novom vezom s istim brojem */ c.on("open", () => this.lane(c, d => { if (d.m === "mv" && this.conns.get(c.peer) === c) this.h.msg(c.peer, d); })); c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return mine() ? this.drop(c.peer) : 0; if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (d.v !== VER) { c.send({ m: "ne", t: OLD }); setTimeout(() => c.close(), 400); return; } if (mine()) return; if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.drop(c.peer); this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f, d.b | 0); } else if (d.m === "hop") { const q = this.wait.get(c.peer); if (q?.c === c) this.enter(c, q.n, q.f, 3); } else if (this.conns.get(c.peer) === c) this.h.msg(c.peer, d); }); const bye = () => { if (mine()) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
+      p.on("connection", c => { const mine = () => this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c; /* gost koji se vraća zove novom vezom s istim brojem */ c.on("open", () => this.lane(c, d => { if (d.m === "mv" && this.conns.get(c.peer) === c) this.h.msg(c.peer, d); })); c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return mine() ? this.drop(c.peer) : 0; if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (d.v !== VER) { const w = newer(d.v), up = w ? this.h.fresh(d.v) : 0; c.send({ m: "ne", t: w ? HOLD : GOLD, v: VER, up }); setTimeout(() => c.close(), 400); return; } if (mine()) return; if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.drop(c.peer); this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f, d.b | 0); } else if (d.m === "hop") { const q = this.wait.get(c.peer); if (q?.c === c) this.enter(c, q.n, q.f, 3); } else if (this.conns.get(c.peer) === c) this.h.msg(c.peer, d); }); const bye = () => { if (mine()) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
     });
   }
   // ---- gost ---- id i tk: isti gost nakon što je preglednik ponovno učitao stranicu, pa ga domaćin prepozna i vrati mu tijelo
   async join(code, name, first, id = "", tk = "") {
     await load(); Object.assign(this, { cd: code, nm: name, f1: first ? 1 : 0 }); const config = await ice(); return new Promise((ok, no) => {
-      const p = this.peer = id ? new window.Peer(id, { token: tk, config }) : new window.Peer({ config }), fail = t => { if (this.code || this.closed) return; this.closed = true; clearTimeout(this.tm); p.destroy(); no(new Error(t)); };
+      const p = this.peer = id ? new window.Peer(id, { token: tk, config }) : new window.Peer({ config }), fail = (t, up) => { if (this.code || this.closed) return; this.closed = true; clearTimeout(this.tm); p.destroy(); no(Object.assign(new Error(t), { up })); };
       this.tm = setTimeout(() => fail("Can't reach the host. Is their game still open? If it is, try the same Wi-Fi."), 15000); this.no = fail; this.yes = () => { clearTimeout(this.tm); this.code = code; ok(this.id); };
       p.on("error", e => { if (this.rb) this.bad?.(); else if (!this.wt) fail(MSG[e.type] || "Couldn't connect. Try again."); }); p.on("disconnected", () => setTimeout(() => { if (!p.destroyed && p.disconnected) p.reconnect(); }, 1500));
       p.on("open", i => { this.id = i; if (!this.up && !this.rb) this.call(id ? 2 : 0); });
@@ -67,9 +68,10 @@ export class Net {
       c.on("data", d => {
         if (this.up !== c || !d || typeof d !== "object") return; if (d.m === "tu") { this.last.set("host", Date.now()); return; } if (this.last.has("host")) this.last.set("host", Date.now());
         if (d.m === "bok" && d.r && this.code) { ok(0); this.cut(2e4, "The host left, so the room is closed."); return; }
-        if (d.m === "bok" || d.m === "ne") { const t = d.m === "ne" ? d.t : "The host closed the room."; ok(t); return d.m === "bok" && this.code ? this.gone() : this.no(t); }
+        if (d.m === "ne" && newer(d.v) && this.h.fresh(d.v, this.cd)) { clearTimeout(this.tm); this.up = null; ok(1); return; }
+        if (d.m === "bok" || d.m === "ne") { const t = d.m === "bok" ? "The host closed the room." : /still has the old version/.test(d.t) ? HOLD : d.t; ok(t); return d.m === "bok" && this.code ? this.gone() : this.no(t, d.up || 0); }
         if (d.m === "cekaj") { const nw = !this.wt; st = this.wt = 1; clearTimeout(this.tm); ok(1); this.h.wait?.(d.map, this.cd, !!this.code || b > 0, d.fr, nw); return; }
-        if (st < 2) { if (d.m !== "ver" || d.v !== VER) { ok(OLD); return this.no(OLD); } /* domaćin još ima staru inačicu */ const was = !!this.code; st = 2; this.wt = 0; this.yes(); ok(1); if (was) this.h.back?.(d); return; }
+        if (st < 2) { if (d.m !== "ver" || d.v !== VER) { ok(HOLD); return this.no(HOLD, 0); } /* domaćin još ima staru inačicu */ const was = !!this.code; st = 2; this.wt = 0; this.yes(); ok(1); if (was) this.h.back?.(d); return; }
         this.h.msg("host", d);
       });
       c.on("close", () => { if (this.up !== c) return; ok(0); if (st) this.cut(); else if (!this.rb) this.no("The host closed the room."); });
