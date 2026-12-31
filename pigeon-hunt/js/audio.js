@@ -5,6 +5,8 @@ import { renderShots } from "./shots.js";
 let A = null, tapD = null, comp, fxG, heartG, musG, duckG, noise, wind, windG, ear = null, off = -1, MU = null; const vol = { fx: .7, mus: .6 };
 const now = () => off >= 0 ? off : A.currentTime;
 export const audioTime = t => { off = t; }; // samo za probno snimanje bez zvučnika
+// mobitel zvuk uspava kad netko nazove ili se otvori druga aplikacija: vrati ga čim se igra opet vidi, a najkasnije na prvi dodir
+export const wakeUp = c => { if (c && /^(suspended|interrupted)$/.test(c.state)) c.resume?.()?.catch?.(() => { }); }, wakeAudio = () => wakeUp(A);
 export function startAudio(ctx) {
   if (A) { A.resume?.(); return; } A = ctx || new (window.AudioContext || window.webkitAudioContext)(); const G = v => { const g = A.createGain(); g.gain.value = v; return g; };
   comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .18; const lim = A.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08; const pre = G(.8), post = G(.82); pre.connect(comp); comp.connect(lim); lim.connect(post); comp = post; post.connect(A.destination);

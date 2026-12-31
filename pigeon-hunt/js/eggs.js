@@ -46,7 +46,7 @@ export function step(G) {
 }
 // glazba krene, a jaje je jedno manje
 function music(G) {
-  const S = G.S, t = S.t, Q = S.hot, n = Q.n + 1, E = Q.n ? Q.E - 1 : Q.E, d = n === 1 ? EGG.g[0] : lerp(EGG.g[1], EGG.g[2], G.R()), old = Object.values(Q.O), a0 = eggAt(S, 0, t).a % TAU;
+  const S = G.S, t = S.t, Q = S.hot, n = Q.n + 1, E = Q.n ? Q.E - 1 : Q.E, d = n === 1 ? lerp(EGG.g0[0], EGG.g0[1], G.R()) : lerp(EGG.g[0], EGG.g[1], G.R()), old = Object.values(Q.O), a0 = eggAt(S, 0, t).a % TAU;
   S.hot = { ...Q, f: 1, n, E, O: {}, a0: r2(a0), w: EGG.w[E < 2 ? 2 : Math.min(n, 2) - 1] * (G.R() < .5 ? -1 : 1), ts: r2(t), te: r2(t + d), nx: r2(t + d) };
   for (const id of old) if (G.br[id]) hopOff(S, who(G, id), id === G.pid); G.emit({ k: "jaj", f: 1, d: r2(d), hot: S.hot, L: old });
 }

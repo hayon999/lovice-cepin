@@ -1,5 +1,5 @@
 // „Pigeon football” (lopta): golub je velika okrugla lopta s glavom svog igrača. Vrijedi svaki gol, a broji se onomu tko ju je zadnji udario.
-// Tko prvi zabije BALL.to golova, dobiva pismo. Istekne li vrijeme, dobiva ga lopta. Nakon gola lopta se vrati na sredinu. Svi gledaju teren iz istog kuta, kao na televiziji, pa W uvijek ide prema gore.
+// Tko prvi zabije BALL.to golova, dobiva pismo. Istekne li vrijeme, dobiva ga onaj tko vodi, a kod neriješenog lopta. Nakon gola lopta se vrati na sredinu. Svi gledaju teren iz istog kuta, kao na televiziji, pa W uvijek ide prema gore.
 // S.hot.z === 4 je znak te runde. S.hot.f: 0 svi lete na teren, 1 igra se, 5 kraj; go: zvižduk; u: kad istekne vrijeme; by, bt: igrač koji je zadnji pucao i kada
 // g: [{ id, pl, n: igrač koji je na početku ispred tog gola, a: kut }]; sc: golovi po igraču; gi, gt: u koji je gol lopta zadnje ušla i kada; ks: zadnji početak sa sredine; ko: do kada se poslije gola čeka. S.ln: x, y, z je sredina terena, a je smjer kamere.
 import { BALL, ZAR, clamp, lerp, damp, wrap } from "./config.js";
@@ -50,7 +50,7 @@ export function step(G) {
   if (!Q.f) { if (t >= Q.go) { S.hot = { ...Q, f: 1 }; G.emit({ k: "lopta", f: 1, hot: S.hot }); } return; }
   if (wait(S)) return;
   if (!b.kf && Math.hypot(b.x - S.ln.x, b.z - S.ln.z) > BALL.R - BALL.r + .3 && up(b) < ghAt(S)) { const i = mouth(S, b.x, b.z); if (i >= 0) return goal(G, i); }
-  if (t >= Q.u) finish(G, Q, "");
+  if (t >= Q.u) { const L = Object.entries(Q.sc).sort((x, y) => y[1] - x[1]); finish(G, Q, "", L[0] && L[0][1] > (L[1]?.[1] || 0) ? L[0][0] : ""); }
 }
 // gol: broji se onomu tko je loptu zadnji udario, a ako je nitko nije, najbližem lovcu
 function goal(G, i) {
@@ -61,10 +61,10 @@ function goal(G, i) {
 }
 // lopta izleti iz mreže i doleti na sredinu; igraču koji je lopta to napravi njegov ekran
 export function back(S, p) { const A = S.ln; tossB(p, [A.x, A.y, A.z], A.a, BALL.re[1], 2.6); p.lop = p.inG = 0; }
-function finish(G, H, by) {
-  const S = G.S, t = S.t, id = by ? Object.keys(S.players).find(o => S.players[o].pl === by) : G.pid, V = S.players[id], b = G.bird(); if (S.mode === "vrijeme") V.vr = Math.max(V.vr || 0, Math.min((V.vr || 0) + ZAR.sec, S.goal - lastS(V))); else V.pis = Math.min(S.need, V.pis + 1); V.golW = (V.golW || 0) + 1;
+function finish(G, H, by, ld = "") { // ld: vrijeme je isteklo, a on vodi
+  const S = G.S, t = S.t, id = by || ld ? Object.keys(S.players).find(o => S.players[o].pl === (by || ld)) : G.pid, V = S.players[id], b = G.bird(); if (S.mode === "vrijeme") V.vr = Math.max(V.vr || 0, Math.min((V.vr || 0) + ZAR.sec, S.goal - lastS(V))); else V.pis = Math.min(S.need, V.pis + 1); V.golW = (V.golW || 0) + 1;
   S.hot = { ...H, end: 1, f: 5, u: r1(t), w: id }; S.slow = by ? { k: .35, u: r1(t + .3) } : null;
-  G.emit({ k: "gol", id: by ? H.g[H.gi].id : "", w: V.pl, by, who: by ? id : "", n: V.pis, v: r1(V.vr || 0), hot: S.hot, slow: S.slow, x: r1(b.x), y: r1(b.y), z: r1(b.z) }); G.result("gol", V.pl, { lp: V.pl, by, g: by ? 1 : 0 });
+  G.emit({ k: "gol", id: by ? H.g[H.gi].id : "", w: V.pl, by, who: by ? id : "", n: V.pis, v: r1(V.vr || 0), hot: S.hot, slow: S.slow, x: r1(b.x), y: r1(b.y), z: r1(b.z) }); G.result("gol", V.pl, { lp: V.pl, by, g: by ? 1 : ld ? 2 : 0 });
 }
 
 // kamo bi lopta otišla: od mene, a ako je neki gol blizu i otprilike iza nje, ravno u njega. Isto računaju domaćin i strelica na travi

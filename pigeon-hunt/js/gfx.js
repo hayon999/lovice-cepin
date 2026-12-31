@@ -100,7 +100,9 @@ export function updateGfx(dt, t, focus) {
   const s = sun.shadow.camera.right * 2 / sun.shadow.mapSize.x * 4; snap.copy(focus).divideScalar(s).round().multiplyScalar(s); sun.target.position.copy(snap); sun.position.copy(snap).addScaledVector(SUN, 210);
   const key = goal.top.getHexString(); if (key !== envKey || (envAt && t > envAt)) { if (key !== envKey) { envAt = envKey ? t + 3 : 0; envKey = key; } else envAt = 0; buildEnv(); }
 }
+let shN = 0;
 export function draw(dt) {
+  { const m = renderer.shadowMap, n = frame || qual > 0 ? 1 : autoQ && frameT > 1 / 33 ? 3 : 2; m.autoUpdate = n < 2; if (n > 1 && (++shN % n === 0 || !sun.shadow.map)) m.needsUpdate = true; } // na najslabijoj slici sjene kasne sličicu ili dvije, a posla je upola manje
   if (qual > 0) composer.render(dt); else renderer.render(scene, camera);
   if (!autoQ) return; frameT = frameT * .95 + dt * .05; // sporo računalo samo dobije lakšu sliku
   if (document.hidden || dt > .4) return; if (frameT > 1 / 36) { slow += dt; if (slow > 5 && qual > 0) { setQuality(qual - 1, false); slow = -4; } } else slow = Math.max(0, slow - dt);
