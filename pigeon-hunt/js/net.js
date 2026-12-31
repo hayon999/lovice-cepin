@@ -17,25 +17,59 @@ export class Net {
   links() { return this.isHost ? [...this.conns.values(), ...[...this.wait.values()].map(q => q.c)] : this.up ? [this.up] : []; }
   hail(d) { for (const c of this.links()) if (c.open) c.send(d); }
   beat() {
-    const t = Date.now(), gap = t - this.tk; this.tk = t; if (this.closed) return; if (gap > 4000) for (const k of this.last.keys()) this.last.set(k, t); // i sami smo spavali, pa nitko nije kriv
+    const t = Date.now(), gap = t - this.tk; this.tk = t; if (this.closed) return; if (gap > 4000) for (const k of this.last.keys()) this.last.set(k, this.isHost ? t : t - 6500); // i sami smo spavali, pa nitko nije kriv; gost domaćinu da još 3,5 s
     if ((this.n = (this.n || 0) + 1) % 2 || gap > 1500) this.hail({ m: "tu" });
-    for (const [k, u] of [...this.last]) if (t - u > 10000) { this.last.delete(k); this.isHost ? this.drop(k) : this.gone("The connection to the room was lost. Join again with the code."); }
+    for (const [k, u] of [...this.last]) if (t - u > 10000) { this.last.delete(k); this.isHost ? this.drop(k) : this.cut(); }
   }
   drop(id) { this.last.delete(id); const c = this.conns.get(id) || this.wait.get(id)?.c; this.wait.delete(id); if (this.conns.delete(id)) this.h.left(id); try { c?.close(); } catch { /* već zatvoreno */ } }
   gone(t) { if (!this.closed) this.h.lost(t); }
   // tko je došao usred meča čeka na vezi i uđe čim meč završi
-  admit() { for (const [id, q] of [...this.wait]) { this.wait.delete(id); this.enter(q.c, q.n, q.f); } }
-  enter(c, n, f) { const why = this.h.join(c.peer, n, f); if (why === "busy") { this.wait.set(c.peer, { c, n, f }); c.send({ m: "cekaj", map: this.h.map?.() }); return; } if (why) { c.send({ m: "ne", t: why }); setTimeout(() => c.close(), 400); return; } this.conns.set(c.peer, c); c.send({ m: "ver", v: VER }); this.h.joined(c.peer); }
-  async host(code, tries = 0, keep = false) { // keep: ista soba nakon promjene mape, čekaj da se stari kod oslobodi
+  admit() { for (const [id, q] of [...this.wait]) { this.wait.delete(id); this.enter(q.c, q.n, q.f, q.b); } }
+  enter(c, n, f, b = 0) { const why = this.h.join(c.peer, n, f, b), r = why === "back"; if (why === "busy") { this.wait.set(c.peer, { c, n, f, b }); c.send({ m: "cekaj", map: this.h.map?.() }); return; } if (why && !r) { c.send({ m: "ne", t: why }); setTimeout(() => c.close(), 400); return; } this.conns.set(c.peer, c); c.send({ m: "ver", v: VER, r: r ? 1 : 0 }); this.h.joined(c.peer, r ? b : 0); }
+  async host(code, tries = 0, keep = false, tk = "") { // keep: ista soba nakon promjene mape, čekaj da se stari kod oslobodi; tk: isti domaćin nakon ponovnog učitavanja, pa čekanja nema
     await load(); this.isHost = true; return new Promise((ok, no) => {
-      const p = this.peer = new window.Peer(PRE + code), tm = setTimeout(() => { if (keep && tries < 12 && !this.code) { p.destroy(); this.host(code, tries + 4, keep).then(ok, no); } else no(new Error("The room won't open. Check your internet and try again.")); }, 14000); /* nakon promjene mape pokušaj opet i kad istekne vrijeme */
-      p.on("open", () => { clearTimeout(tm); this.code = code; ok(code); }); p.on("error", e => { if (e.type === "unavailable-id" && tries < (keep ? 12 : 4)) { clearTimeout(tm); p.destroy(); setTimeout(() => this.host(keep ? code : makeCode(), tries + 1, keep).then(ok, no), keep ? 1200 : 0); } else if (!this.code) { clearTimeout(tm); no(new Error(MSG[e.type] || "The room won't open. Try again.")); } }); p.on("disconnected", () => { if (!p.destroyed) setTimeout(() => !p.destroyed && p.reconnect(), 1500); });
-      p.on("connection", c => { c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return this.drop(c.peer); if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (d.v !== VER) { c.send({ m: "ne", t: OLD }); setTimeout(() => c.close(), 400); return; } if (!this.conns.has(c.peer) && !this.wait.has(c.peer)) this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f); } else if (this.conns.has(c.peer)) this.h.msg(c.peer, d); }); const bye = () => { if (this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
+      const p = this.peer = tk ? new window.Peer(PRE + code, { token: tk }) : new window.Peer(PRE + code), tm = setTimeout(() => { if (keep && tries < 12 && !this.code) { p.destroy(); this.host(code, tries + 4, keep, tk).then(ok, no); } else no(new Error("The room won't open. Check your internet and try again.")); }, 14000); /* nakon promjene mape pokušaj opet i kad istekne vrijeme */
+      p.on("open", () => { clearTimeout(tm); this.code = code; ok(code); }); p.on("error", e => { if (e.type === "unavailable-id" && tries < (keep ? 12 : 4)) { clearTimeout(tm); p.destroy(); setTimeout(() => this.host(keep ? code : makeCode(), tries + 1, keep, tk).then(ok, no), keep ? 1200 : 0); } else if (!this.code) { clearTimeout(tm); no(new Error(MSG[e.type] || "The room won't open. Try again.")); } }); p.on("disconnected", () => { if (!p.destroyed) setTimeout(() => !p.destroyed && p.reconnect(), 1500); });
+      p.on("connection", c => { const mine = () => this.conns.get(c.peer) === c || this.wait.get(c.peer)?.c === c; /* gost koji se vraća zove novom vezom s istim brojem */ c.on("data", d => { if (!d || typeof d !== "object") return; if (d.m === "bok") return mine() ? this.drop(c.peer) : 0; if (d.m === "tu") { if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.last.set(c.peer, Date.now()); return; } if (this.last.has(c.peer)) this.last.set(c.peer, Date.now()); if (d.m === "hi") { if (d.v !== VER) { c.send({ m: "ne", t: OLD }); setTimeout(() => c.close(), 400); return; } if (mine()) return; if (this.conns.has(c.peer) || this.wait.has(c.peer)) this.drop(c.peer); this.enter(c, String(d.n || "Player").slice(0, 14), !!d.f, d.b | 0); } else if (this.conns.get(c.peer) === c) this.h.msg(c.peer, d); }); const bye = () => { if (mine()) this.drop(c.peer); }; c.on("close", bye); c.on("error", bye); });
     });
   }
-  async join(code, name, first) {
-    await load(); return new Promise((ok, no) => { const p = this.peer = new window.Peer(); let done = false, inn = false; const fail = t => { if (!done) { done = true; this.closed = true; clearTimeout(tm); p.destroy(); no(new Error(t)); } }, tm = setTimeout(() => fail("Can't join the room. Check the code and make sure the host keeps the game open."), 15000); p.on("error", e => fail(MSG[e.type] || "Couldn't connect. Try again."));
-      p.on("open", id => { this.id = id; const c = this.up = p.connect(PRE + code, { reliable: true }); c.on("open", () => c.send({ m: "hi", n: name, f: first ? 1 : 0, v: VER })); c.on("data", d => { if (d.m === "tu") { this.last.set("host", Date.now()); return; } if (this.last.has("host")) this.last.set("host", Date.now()); if (d.m === "bok") return inn ? this.gone() : fail("The host closed the room."); if (d.m === "ne") return fail(d.t); if (d.m === "cekaj") { clearTimeout(tm); this.h.wait?.(d.map, code); return; } if (!done) { if (d.m !== "ver" || d.v !== VER) return fail(OLD); /* domaćin još ima staru inačicu */ done = inn = true; clearTimeout(tm); this.code = code; ok(id); } if (d.m !== "ver") this.h.msg("host", d); }); c.on("close", () => inn ? !this.closed && this.h.lost() : fail("The host closed the room.")); }); });
+  // ---- gost ---- id i tk: isti gost nakon što je preglednik ponovno učitao stranicu, pa ga domaćin prepozna i vrati mu tijelo
+  async join(code, name, first, id = "", tk = "") {
+    await load(); Object.assign(this, { cd: code, nm: name, f1: first ? 1 : 0 }); return new Promise((ok, no) => {
+      const p = this.peer = id ? new window.Peer(id, { token: tk }) : new window.Peer(), fail = t => { if (this.code || this.closed) return; this.closed = true; clearTimeout(this.tm); p.destroy(); no(new Error(t)); };
+      this.tm = setTimeout(() => fail("Can't reach the host. Is their game still open? If it is, try the same Wi-Fi."), 15000); this.no = fail; this.yes = () => { clearTimeout(this.tm); this.code = code; ok(this.id); };
+      p.on("error", e => { if (this.rb) this.bad?.(); else if (!this.wt) fail(MSG[e.type] || "Couldn't connect. Try again."); }); p.on("disconnected", () => setTimeout(() => { if (!p.destroyed && p.disconnected) p.reconnect(); }, 1500));
+      p.on("open", i => { this.id = i; if (!this.up && !this.rb) this.call(id ? 2 : 0); });
+    });
+  }
+  // nazovi domaćina. b: 0 prvi put, 1 veza je pukla, 2 stranica je ponovno učitana. Javi 1 kad smo unutra ili čekamo kraj meča, inače razlog ili 0
+  call(b) {
+    const c = this.up = this.peer.connect(PRE + this.cd, { reliable: true }); let st = 0; return new Promise(ok => {
+      if (!c) return ok(0); this.bad = () => ok(0); c.on("open", () => c.send({ m: "hi", n: this.nm, f: this.f1, v: VER, b }));
+      c.on("data", d => {
+        if (this.up !== c || !d || typeof d !== "object") return; if (d.m === "tu") { this.last.set("host", Date.now()); return; } if (this.last.has("host")) this.last.set("host", Date.now());
+        if (d.m === "bok" || d.m === "ne") { const t = d.m === "ne" ? d.t : "The host closed the room."; ok(t); return d.m === "bok" && this.code ? this.gone() : this.no(t); }
+        if (d.m === "cekaj") { st = this.wt = 1; clearTimeout(this.tm); ok(1); this.h.wait?.(d.map, this.cd, !!this.code || b > 0); return; }
+        if (st < 2) { if (d.m !== "ver" || d.v !== VER) { ok(OLD); return this.no(OLD); } /* domaćin još ima staru inačicu */ const was = !!this.code; st = 2; this.wt = 0; this.yes(); ok(1); if (was) this.h.back?.(d); return; }
+        this.h.msg("host", d);
+      });
+      c.on("close", () => { if (this.up !== c) return; ok(0); if (st) this.cut(); else if (!this.rb) this.no("The host closed the room."); });
+    });
+  }
+  // veza je pukla, a domaćin se nije oprostio (poziv, druga aplikacija, druga mreža): zovi ga opet dok se ne javi
+  async cut() {
+    if (this.closed || this.rb) return; this.rb = 1; this.last.delete("host"); this.h.cut?.(); const r = await this.again(9e4); this.rb = 0; if (this.closed || r === 1) return;
+    const t = r || "The connection to the room was lost. Join again with the code."; this.code ? this.h.lost(t) : this.no(t);
+  }
+  async again(ms) {
+    const W = m => new Promise(r => setTimeout(r, m)), p = this.peer, hang = () => { const c = this.up; this.up = null; try { c?.close(); } catch { /* već zatvoreno */ } }; let u = Date.now() + ms, n = 0; hang();
+    while (!this.closed && !p.destroyed && Date.now() < u) {
+      if (document.hidden) { u = Date.now() + ms; await W(600); continue; } // dok je u drugoj aplikaciji, vrijeme stoji
+      if (n++ % 3 === 2 && p.open) p.disconnect(); // ni poslužitelj soba se ne javlja: prijavi se ispočetka pod istim brojem
+      if (p.disconnected && !p.destroyed) try { p.reconnect(); } catch { /* već se spaja */ } for (let i = 0; i < 25 && !p.open; i++) await W(160);
+      if (p.open) { const r = await Promise.race([this.call(1), W(7000)]); if (r) return r; hang(); } await W(900);
+    }
+    return 0;
   }
   send(d, skip) { if (this.isHost) { for (const [id, c] of this.conns) if (id !== skip && c.open) c.send(d); } else if (this.up?.open) this.up.send(d); }
   to(id, d) { const c = this.conns.get(id); if (c?.open) c.send(d); }

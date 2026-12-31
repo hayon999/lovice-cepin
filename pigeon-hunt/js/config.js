@@ -1,7 +1,8 @@
 // Pravila i podaci igre. Ovdje se najlakše mijenja balans.
 // mapa: ?map=snow|city u adresi, inače spremljeni izbor; oko Božića je početna snježna
 const _q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("map") : null, _s = (() => { try { return JSON.parse(localStorage.getItem("ph-map")); } catch { return null; } })(), _d = new Date(), _xmas = _d.getMonth() === 11 || _d.getMonth() === 0 && _d.getDate() <= 6;
-export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
+const _i = (() => { try { const r = JSON.parse(sessionStorage.getItem("ph-in")); return Date.now() - r.t < 6e5 ? r.m : null; } catch { return null; } })(); // tko se vraća u sobu, treba njezinu mapu
+export const MAPS = { city: "City", snow: "Snowy Village", random: "Random" }, MAP_PICK = MAPS[_q] ? _q : MAPS[_i] ? _i : MAPS[_s] ? _s : _xmas ? "snow" : "random", MAP = MAP_PICK === "random" ? (Math.random() < .5 ? "snow" : "city") : MAP_PICK, SNOW = MAP === "snow";
 export const VER = "17";             // ocjene mečeva vode se po inačici
 // završnica: teta Ruža dođe u krug s kruhom i cijelo jato potrči k njoj; pravi golub mora do nje i kraj nje izdržati hold sekundi. r: koliko blizu, time: koliko ona čeka, back: koliko sekundi sata izgubi tko ne uspije, more: koliko se još igra na istom mjestu nakon krađe, d: koliko daleko od goluba stane, w: koliko jato okleva
 export const FIN = { r: 2.3, hold: 1.3, time: 11, back: 10, more: 14, d: [11, 19], w: .9, near: 6, safe: 1.2 };
