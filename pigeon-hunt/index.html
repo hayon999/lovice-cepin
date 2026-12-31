@@ -48,5 +48,21 @@
 <div id="dw" hidden><div class="dh"><b id="dwa"></b><h2 id="dwb"></h2><p id="dwc"></p><div class="dwt"><i></i></div></div><span id="dwm" aria-hidden="true"></span><div class="dk"><div id="dwi" role="group" aria-label="Colours"></div><div class="db"><button type="button" id="dwu">Undo</button><button type="button" id="dwd" class="big">Done</button></div><button type="button" id="dws"></button></div></div>
 <div id="end" class="scr" hidden><div class="endbox"><h1 id="et"></h1><div id="est" hidden></div><p id="ed" class="lead"></p><p id="dend" hidden></p><p id="etip"></p><table id="es" hidden></table><div class="ebot"><div id="clips"><h3>Best moments, ready to share</h3><div id="clist"></div></div><button type="button" id="nx" hidden></button></div><div id="rate"><span id="rq"></span><div id="rs"><button data-s="1" aria-label="1 star">★</button><button data-s="2" aria-label="2 stars">★</button><button data-s="3" aria-label="3 stars">★</button><button data-s="4" aria-label="4 stars">★</button><button data-s="5" aria-label="5 stars">★</button></div></div><div class="row"><button id="again" class="big">Play again</button><button id="same" hidden>Same role again</button><button id="toinv" aria-label="Play with friends" hidden><i>Play with friends</i><u>Friends</u></button><button id="stats">Stats</button><button id="toroom">Back to room</button><button id="tomenu" class="ghost">Menu</button></div><p class="note" id="en"></p></div></div>
 <div id="clip" hidden><canvas id="cv" width="720" height="1280"></canvas><div class="cside"><label class="f" id="cme" hidden>Your name<input id="cyou" maxlength="14" autocomplete="off" spellcheck="false"></label><label class="f" id="cfr">Dare a friend<input id="cname" maxlength="14" placeholder="Their name" autocomplete="off" spellcheck="false"></label><button id="csave" class="big">Save video</button><button id="cshare" hidden>Share</button><button id="clink">Copy dare link</button><button id="cvox" class="ghost" hidden>🎤 Your voice: on</button><button id="cnext">Next clip</button><button id="cback" class="ghost">Back</button><p class="note" id="cnote"></p></div></div>
-<div id="load" class="scr"><div class="col"><h1 class="logo"><img src="img/logo.svg" alt="Pigeon Hunt" width="823" height="440"></h1><p class="lead" id="lt">Building the city…</p><div class="bar"><i></i></div><div class="tip" id="ttip"></div></div></div>
-<script type="module" src="js/main.js?v=18"></script></body></html>
+<div id="load" class="scr"><div class="col"><h1 class="logo"><img src="img/logo.svg" alt="Pigeon Hunt" width="823" height="440"></h1><p class="lead" id="lt">Building the city…</p><div class="bar"><i></i></div><button id="lre" class="big" hidden>Try again</button><div class="tip" id="ttip"></div></div></div>
+<script>
+/* Stranica se zna ne učitati do kraja (veza pukne, preglednik je prestar): igrač tada pročita zašto i dobije gumb. Jednom se učita ponovno i sama. */
+(function () {
+  var t = document.getElementById("lt"), b = document.getElementById("lre"), k = "ph-rl", H = window.HTMLScriptElement, old = !(H && H.supports && H.supports("importmap")), did = 0;
+  function was() { try { return +sessionStorage.getItem(k) || 0; } catch (e) { return 0; } }
+  function again() { try { sessionStorage.setItem(k, Date.now()); } catch (e) { } location.reload(); }
+  window.__bad = function (m, end) { if (window.__ready === 1) return; t.textContent = m; b.hidden = !!end; };
+  window.__net = function () {
+    if (did++) return; if (old) return window.__bad("This browser is too old for the game. Update it, or play on another device.", 1);
+    if (navigator.onLine === false) { window.__bad("You're offline."); return addEventListener("online", again); }
+    window.__bad("The connection dropped while loading."); if (Date.now() - was() > 3e4) setTimeout(again, 1200);
+  };
+  b.onclick = again; addEventListener("error", function () { if (old && !window.__go) window.__net(); });
+  setTimeout(function () { if (window.__go || did) return; t.textContent = "Slow connection. Still loading…"; setTimeout(function () { if (!window.__go) b.hidden = false; }, 2e4); }, 15e3);
+})();
+</script>
+<script type="module" src="js/main.js?v=18" onerror="__net()"></script></body></html>

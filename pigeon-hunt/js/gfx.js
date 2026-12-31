@@ -94,7 +94,7 @@ export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add
 export function warmFor(o) { renderer.setRenderTarget(composer.renderTarget1); renderer.compile(o, camera, scene); renderer.setRenderTarget(null); }
 // programi za crtanje počnu se prevoditi čim grad stoji, u pozadini, a ne tek kad se prva slika već čeka
 export function warm() { updateGfx(0, 0, camera.position); renderer.setRenderTarget(composer.renderTarget1); renderer.compile(scene, camera); renderer.setRenderTarget(null); }
-let envKey = "", envAt = 0; export const lost = () => renderer.getContext().isContextLost();
+let envKey = "", envAt = 0; export const lost = () => !!renderer?.getContext().isContextLost();
 const snap = new THREE.Vector3();
 export function updateGfx(dt, t, focus) {
   const k = damp(wk, dt); for (const c of KC) cur[c].lerp(goal[c], k); for (const n of KN) cur[n] += (goal[n] - cur[n]) * k;
