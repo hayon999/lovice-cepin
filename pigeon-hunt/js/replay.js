@@ -1,7 +1,7 @@
 // Isječci: pamti zadnjih 15 sekundi, bira najbolje trenutke i crta ih okomito (9:16) za spremanje.
 import * as THREE from "three";
 import { DISKO, KIP, clamp, lerp, wrap, TYPES } from "./config.js";
-import { ray, sees as sees0, veil, leafy as leafy0, inCrown, ruzaSpots, groundY, boxes, nearby } from "./world.js";
+import { ray, sees as sees0, veil, leafy as leafy0, inCrown, ruzaSpots, groundY, boxes, rails, nearby } from "./world.js";
 import { commonAt, setQ, COMMON_N } from "./sim.js";
 import { offMix } from "./offend.js";
 import { nudeMix } from "./nude.js";
@@ -17,6 +17,7 @@ import { paper, sketch, points, RATIO } from "./bag.js";
 let posts = [], postN = -1;
 function cramped(e, A) {
   if (postN !== boxes.length) { postN = boxes.length; posts = boxes.filter(b => b.y1 - b.y0 > 1.6 && Math.max(b.x1 - b.x0, b.z1 - b.z0) < 1.4); } const X = A.x - e.x, Z = A.z - e.z, L = Math.hypot(X, Z); if (L < 1) return false;
+  for (const [x0, z0, x1, z1, h] of rails) { const rx = x1 - x0, rz = z1 - z0, D = X * rz - Z * rx; if (Math.abs(D) < 1e-6) continue; const s = ((x0 - e.x) * rz - (z0 - e.z) * rx) / D, q = ((x0 - e.x) * Z - (z0 - e.z) * X) / D; if (s > -.02 && s < 1 && s * L < 5 && q > -.05 && q < 1.05 && e.y + (A.y - e.y) * s < h + .15) return true; }
   for (const b of posts) { if (b.y1 < e.y - .2 || b.y0 > e.y + 1.5) continue; const x = (b.x0 + b.x1) / 2 - e.x, z = (b.z0 + b.z1) / 2 - e.z, u = (x * X + z * Z) / L; if (u < -.3 || u > Math.min(9, L - .5)) continue; const r = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, d = Math.max(u, .3); if (Math.abs(x * Z - z * X) / L - r < d * .32 && r * 2 / d > .085) return true; }
   return false;
 }

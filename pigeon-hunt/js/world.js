@@ -11,6 +11,7 @@ export const crowns = [];     // krošnje: {x,y,z,r}
 export const vents = [];      // zračni otvori koji lovce izbace na krov
 export const letterSpots = [];// {x,y,z,name}
 export const ruzaSpots = [];
+export const rails = [];      // ograde bez sudara: [x0, z0, x1, z1, visina]; samo za kameru u videima
 export const hunterSpawns = [];
 export const QUARTERS = [];    // {name, x, z, r, letters: [indeksi], ruza: [indeksi]}; runda se igra u jednoj četvrti
 export const lampPos = [];
@@ -366,7 +367,7 @@ export function buildWorld({ grass = 9000 } = {}) {
   { const x = 138, z = -72; M.cyl("glatko", x, 0, z, 4.6, 3, 15, C("#f7f1e4"), 18); M.cyl("cigla", x, 0, z, 4.8, 4.7, 1.6, C("#c08a68"), 18); M.geo("crijep", new THREE.ConeGeometry(3.7, 3.8, 18), WHITE, new THREE.Matrix4().makeTranslation(x, 16.9, z)); M.box("drvo", x - 4.9, 0, z - .8, x - 4.3, 2.4, z + .8, C("#6b3f2a"), .4); box(x - 3.6, 0, z - 3.6, x + 3.6, 15, z + 3.6, "zgrada"); box(x - 2, 15, z - 2, x + 2, 17.4, z + 2, "krov"); box(x - .8, 17.4, z - .8, x + .8, 18.6, z + .8, "krov"); letterSpots.push({ x, y: 18.6, z });
     const bl = new THREE.Group(), bm = new Mesher(); for (let i = 0; i < 4; i++) { const m = new THREE.Matrix4().makeRotationZ(i * Math.PI / 2); bm.geo("drvo", new THREE.BoxGeometry(.25, 9, .2).translate(0, 4.5, 0), C("#7a5638"), m); bm.geo("tkanina", new THREE.PlaneGeometry(1.7, 6.8).translate(.95, 5.3, 0), C("#f4ead2"), m); for (let q = 0; q < 6; q++) bm.geo("drvo", new THREE.BoxGeometry(1.8, .07, .08).translate(.9, 2 + q * 1.3, .05), C("#7a5638"), m); } bm.build(mats, bl); bl.position.set(x - 4.2, 14, z); bl.rotation.y = -Math.PI / 2; W.blades = bl; root.add(bl); }
   { const x0 = 134, z0 = 2; const top = house(x0, z0, x0 + 13, z0 + 18, 1, C("#b24a38"), false); letterSpots.push({ x: x0 + 6.5, y: top, z: z0 + 9, snap: 1 }); for (let i = 0; i < 9; i++) { const hx = 122 + r() * 30, hz = -44 + r() * 38; M.geo("tkanina", new THREE.CylinderGeometry(1.1, 1.1, 1.5, 18).rotateZ(Math.PI / 2), C("#d8b45a"), new THREE.Matrix4().makeRotationY(r() * 3).setPosition(hx, 1.1, hz)); box(hx - .9, 0, hz - .9, hx + .9, 2.1, hz + .9, "bala"); } }
-  for (let z = -150; z < 150; z += 4) if (Math.abs(z + 52) > 8 && Math.abs(z - 47) > 8) { M.box("drvo", 117.9, 0, z, 118.1, 1.1, z + .16, C("#8d6b4a"), .5); for (const y of [.45, .85]) M.box("drvo", 117.95, y, z, 118.05, y + .12, z + 4, C("#9a7753"), .5); }
+  for (let z = -150; z < 150; z += 4) if (Math.abs(z + 52) > 8 && Math.abs(z - 47) > 8) { rails.push([118, z, 118, z + 4, 1.1]); M.box("drvo", 117.9, 0, z, 118.1, 1.1, z + .16, C("#8d6b4a"), .5); for (const y of [.45, .85]) M.box("drvo", 117.95, y, z, 118.05, y + .12, z + 4, C("#9a7753"), .5); }
   for (let i = 0, n = 0; i < 500 && n < 34; i++) { const x = 121 + r() * 36, z = 34 + r() * 116; if (tree.some(t => Math.hypot(t.x - x, t.z - z) < 7) || Math.abs(z - 47) < 6) continue; addTree(x, z, r() < .4 ? "topola" : "lipa", .95 + r() * .5); n++; } for (const z of [-140, -122, -104, -30]) addTree(152 + r() * 5, z, "topola", 1.2); for (let z = -140; z < 150; z += 19) if (Math.abs(z + 52) > 8 && Math.abs(z - 47) > 8 && Math.abs(z + 5) > 12) addTree(80.5, z, z % 2 ? "jesen" : "lipa", .8);
 
   // ---- mjesta za pisma, Ružu i zračne otvore na krovovima ----
