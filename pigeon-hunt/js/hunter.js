@@ -2,6 +2,7 @@
 import { seeThru } from "./xray.js";
 import * as THREE from "three";
 import { GLTFLoader } from "../vendor/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "../vendor/addons/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "../vendor/addons/utils/SkeletonUtils.js";
 import { clamp, damp, lerp, wrap, SNOW } from "./config.js";
 import { fabric, dotTex } from "./textures.js";
@@ -14,13 +15,16 @@ import { birdParts, PG_TOP } from "./birdy.js";
 import { feather } from "./pigeon.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty", sokolar: "hank", kaskader: "rocco" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5, sokolar: 2 };
+// likovi su sažeti (tools/pack_models.mjs), a preuzimaju se čim se skripta pokrene, dok se grad još gradi; na lošoj vezi proba se triput
+const got = {}, grab = f => got[f] ??= (async () => { for (let n = 0; ; n++) try { const r = await fetch(new URL(`../models/small/${f}.glb`, import.meta.url)); if (!r.ok) throw new Error(`${f} ${r.status}`); return await r.arrayBuffer(); } catch (e) { if (n > 1) { got[f] = null; throw e; } await new Promise(r => setTimeout(r, 700 + n * 1500)); } })();
+for (const f of Object.values(FILE)) grab(f).catch(() => { });
 // novi likovi se učitaju u pozadini, tek kad je izbornik već otvoren
 let more = null; export const loadMore = () => more ??= load(MORE).catch(() => { more = null; }), hasAll = kinds => kinds.every(k => !MORE[k] || src[k]);
 export const loadHunters = onStep => load(FILE, onStep);
 async function load(list, onStep) {
-  const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); let n = 0;
+  const fab = fabric(); fab.repeat.set(9, 9); const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); let n = 0;
   await Promise.all(Object.entries(list).map(async ([k, f]) => {
-    const g = (await L.loadAsync(new URL(`../models/${f}.glb`, import.meta.url).href)).scene;
+    const g = (await L.parseAsync(await grab(f), "")).scene; got[f] = null;
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material; if (m.name === "cloth") { m.normalMap = fab; m.normalScale.set(.35, .35); } if (m.name === "eye") o.castShadow = false; if (SNOW && m.name === "cloth" && DARK[k]) { const c = o.geometry.attributes.color, d = new THREE.Color(DARK[k]); for (let i = 0; i < c.count; i++) if (Math.min(c.getX(i), c.getY(i), c.getZ(i)) > .55) c.setXYZ(i, d.r, d.g, d.b); c.needsUpdate = true; } } }); src[k] = g; onStep?.(++n);
   }));
 }
@@ -65,6 +69,9 @@ export function crownMesh(r = .12) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(r * .15, 10, 8), m), j = new THREE.Mesh(new THREE.SphereGeometry(r * .13, 8, 6), mat(i % 2 ? "krg" : "krr", { color: i % 2 ? "#57c785" : "#e5533d", roughness: .25 })); b.position.set(Math.sin(a) * r * 1.16, r * 1.33, Math.cos(a) * r * 1.16); const e = a + Math.PI / n; j.position.set(Math.sin(e) * r * 1.05, r * .3, Math.cos(e) * r * 1.05); g.add(b, j); }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
+// likovi za idući meč slažu se jedan po jedan dok igrač gleda izbornik, pa dodir na Play ne čeka
+const spare = {}; export const person = k => spare[k]?.pop() || new Person(k);
+export function spareOne() { for (const k of [...Object.keys(FILE), ...Object.keys(MORE)]) if (k !== "ruza" && src[k] && !spare[k]?.length) { const o = new Person(k); (spare[k] ??= []).push(o); return o; } return null; }
 export class Person {
   constructor(kind) {
     this.kind = kind; this.group = new THREE.Group(); const m = SkeletonUtils.clone(src[kind]); this.group.add(m); this.B = {}; this.R = {}; this.mq = {}; this.mp = {};

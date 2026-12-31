@@ -11,8 +11,10 @@ export function tex(c, { srgb = true, repeat = true } = {}) {
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = ANISO; return t;
 }
+const GREY = Array.from({ length: 256 }, (_, v) => `rgb(${v},${v},${v})`); // boja koja se ponavlja kao isti tekst crta se brže
 function speckle(g, w, h, n, r, alpha, a = 0, b = 255) {
-  for (let i = 0; i < n; i++) { const v = a + r() * (b - a) | 0; g.fillStyle = `rgba(${v},${v},${v},${alpha * r()})`; const s = 1 + r() * 2.5; g.fillRect(r() * w, r() * h, s, s); }
+  for (let i = 0; i < n; i++) { g.fillStyle = GREY[a + r() * (b - a) | 0]; g.globalAlpha = alpha * r(); const s = 1 + r() * 2.5; g.fillRect(r() * w, r() * h, s, s); }
+  g.globalAlpha = 1;
 }
 function blotch(g, w, h, n, r, cols, alpha) {
   for (let i = 0; i < n; i++) {
@@ -28,11 +30,11 @@ function blotch(g, w, h, n, r, cols, alpha) {
 // visinska slika u normal mapu
 export function normalFrom(c, strength = 2) {
   const w = c.width, h = c.height, s = c.getContext("2d").getImageData(0, 0, w, h).data, [o, g] = canvas(w, h), im = g.createImageData(w, h), d = im.data;
-  const H = (x, y) => s[(((y + h) % h) * w + (x + w) % w) * 4] / 255;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (H(x - 1, y) - H(x + 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength, l = 1 / Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+  const k = strength / 255;
+  for (let y = 0; y < h; y++) { const o0 = y * w, up = (y + 1) % h * w, dn = (y + h - 1) % h * w; for (let x = 0; x < w; x++) {
+    const dx = (s[(o0 + (x ? x - 1 : w - 1)) * 4] - s[(o0 + (x + 1 < w ? x + 1 : 0)) * 4]) * k, dy = (s[(up + x) * 4] - s[(dn + x) * 4]) * k, l = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (o0 + x) * 4;
     d[i] = (dx * l * .5 + .5) * 255; d[i + 1] = (dy * l * .5 + .5) * 255; d[i + 2] = (l * .5 + .5) * 255; d[i + 3] = 255;
-  }
+  } }
   g.putImageData(im, 0, 0); return o;
 }
 
@@ -158,7 +160,9 @@ export function farTree() {
 export function waterNormal() {
   const S = 256, [c, g] = canvas(S), im = g.createImageData(S, S), d = im.data, r = rng(12), W = [];
   for (let i = 0; i < 26; i++) W.push([(r() * 13 | 0) - 6, (r() * 13 | 0) - 6, r() * 6.28, .4 + r()]);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = 0; for (const [a, b, p, k] of W) v += Math.sin((a * x + b * y) / S * 6.2832 + p) * k; const q = 128 + v * 9, i = (y * S + x) * 4; d[i] = d[i + 1] = d[i + 2] = q; d[i + 3] = 255; }
+  const v = new Float64Array(S * S), u = 6.2832 / S; // sin(a + b) iz dviju malih tablica umjesto 1,7 milijuna sinusa
+  for (const [a, b, p, k] of W) { const sx = [], cx = []; for (let x = 0; x < S; x++) { sx.push(Math.sin(a * x * u + p)); cx.push(Math.cos(a * x * u + p)); } for (let y = 0; y < S; y++) { const sy = Math.sin(b * y * u) * k, cy = Math.cos(b * y * u) * k; for (let x = 0; x < S; x++) v[y * S + x] += sx[x] * cy + cx[x] * sy; } }
+  for (let i = 0; i < S * S; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 128 + v[i] * 9; d[i * 4 + 3] = 255; }
   g.putImageData(im, 0, 0); return tex(normalFrom(c, 7), { srgb: false });
 }
 export function sign(text, bg, fg, w = 512, h = 160) {

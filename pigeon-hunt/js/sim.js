@@ -128,10 +128,11 @@ function places(q) {
   // otvoreno mjesto: jato stoji na ravnom, a s ruba kruga na barem osam strana vidi se cijelo
   for (let i = -E; i <= E; i += 6) for (let j = -E; j <= E; j += 6) {
     const x = Q.x + i, z = Q.z + j; if (Math.hypot(i, j) > E || Math.abs(x) > 134 || Math.abs(z) > 134) continue; let n = 0;
-    for (let k = 0; k < 48; k++) { const a = k * 2.4, d = Math.sqrt((k + .5) / 48) * SWAP.fl, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, y = birdFloor({ x: px, y: 1.5, z: pz }); if (y > -1 && y < 1.4 && dry(px, pz) && flat(px, pz, .6, y)) n++; } if (n < 33) continue; const P = [];
+    for (let k = 0; k < 48; k++) { const a = k * 2.4, d = Math.sqrt((k + .5) / 48) * SWAP.fl, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, y = birdFloor({ x: px, y: 1.5, z: pz }); if (y > -1 && y < 1.4 && dry(px, pz) && flat(px, pz, .6, y)) n++; } if (n < 33) continue; const P = []; W.nearby(x - 27, z - 27, x + 27, z + 27); // zrake idu najviše 25 m od mjesta
     for (let k = 0; k < 16; k++) for (const d of [16, 14.5, 18]) { const a = k * .3927, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!stand(px, pz)) continue; const y = Math.max(.02, floorAt(px, pz, 1)); let s = 0; for (const [u, w] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) if (W.sees({ x: px, y: y + EYE, z: pz }, { x: x + u, y: 1, z: z + w })) s++; if (s > 3 && W.crownBetween({ x: px, y: y + EYE, z: pz }, { x, y: 1, z }) < 1) { P.push([r1(px), y, r1(pz), a]); break; } }
     if (P.length < 8) continue; let m = 0, t = 0; W.near(x, z, 28, b => { if (b.y1 > 2.2 && b.y0 < 2) m++; if (SNOW && b.tag === "deblo" && Math.hypot(b.x0 - x, b.z0 - z) < 12) t++; }); L.push({ x, z, v: n / 48 + P.length / 16 + Math.min(m, 9) * .05 - t * .15, P }); // zgrade i drveće uz rub, da mjesto ne bude prazna ledina
   }
+  W.nearby();
   for (const c of L.sort((a, b) => b.v - a.v)) {
     if (C.length > 4) break; if ([...AR.flat(), ...C].some(e => Math.hypot(e.x - c.x, e.z - c.z) < 22)) continue; const r = rng(9100 + q * 31 + C.length), H = [];
     for (let k = 0; k < 1500 && H.length < COMMON_N; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * SWAP.fl, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, y = birdFloor({ x, y: 1.5, z }); if (y < -1 || y > 1.4 || H.some(h => Math.hypot(h.x - x, h.z - z) < 1.75) || !dry(x, z) || !flat(x, z, 1.3, y) || SNOW && trunk(x, z)) continue; H.push({ x, y, z, R: 1.3, p: r() * 9, s: 1 }); }

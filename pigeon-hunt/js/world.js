@@ -21,13 +21,16 @@ export const onIce = (x, z) => ICE.r > 0 && Math.hypot(x - ICE.x, z - ICE.z) < I
 const G = 8, grid = new Map();
 const key = (i, j) => i * 1000 + j;
 function box(x0, y0, z0, x1, y1, z1, tag) {
-  const b = { x0, y0, z0, x1, y1, z1, tag }; boxes.push(b);
+  const b = { x0, y0, z0, x1, y1, z1, tag, nq: 0 }; boxes.push(b);
   for (let i = Math.floor(x0 / G); i <= Math.floor(x1 / G); i++) for (let j = Math.floor(z0 / G); j <= Math.floor(z1 / G); j++) { const k = key(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }
   return b;
 }
+let nearN = 0, nearD = 0; // svaka se kutija javi jednom: prati se oznakom na njoj, a poziv unutar poziva svojim popisom
 export function near(x, z, r, fn) {
-  const seen = new Set();
-  for (let i = Math.floor((x - r) / G); i <= Math.floor((x + r) / G); i++) for (let j = Math.floor((z - r) / G); j <= Math.floor((z + r) / G); j++) { const l = grid.get(key(i, j)); if (l) for (const b of l) if (!seen.has(b)) { seen.add(b); fn(b); } }
+  const i0 = Math.floor((x - r) / G), i1 = Math.floor((x + r) / G), j0 = Math.floor((z - r) / G), j1 = Math.floor((z + r) / G);
+  if (i0 === i1 && j0 === j1) { const l = grid.get(key(i0, j0)); if (l) for (const b of l) fn(b); return; }
+  const id = ++nearN, seen = nearD++ ? new Set() : null;
+  try { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = grid.get(key(i, j)); if (l) for (const b of l) { if (seen) { if (seen.has(b)) continue; seen.add(b); } else { if (b.nq === id) continue; b.nq = id; } fn(b); } } } finally { nearD--; }
 }
 // vanjska kamera ne smije stajati u zidu ni tik uza nj: kugla polumjera r oko nje istisne se iz svake kutije
 export function roomy(p, r = .4) {
