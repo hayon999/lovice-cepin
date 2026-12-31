@@ -17,7 +17,7 @@ function make() {
 }
 // hunter: oči onoga tko lovi; samo njemu iznad trampolina skakuće strelica
 export function hopDraw(t, S, cam, hunter) {
-  const T = !S.scene && (S.ph === "race" || S.clip) && S.fin?.T; if (!G) { if (!T || !sc) return; G = make(); } if (T !== was) { if (T && !was) t0 = t; was = T || null; if (!T) hit = [-9, -9]; }
+  const T = !S.scene && !S.du && (S.ph === "race" || S.clip) && S.fin?.T; if (!G) { if (!T || !sc) return; G = make(); } if (T !== was) { if (T && !was) t0 = t; was = T || null; if (!T) hit = [-9, -9]; }
   G.forEach((o, i) => {
     const q = T && T[i]; o.g.visible = !!q; if (!q) return; const u = S.clip ? 1 : clamp((t - t0 - .25 - i * .12) / .45, 0, 1), k = u >= 1 ? 1 : 1 - Math.cos(u * 4.2) * (1 - u) ** 1.6, w = t - hit[i], d = w >= 0 && w < 1.6 ? Math.exp(-w * 3.6) * Math.cos(w * 21) : 0;
     o.g.position.set(q[0], groundY(q[0], q[1]), q[1]); o.g.scale.setScalar(Math.max(.001, k)); o.p.position.y = H + .01 - d * .3; o.p.scale.set(1, 1, 1); o.f.scale.set(1 + d * .05, 1 - d * .16, 1 + d * .05);

@@ -11,6 +11,7 @@ import { hatOf, hatMesh } from "./hats.js";
 import { isBag, TOP as BAG } from "./bag.js";
 import { perecMesh } from "./perec.js";
 import { birdParts, PG_TOP } from "./birdy.js";
+import { feather } from "./pigeon.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty", sokolar: "hank", kaskader: "rocco" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5, sokolar: 2 };
 // novi likovi se učitaju u pozadini, tek kad je izbornik već otvoren
@@ -189,11 +190,19 @@ const HOLD = {
   tehnicar: { R: { a: .021, b: .0165, f: [.05, 1.4, .8], idx: [-.3, .95, .7] }, L: { a: .026, b: .025, f: [0, 1.2, .6], thumb: [.2, -.5, .9] }, tilt: .16, eR: V(-.17, -.4, -.42), eL: V(.26, -.36, -.4), rl: { p: [-.045, .035, .04], r: [.3, .32, .4] }, run: { p: [.0, -.06, .03], r: [-.42, .25, .1] }, kick: [.035, .14, .004, 190, 19] },
 };
 class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; } up(dt) { for (let n = Math.ceil(dt / .012), h = dt / n; n > 0; n--) { this.v += (-this.k * this.x - this.c * this.v) * h; this.x += this.v * h; } return this.x; } }
+// perje u cijevi: šest pera viri iz puške dok se ne očisti
+let stG = null; const stuffG = () => stG ??= [["#5b6472", "#a9b3bf"], ["#dfe4e8", "#f3f5f6"], ["#474f5c", "#97a2af"], ["#8b95a2", "#c9d0d7"], ["#3d4552", "#a3acb8"], ["#c9d0d7", "#eceff1"]].map(([a, b], i) => feather(.1 + (i % 3) * .02, .017, new THREE.Color(a), new THREE.Color(b)));
 export class ViewModel {
   constructor(type, cue) {
     this.g = new THREE.Group(); this.type = type; const w = this.w = makeWeapon(type), u = w.userData, H = this.H = HOLD[type]; w.rotation.y = Math.PI; const h = this.h = new THREE.Group(); h.add(w); this.g.add(h); this.ga = new GunAnim(w, cue);
     const R = this.R = new Hand(type, false, H.R), L = this.L = new Hand(type, true, H.L); this.r0 = u.grip.clone(); this.l0 = u.fore.clone(); R.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))).premultiply(Q().setFromAxisAngle(V(1, 0, 0), H.tilt)); if (u.pistol) L.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0))).premultiply(Q().setFromAxisAngle(V(1, 0, 0), H.tilt)); else L.g.rotation.set(0, .16, .12); w.add(R.g, L.g);
     this.flash = flashMesh(type); this.flash.position.copy(u.tip); w.add(this.flash); this.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } }); const [, , , k, c] = H.kick; this.sz = new Spring(k, c); this.sr = new Spring(k * .8, c); this.sy2 = new Spring(k, c); this.sl = new Spring(120, 13); this.fl = this.ads = this.sx = this.sy = this.bobT = this.thr = this.run = this.t = 0; this.eq = 1; this.sinceShot = 9; this.air = 0; this.fall = 0;
+  }
+  // k = koliko je puška već očišćena; pera ispadaju jedno po jedno
+  stuff(k) {
+    if (k >= 1) { if (this.stf) this.stf.visible = false; return; }
+    if (!this.stf) { const g = this.stf = new THREE.Group(), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }); stuffG().forEach((q, i) => { const o = new THREE.Mesh(q, m), h = new THREE.Group(); o.rotation.set([-.62, -.35, -.8, -.5, -.95, -.2][i], 0, i * 1.3); h.rotation.z = i * 1.047 + .3; h.add(o); g.add(h); o.frustumCulled = false; }); g.rotation.y = Math.PI; g.position.copy(this.w.userData.tip); g.position.z -= .02; this.w.add(g); }
+    this.stf.visible = true; this.stf.children.forEach((h, i) => { h.visible = k < .52 + i * .09; h.rotation.x = Math.sin(this.t * 31 + i * 2) * .06; h.scale.setScalar(Math.min(1, .3 + k * 9)); });
   }
   shoot() { const [z, r, y, k] = this.H.kick, w = Math.sqrt(k) * 1.9, q = lerp(1, .55, this.ads); this.fl = .055; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(.85 + Math.random() * .3); this.sz.v += z * w * q; this.sr.v += r * w * q * .9; this.sy2.v += (Math.random() - .5) * y * w * 3 * q; this.sinceShot = 0; this.ga.shot(); }
   update(dt, { aim, speed, ground, dx, dy, reload, vy }) {

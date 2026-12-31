@@ -12,6 +12,8 @@ export function offend(pl, x, y, z, t, T) {
   const own = L.filter(q => q.pl === pl); if (own.length >= MAX) L.splice(L.indexOf(own[0]), 1); const used = new Set(L.map(q => q.n)); let n = 0; while (used.has(n)) n++; if (n >= OFF_N) n = L.shift().n;
   L.push({ pl, n, x, y, z, x0: x, y0: y, z0: z, yaw: 0, t, T, s: 0, sp: 0, hop: 0, v: 1 });
 }
+// pratitelji ne staju pred pušku: tko bi bio ispred mene, otrči mi iza leđa (kut od leđa, udaljenost)
+const REAR = [[.38, 1.3], [-.38, 1.35], [.98, 1.55], [-.98, 1.6]];
 const back = (P, d) => { for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d <= l) return [lerp(P[i - 1][0], P[i][0], d / (l || 1)), lerp(P[i - 1][1], P[i][1], d / (l || 1))]; d -= l; } return P[P.length - 1]; };
 // seat(pl): { x, y, z, yaw } lovca, null dok je golub ili u rundi bez kolone, undefined dok ga jato nosi; slap(pl, golub): šamar je pao
 export function offStep(dt, t, seat, slap) {
@@ -24,7 +26,9 @@ export function offStep(dt, t, seat, slap) {
       if (u >= 1) { slap(q.pl, q); q.s = 2; q.vy = 2.6; q.vx = Math.sin(a) * 2.2; q.vz = Math.cos(a) * 2.2; } continue;
     }
     if (q.s === 2) { q.vy -= 16 * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.y += q.vy * dt; q.sp = 4; q.hop = 1; const f = floorAt(q.x, q.z, q.y + .3); if (q.y <= f) { q.y = f; q.s = 1; q.hop = 0; } continue; }
-    const k = K.get(q.pl) || 0; K.set(q.pl, k + 1); const [X, Z] = back(TR.get(q.pl), 1.15 + GAP * k); let x = X - q.x, z = Z - q.z, d = Math.hypot(x, z); if (!q.v || d > 13) { q.x = X; q.z = Z; q.y = floorAt(X, Z, h.y + 1); q.v = 1; d = 0; q.yaw = h.yaw; }
+    const k = K.get(q.pl) || 0; K.set(q.pl, k + 1); const [X, Z] = back(TR.get(q.pl), 1.15 + GAP * k); { const ax = X - h.x, az = Z - h.z, ar = Math.hypot(ax, az) || 1, bx = q.x - h.x, bz = q.z - h.z, br = Math.hypot(bx, bz), sy = Math.sin(h.yaw), cy = Math.cos(h.yaw), [ro, rr] = REAR[k % 4]; // koliko je mjesto na tragu ispred mene
+      if (q.v && ar < 5 && br < 6 && (ax * sy + az * cy) / ar < .45) { const a0 = Math.atan2(bx, bz), w = wrap(h.yaw + ro - a0), a = a0 + clamp(w * damp(9, dt), -9 * dt, 9 * dt), r = lerp(br, rr, damp(6, dt)), nx = h.x + Math.sin(a) * r, nz = h.z + Math.cos(a) * r, m = Math.hypot(nx - q.x, nz - q.z); q.sp = lerp(q.sp, m / Math.max(dt, .001), damp(12, dt)); if (m > .004) q.yaw = wrap(q.yaw + wrap((q.sp > .7 ? Math.atan2(-(nx - q.x), -(nz - q.z)) : Math.atan2(-(h.x - q.x), -(h.z - q.z))) - q.yaw) * damp(11, dt)); q.x = nx; q.z = nz; q.hop = q.sp > 6 ? 1 : 0; q.y = lerp(q.y, floorAt(q.x, q.z, q.y + .7), damp(16, dt)); continue; } }
+    let x = X - q.x, z = Z - q.z, d = Math.hypot(x, z); if (!q.v || d > 13) { q.x = X; q.z = Z; q.y = floorAt(X, Z, h.y + 1); q.v = 1; d = 0; q.yaw = h.yaw; }
     q.sp = lerp(q.sp, d < .14 ? 0 : clamp(d * 4.5, .9, 11.5), damp(9, dt)); if (d > .05) { const m = Math.min(d, q.sp * dt); q.x += x / d * m; q.z += z / d * m; } q.yaw = wrap(q.yaw + wrap((q.sp > .5 && d > .14 ? Math.atan2(-x, -z) : Math.atan2(-(h.x - q.x), -(h.z - q.z))) - q.yaw) * damp(11, dt)); q.hop = q.sp > 6 ? 1 : 0; q.y = lerp(q.y, floorAt(q.x, q.z, q.y + .7), damp(16, dt)) + 0;
   }
 }

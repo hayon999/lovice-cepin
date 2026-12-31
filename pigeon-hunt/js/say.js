@@ -104,7 +104,7 @@ function paint(o) {
 const queue = []; let tm = 0;
 // w: "g" golub u letu, "l" golub u pobjedničkom krugu, "r" teta Ruža ili tijelo lovca; d: za koliko progovori; o: stalno mjesto; on: glas, kad oblačić iskoči
 export function say(w, t, d = 0, l = 1.5, o = null, on = null, own = 0) { if (t) queue.push({ w, t, at: tm + d, l, o, on, own }); }
-export const live = () => pool.filter(o => o.l > 0).map(o => [o.w, o.t, o.s.visible ? 1 : 0, o.T - o.l]);
+export const live = () => pool.filter(o => o.l > 0).map(o => [o.w, o.t, o.s.visible && (o.a ?? 1) > .3 ? 1 : 0, o.T - o.l]);
 export function hushSay() { queue.length = 0; for (const o of pool) { o.l = 0; o.s.visible = false; } }
 const P = new THREE.Vector3(), Q = new THREE.Vector3(), R = { x: 0, y: 0, hw: 0, fr: 0, d: 1 };
 const wide = t => { const g = pool[0].c.getContext("2d"); g.font = F; return (Math.min(980, Math.ceil(g.measureText(t).width) + 84) + 24) / CH; };
@@ -118,7 +118,7 @@ export function updateSay(dt, cam, H, at, { clip = 0, hi = .84, free = null } = 
   tm += dt; const tg = Math.tan(cam.fov * Math.PI / 360), fr = clamp(clip ? .064 : .07, 38 / H, .12);
   for (let i = queue.length; i--;) if (tm >= queue[i].at) {
     const q = queue[i], late = tm > q.at + (free ? 1.9 : .4); if (!late && (!at(q.w, P, q.o, 1) || !place(q.W ??= wide(q.t), cam, clip, hi, fr) || free && !free(q.w, R))) { if (q.own) { queue.splice(i, 1); q.on?.(null); } continue; } /* pričeka da se natpis makne ili da se glava vidi */
-    queue.splice(i, 1); if (late) continue; if (q.w === "pile") for (const x of pool) x.l = 0; /* pile nitko ne prekida */ const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
+    queue.splice(i, 1); if (late) continue; if (q.w === "pile") for (const x of pool) x.l = 0; /* pile nitko ne prekida */ const o = pool.find(o => o.l > 0 && o.w === q.w) || pool.filter(o => o.l > 0).length < 2 && pool.find(o => o.l <= 0); if (!o) continue; if (!clip) for (const x of pool) if (x !== o && x.l > .12) x.l = .12; /* u igri uvijek govori samo jedan */ Object.assign(o, { w: q.w, t: q.t, l: q.l, T: q.l, o: q.o }); paint(o); q.on?.(q.own ? null : P);
   }
   for (const o of pool) {
     if (o.l <= 0) continue; o.l -= dt; const ok = o.l > 0 && at(o.w, P, o.o) && place(o.W, cam, clip, hi, fr); o.s.visible = !!ok; if (!ok) continue;
