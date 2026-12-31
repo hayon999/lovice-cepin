@@ -137,6 +137,10 @@ const SND = {
   pecat() { nz(null, { t: .08, f: 620, f2: 130, v: .8 }); tn(null, { f: 165, f2: 68, t: .13, v: .75, type: "triangle" }); nz(null, { t: .14, f: 3000, f2: 900, v: .12, type: "bandpass", at: .01 }); }, // pismo lupi o ekran
   grebi() { for (const [a, f, g, t] of [[0, 700, 3600, .07], [.075, 3400, 500, .1], [.19, 600, 2600, .06], [.255, 2400, 350, .13]]) { nz(null, { t, f, f2: g, v: .55, q: 5, type: "bandpass", at: a }); tn(null, { f: f * .4, f2: g * .4, t, v: .09, type: "sawtooth", at: a }); } },
   mig(p) { for (const [a, f] of [[0, 470], [.16, 400], [.32, 520], [.6, 430]]) tn(p, { f, f2: f * .9, t: .22, v: .5, at: a, type: "triangle", ref: 90 }); },
+  // sitni koraci po podu
+  tapka(p) { nz(p, { t: .025, f: 2600, f2: 1300, v: 1.1, ref: 14 }); tn(p, { f: 520, f2: 300, t: .035, v: .5, type: "triangle", ref: 14 }); },
+  // perec skinut s leđa: cvrčak kliznuća i pucanj čepa
+  zdip(p) { nz(p, { t: .07, f: 1900, f2: 700, v: .9, ref: 40 }); tn(p, { f: 380, f2: 1650, t: .17, v: .55, type: "triangle", ref: 40, at: .03 }); tn(p, { f: 980, f2: 460, t: .07, v: .6, type: "sine", ref: 40, at: .22 }); },
   odaj() { tn(null, { f: 1050, f2: 780, t: .12, v: .22, type: "square" }); }, otkucaj() { tn(null, { f: 1500, f2: 1300, t: .04, v: .16, type: "square" }); },
   pobjeda() { for (const [i, f] of [392, 523, 659, 784, 659, 784, 1047].entries()) for (const h of [1, 1.5]) tn(null, { f: f * h, t: .42, v: .11, at: i * .17, type: "sawtooth" }); }, poraz() { for (const [i, f] of [392, 370, 349, 233].entries()) tn(null, { f, f2: f * (i === 3 ? .8 : .97), t: i === 3 ? 1.3 : .42, v: .2, at: i * .42, type: "sawtooth" }); },
 };

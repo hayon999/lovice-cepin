@@ -6,6 +6,7 @@ import { EGG, KIP, ZAR, clamp, lerp, damp, wrap } from "./config.js";
 import { lastS } from "./rounds.js";
 import { toss, tossB, flyB } from "./statues.js";
 import { BR, stepHunter, stepBird, wetAt, floorAt, hitBox, setTimeout2 as later, r1 } from "./sim.js";
+import { boxes } from "./world.js";
 
 const TAU = 6.2832, r2 = v => Math.round(v * 100) / 100, busy = p => !!p.launch || !!p.kf || !!p.ride || p.fall > 0 || p.mob > 0, who = (G, id) => id === G.pid ? G.bird() : G.P[id];
 export const isEgg = S => S?.hot?.z === 3;
@@ -20,9 +21,9 @@ const inward = (A, x, z) => Math.atan2(-(A.x - x), -(A.z - z));
 
 // najčišći krug na trgu: bez zidova, vode i stuba
 export function place(c, R) {
-  let best = null, top = 1e9;
-  for (const r of [0, 3, 6, 9]) { if (top < 1.2) break; for (let i = 0, n = r ? 8 : 1; i < n; i++) {
-    const a = i / n * TAU, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = Math.max(0, floorAt(x, z, c.y + 2.4)); let bad = r * .12 + R() * .3;
+  let best = null, top = 1e9; const T = boxes.filter(b => b.x1 - b.x0 < 1.7 && b.z1 - b.z0 < 1.7 && b.y1 > c.y + 1.3 && b.y0 < c.y + 1.5 && Math.hypot((b.x0 + b.x1) / 2 - c.x, (b.z0 + b.z1) / 2 - c.z) < 23).map(b => [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2]); // debla i stupovi: u krugu zaklanjaju pogled
+  for (const r of [0, 3, 6, 9, 12]) { if (top < 1.2) break; for (let i = 0, n = r ? 8 + (r > 6 ? 4 : 0) : 1; i < n; i++) {
+    const a = i / n * TAU, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, y = Math.max(0, floorAt(x, z, c.y + 2.4)); let bad = r * .12 + R() * .3; for (const [u, w] of T) { const d = Math.hypot(u - x, w - z); if (d < 8.6) bad += d < 7.4 ? 2.6 : 1; }
     for (const q of [0, 1.5, 3, 4.5, 6, 7.5, 9.5, 11.5]) for (let k = 0, m = q ? 6 + q * 2 | 0 : 1; k < m && bad < top; k++) { const b = k / m * TAU, u = x + Math.cos(b) * q, w = z + Math.sin(b) * q, g = q < 5 ? 1 : q < 8 ? .6 : .18; if (Math.abs(floorAt(u, w, c.y + 2.4) - y) > .4 || wetAt(u, w)) bad += 2 * g; else if (hitBox(u, y + .5, w) || hitBox(u, y + 1.4, w)) bad += 1.4 * g; }
     if (bad < top) { top = bad; best = { x, y, z }; }
   } }

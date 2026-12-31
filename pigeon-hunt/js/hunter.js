@@ -9,6 +9,7 @@ import * as Mv from "./moves.js";
 import { makeWeapon, GunAnim, flashMesh, bake } from "./guns.js";
 import { hatOf, hatMesh } from "./hats.js";
 import { isBag, TOP as BAG } from "./bag.js";
+import { perecMesh } from "./perec.js";
 import { birdParts, PG_TOP } from "./birdy.js";
 const PN = Mv.PN, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), C = h => new THREE.Color(h);
 const FILE = { strijelac: "brko", zamkar: "zorka", tehnicar: "stef", ruza: "ruza" }, MORE = { pekarica: "betty", sokolar: "hank", kaskader: "rocco" }, src = {}, BIG = { zamkar: 1.5, pekarica: 1.5, sokolar: 2 };
@@ -81,6 +82,9 @@ export class Person {
   }
   // pero zataknuto za kapu: ovaj je lovac goluba već pogodio jednom, drugi pogodak donosi mu tijelo
   plume(on) { if (!on === !this.pf) return; this.pf = on ? 1 : 0; if (on && !this.pm) { const [y, r] = HAT[this.kind] || HAT.ruza; this.pm = plumeMesh(); this.pm.position.set(r * .86, y * .5, -r * .25); this.pm.rotation.set(-.42, .5, -.36, "YXZ"); this.B.head.add(this.pm); } if (this.pm) this.pm.visible = !!on && !this.pg; this.ps = 0; }
+  // perec na leđima dok ga golub ne ukrade; k: malo veći kad ga gleda golub
+  perec(on, k = 1) { if (!on && !this.pz?.visible) return; if (on && !this.pz) { this.pz = perecMesh(); seeThru(this.pz); const q = this.R.hips, c = this.R.spine; this.pz.position.set(0, (c.y - q.y) * .6, -.2); this.pz.rotation.set(.1, Math.PI, 0); this.B.hips.add(this.pz); } this.pz.visible = !!on; if (on) this.pz.scale.setScalar(k); }
+  pzAt(v) { return this.pz?.parent ? this.pz.getWorldPosition(v) : null; }
   yolk(on) { if (!on && !this.yo?.visible) return; if (on && !this.yo) { this.yo = yolkMesh((HAT[this.kind] || HAT.ruza)[1]); seeThru(this.yo); this.B.head.add(this.yo); } this.yo.visible = !!on; if (on) this.yo.position.set(0, this.wy ?? (HAT[this.kind] || HAT.ruza)[0], 0); }
   crown(on) { if (on && !this.kr) { const [y, r] = HAT[this.kind] || HAT.ruza; this.kr = crownMesh(r); this.kr.position.set(0, y + (this.wt || 0), -.005); this.B.head.add(this.kr); } if (this.kr) this.kr.visible = !!on; }
   wear(k = "") { if (k === (this.wk || "")) return; this.wk = k; if (this.wm) this.B.head.remove(this.wm); this.wm = k ? hatMesh(k, mat("ormar", { vertexColors: true, roughness: .78 })) : null; const y = (HAT[this.kind] || HAT.ruza)[0]; this.wt = 0; if (this.wm) { this.wm.position.set(0, y - .03, -.005); seeThru(this.wm); this.B.head.add(this.wm); } this.topOff(); }

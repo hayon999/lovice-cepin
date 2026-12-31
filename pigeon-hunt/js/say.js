@@ -51,6 +51,8 @@ const LINES = {
   // golub bomba prešla je na njega
   // prijatelj ga je gurnuo među golubove
   guran: { _: ["TRAITOR!", "HEY!", "We were friends!", "Not cool!", "I'll remember this!"], sokolar: ["Respect your elders!"], kaskader: ["I do my own falls!"] },
+  // golub mu je upravo skinuo perec s leđa
+  perec: { _: ["My PRETZEL!", "THIEF! Stop that bird!", "That was my LUNCH!", "Who DID that?!", "It was still WARM!", "I only took ONE bite!", "Give it BACK!"], strijelac: ["Nobody touches my snack!"], zamkar: ["I had a trap in it!"], tehnicar: ["That was a prototype!"], pekarica: ["My best batch!", "That's MY dough!"], sokolar: ["Sixty years, never robbed!"], kaskader: ["That was a PROP!"] },
   // „Statues”: ulovljen, i teta Ruža koja ga je ulovila
   kipnuo: { _: ["I didn't move!", "It was the wind!", "I only blinked!", "I sneezed!", "Is that... a HANDBAG?!", "My leg itched!"], tehnicar: ["Lag! That was lag!"], strijelac: ["My knee clicked!"], sokolar: ["At my age?!"], kaskader: ["Worth it!"], pekarica: ["I smelled bread!"], zamkar: ["A twig moved!"] },
   vidim: { _: ["I SAW THAT!", "Eyes in my back!", "Caught you, sweetie!", "You blinked!", "Nice try, dear!", "BAG!"] },
@@ -149,6 +151,7 @@ export function react(e, S, pid) {
     case "krivi": if (e.i !== undefined && !S.dk) go("#" + e.i, e.pt ? S.hat?.id === e.id ? "cinkg" : h % 5 < 2 ? "cinka" : "cink" + (e.pt[2] || "a") : "skinut", e.pt ? .35 : .5, "", 0, e.pt ? S.players[e.id]?.bot ? .7 : -9 : 1.5); break;
     case "tony": go("t", "tony", .12, "tony", 0, -9); break;
     case "nosi": if (S.tn && t - S.tn.t < 3) go("t", "ekipa", .05, "tony", 0, -9); else go(e.id, "krivi", .5, my(e.id), 5, .8); break;
+    case "njam": if (e.pz) go(e.pz, "perec", .35, my(e.pz), 0, -9); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;
     case "ples": if (e.q && e.n > 2 && (e.n * 7 + h) % 3 === 0) { const H = Object.keys(L).filter(i => i !== pid), w = H[(h + e.n) % H.length]; if (w) go(w, "plese", .15, my(w), 6, 4.2); } break;
     case "utrka": if (e.how === "song" && S.dk && !S.dk.ms.length) go("g", "bis", .9, my(pid), 0, -9); else if (S.tw === "goli") go("g", "bezp", 1, my(pid), 0, -9); break;
