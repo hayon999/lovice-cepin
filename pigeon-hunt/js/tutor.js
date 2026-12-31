@@ -7,7 +7,7 @@
 import * as W from "./world.js";
 import { BOO, ROLL, SWAP, TOP, TYPES, clamp, damp, lerp, wrap } from "./config.js";
 import { Rounds, topY } from "./rounds.js";
-import { EYE, BR, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, birdFloor, strollOk, r1 } from "./sim.js";
+import { EYE, BR, arenas, next4, commonAt, COMMON_N, floorAt, hitBox, rlen, stepBird, stepHunter, wetAt, birdFloor, strollOk, route, r1 } from "./sim.js";
 
 const hyp = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), BIG = 1e6, AIM = 1; // AIM: koliko traje nišanjenje u lekciji
 const dots = (n, of = ROLL.max) => `<em class="rl">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? "" : "o"}"></i>`).join("")}</em>`;
@@ -116,7 +116,8 @@ export class Lesson extends Rounds {
     } else if (S.ph === "hide") {
       // nakon prve mrvice lovac vikne, a vrijeme gotovo stane dok igrač ne poskoči
       if (L.n === "eat" && S.eat > 0 && this.oops < 2 && !this.hopOk) { this.booT ??= t + 1.2; const id = this.hunters().filter(h => !(this.P[h].fall > 0)).sort((x, y) => hyp(this.P[x], b) - hyp(this.P[y], b))[0]; if (t > this.booT && id && hyp(this.P[id], b) < BOO.r - .8) { for (const k in S.players) S.players[k].cd.boo = 0; super.boo(id); if (this.bw) { this.frz = t + BOO.w + .22; this.go("hop"); } } }
-      if (L.n === "eat" && this.oops > 1) this.go("steal"); if (L.n === "steal" && S.pz) { this.stT ??= t + 1.5; if (t > this.stT) { S.sus = null; this.go("head"); } }
+      if (L.n === "eat" && S.eat > 0 && t > this.booT + 9) this.hopOk = 1; // nitko nije stigao viknuti: dalje bez poskoka
+      if (L.n === "eat" && (this.oops > 1 || this.hopOk)) this.go("steal"); if (L.n === "steal" && S.pz) { this.stT ??= t + 1.5; if (t > this.stT) { S.sus = null; this.go("head"); } }
       if (L.n === "hop") { if (!this.bw) { S.slow = null; if (t - this.t0 > 0 && !S.red) { this.hopOk = 1; this.go("steal"); this.emit({ k: "les", t: "hop" }); } } else if (this.frz && t > this.frz) { S.slow = { k: .08, u: this.bw.u }; this.frz = 0; } }
     }
   }
@@ -138,8 +139,12 @@ export class Lesson extends Rounds {
     const S = this.S, p = this.P[id], B = this.br[id], t = S.t, R = Math.random, c = arenas(S.q)[S.ar], b = this.bird(), f = this.part === 2 ? b : c, r = this.part === 2 ? 3.9 : 9; p.q = 0; p.aim = 0; p.nv = 2; if (S.ph !== "hide" || S.wait || p.fall > 0 || p.launch) { stepHunter(p, { f: 0, r: 0, yaw: p.yaw }, dt, S.ev); return; }
     if (!B.go || t > B.gu || Math.hypot(B.go.x - p.x, B.go.z - p.z) < .7) { for (let k = 0; k < 12; k++) { const a = R() * 6.283, x = f.x + Math.cos(a) * (r + R() * 1.6), z = f.z + Math.sin(a) * (r + R() * 1.6), d = Math.hypot(x - p.x, z - p.z); if (Math.hypot(x - c.x, z - c.z) > SWAP.r + 1 || hitBox(x, .3, z) || d > 9 || W.ray(p.x, p.y + .9, p.z, (x - p.x) / d, 0, (z - p.z) / d, d) < d - .2) continue; B.go = { x, z }; break; } B.go ??= { x: p.x, z: p.z }; B.gu = t + 3 + R() * 3; }
     // nakon prve mrvice najbliži lovac priđe da vikne
-    const first = this.part === 2 && this.near() === id, hd = first && (S.les.n === "head" || S.les.n === "steal"), nr = hd || first && S.eat > 0 && !this.hopOk && this.oops < 2 && S.les.n !== "top"; if (nr) { const d = hyp(p, b) || 1, k = Math.min(d, S.les.n === "steal" ? 4.6 : hd ? 3.1 : 3.4) / d; B.go = { x: b.x + (p.x - b.x) * k, z: b.z + (p.z - b.z) * k }; B.gu = t + .5; } // na čiju glavu treba skočiti, taj stoji i gleda na drugu stranu
-    const face = this.part === 2 && hyp(p, b) < 6.5 && S.hat?.id !== id || L_stop(B, t), mv = Math.atan2(-(B.go.x - p.x), -(B.go.z - p.z)), yaw = hd && hyp(p, b) < (S.les.n === "steal" ? 7 : 4) ? Math.atan2(-(p.x - b.x), -(p.z - b.z)) : face ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : mv, go = Math.hypot(B.go.x - p.x, B.go.z - p.z) > .7 ? nr ? .85 : .42 : 0; p.yaw = wrap(p.yaw + wrap(yaw - p.yaw) * damp(4, dt)); p.pitch = lerp(p.pitch || 0, -.14, damp(4, dt)); const df = wrap(mv - p.yaw); stepHunter(p, { yaw: p.yaw, f: go * Math.cos(df), r: -go * Math.sin(df), sprint: false, aim: 0 }, dt, S.ev);
+    const first = this.part === 2 && this.near() === id, hd = first && (S.les.n === "head" || S.les.n === "steal"), nr = hd || first && S.eat > 0 && !this.hopOk && this.oops < 2 && S.les.n !== "top"; if (nr) { const d = hyp(p, b) || 1, k = Math.min(d, S.les.n === "steal" ? 4.6 : hd ? 3.1 : 3.4) / d; B.go = { x: b.x + (p.x - b.x) * k, z: b.z + (p.z - b.z) * k }; B.gu = t + .5;
+      if (hd && t > (B.cp || 0)) { B.cp = t + .5; B.alt = null; if (!strollOk(b, p, b.y)) for (let i = 1; i < 16 && !B.alt; i++) { const a = Math.atan2(p.z - b.z, p.x - b.x) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .4, q = { x: b.x + Math.cos(a) * 3.6, z: b.z + Math.sin(a) * 3.6 }; if (!hitBox(q.x, .3, q.z) && !wetAt(q.x, q.z) && strollOk(b, q, b.y)) B.alt = q; } } if (hd && B.alt) B.go = B.alt; /* između njega i goluba je štand: stane onamo kamo se može doći */ } // na čiju glavu treba skočiti, taj stoji i gleda na drugu stranu
+    // štand na putu obiđe: ravno bi zapeo i lekcija bi stala
+    let to = B.go; if (nr) { if (t > (B.rp || 0)) { B.rp = t + .5; B.path = hyp(to, p) < 1 ? [] : route(p.x, p.z, to.x, to.z).slice(1); } while (B.path.length > 1 && Math.hypot(B.path[0][0] - p.x, B.path[0][1] - p.z) < .9) B.path.shift(); if (B.path.length) to = { x: B.path[0][0], z: B.path[0][1] }; }
+    const face = this.part === 2 && hyp(p, b) < 6.5 && S.hat?.id !== id || L_stop(B, t), mv = Math.atan2(-(to.x - p.x), -(to.z - p.z)), yaw = hd && hyp(p, b) < (S.les.n === "steal" ? 7 : 4) ? Math.atan2(-(p.x - b.x), -(p.z - b.z)) : face ? Math.atan2(-(f.x - p.x), -(f.z - p.z)) : mv, go = Math.hypot(B.go.x - p.x, B.go.z - p.z) > .7 ? nr ? .85 : .42 : 0; p.yaw = wrap(p.yaw + wrap(yaw - p.yaw) * damp(4, dt)); p.pitch = lerp(p.pitch || 0, -.14, damp(4, dt)); B.sl = go && Math.hypot(p.vx || 0, p.vz || 0) < .5 ? (B.sl || 0) + dt : 0; if (B.sl > .4) { B.sl = 0; B.sd = { u: t + .8, k: B.sd && t - B.sd.u < 1.5 ? -B.sd.k : R() < .5 ? 1.25 : -1.25 }; } // deblo ili stup: korak u stranu
+    const df = wrap(mv + (B.sd && t < B.sd.u ? B.sd.k : 0) - p.yaw); stepHunter(p, { yaw: p.yaw, f: go * Math.cos(df), r: -go * Math.sin(df), sprint: false, aim: 0 }, dt, S.ev);
   }
 }
 const L_stop = (B, t) => t % 5 > 3.4;
