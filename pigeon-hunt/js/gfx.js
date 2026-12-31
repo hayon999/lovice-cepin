@@ -91,7 +91,16 @@ export function resize() {
 }
 export function buildEnv() { const s = new THREE.Scene(), m = sky.clone(); s.add(m); const g = new THREE.Mesh(new THREE.CircleGeometry(800, 24), new THREE.MeshBasicMaterial({ color: SNOW ? "#c9d3e6" : "#77756c" })); g.rotation.x = -Math.PI / 2; g.position.y = -12; s.add(g); const r = pm.fromScene(s, .02, .1, 1000); env?.dispose(); env = r; scene.environment = r.texture; }
 // isto za lik koji još nije u sceni
-export function warmFor(o) { renderer.setRenderTarget(composer.renderTarget1); renderer.compile(o, camera, scene); renderer.setRenderTarget(null); }
+export function warmFor(o) { renderer.setRenderTarget(composer.renderTarget1); const M = renderer.compile(o, camera, scene); renderer.setRenderTarget(null); return M; }
+// jesu li programi tih materijala prevedeni do kraja, da ih crtanje ne mora čekati
+export const ready = M => { for (const m of M) { const p = renderer.properties.get(m).currentProgram; if (p && !p.isReady()) return false; } return true; };
+// proba: stvari se jednom nacrtaju, sitne i duboko ispod grada, pa su spremne i sjene, teksture i oblici; u istom trenu vrate se kako su bile
+const box = new THREE.Group(); box.position.y = -400; box.scale.setScalar(1e-3);
+{ const g = new THREE.PlaneGeometry(), a = new THREE.MeshStandardMaterial(), b = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); for (const [m, n] of [[a, 0], [b, 1], [b, 0], [a, 1]]) { const o = n ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m); o.castShadow = true; o.frustumCulled = false; box.add(o); } } // točkice tim redom izazovu i sve četiri vrste sjena
+export function stage(L, dt) {
+  L = L.filter(o => !o.parent || !o.visible); const was = [], par = L.map(o => o.parent); for (const o of L) { box.add(o); o.traverse(q => { was.push(q, q.visible, q.frustumCulled); q.visible = q.material !== null; q.frustumCulled = false; }); }
+  scene.add(box); renderer.shadowMap.needsUpdate = true; try { draw(dt); } catch (e) { console.warn(e); } finally { scene.remove(box); for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; } L.forEach((o, i) => par[i] ? par[i].add(o) : box.remove(o)); }
+}
 // programi za crtanje počnu se prevoditi čim grad stoji, u pozadini, a ne tek kad se prva slika već čeka
 export function warm() { updateGfx(0, 0, camera.position); renderer.setRenderTarget(composer.renderTarget1); renderer.compile(scene, camera); renderer.setRenderTarget(null); }
 let envKey = "", envAt = 0; export const lost = () => !!renderer?.getContext().isContextLost();

@@ -28,6 +28,7 @@ function build() {
 }
 // koje pločice stanu: ne u zidu, ne preko ruba i ne u vodi
 function fit(k) { const e = { ...k, n: N, m: N }; for (let j = 0; j < N * N; j++) { cellAt(e, j, 0, O); G.ok[j] = Math.abs(floorAt(O.x, O.z, k.y + 1.2) - k.y + D.fl) > .2 || wetAt(O.x, O.z) || hitBox(O.x, k.y + .06, O.z, 1.2) ? 0 : 1; } }
+export const prepDisco = () => { if (!G && sc) { G = build(); G.visible = false; } return G ? [G] : []; };
 export function discoDraw(S, cam) {
   const k = S.dk, t = S.t, on = !!k && !S.scene && !S.end && t < k.u + 1.1 && t >= k.ts - .1; if (!on) { if (G) G.visible = false; return; } if (!G) { if (!sc) return; G = build(); }
   { const K = k.t0 + "|" + k.x + "|" + k.z; if (G.k !== K) { G.k = K; fit(k); G.position.set(k.x, k.y, k.z); G.rotation.y = k.a; } } G.visible = true; const b = (t - k.t0) / D.bt, n = Math.floor(b), u = b - n, end = Math.max(0, t - k.u); const cp = k.cp && ST.some((s, i) => s[3] && s[0] === n && onS(k, i)); if (cp && G.cp !== n && u < .5) play("lepet", { x: k.x, y: k.y + 1, z: k.z }); G.cp = cp ? n : -1; U.t.value = t; U.g.value = cp ? .85 * Math.exp(-u * 1.8) + .1 : (b < 0 ? .22 : .3 + .42 * Math.exp(-u * 2.6)) * (end ? Math.max(0, 1 - end * 2) : 1);

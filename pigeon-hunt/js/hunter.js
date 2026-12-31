@@ -201,10 +201,12 @@ class Spring { constructor(k, c) { this.k = k; this.c = c; this.x = this.v = 0; 
 let stG = null; const stuffG = () => stG ??= [["#5b6472", "#a9b3bf"], ["#dfe4e8", "#f3f5f6"], ["#474f5c", "#97a2af"], ["#8b95a2", "#c9d0d7"], ["#3d4552", "#a3acb8"], ["#c9d0d7", "#eceff1"]].map(([a, b], i) => feather(.1 + (i % 3) * .02, .017, new THREE.Color(a), new THREE.Color(b)));
 export class ViewModel {
   constructor(type, cue) {
-    this.g = new THREE.Group(); this.type = type; const w = this.w = makeWeapon(type), u = w.userData, H = this.H = HOLD[type]; w.rotation.y = Math.PI; const h = this.h = new THREE.Group(); h.add(w); this.g.add(h); this.ga = new GunAnim(w, cue);
+    this.g = new THREE.Group(); this.type = type; const w = this.w = makeWeapon(type), u = w.userData, H = this.H = HOLD[type]; w.rotation.y = Math.PI; const h = this.h = new THREE.Group(); h.add(w); this.g.add(h);
     const R = this.R = new Hand(type, false, H.R), L = this.L = new Hand(type, true, H.L); this.r0 = u.grip.clone(); this.l0 = u.fore.clone(); R.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))).premultiply(Q().setFromAxisAngle(V(1, 0, 0), H.tilt)); if (u.pistol) L.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0))).premultiply(Q().setFromAxisAngle(V(1, 0, 0), H.tilt)); else L.g.rotation.set(0, .16, .12); w.add(R.g, L.g);
-    this.flash = flashMesh(type); this.flash.position.copy(u.tip); w.add(this.flash); this.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } }); const [, , , k, c] = H.kick; this.sz = new Spring(k, c); this.sr = new Spring(k * .8, c); this.sy2 = new Spring(k, c); this.sl = new Spring(120, 13); this.fl = this.ads = this.sx = this.sy = this.bobT = this.thr = this.run = this.t = 0; this.eq = 1; this.sinceShot = 9; this.air = 0; this.fall = 0;
+    this.flash = flashMesh(type); this.flash.position.copy(u.tip); w.add(this.flash); this.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } }); const [, , , k, c] = H.kick; this.sz = new Spring(k, c); this.sr = new Spring(k * .8, c); this.sy2 = new Spring(k, c); this.sl = new Spring(120, 13); this.fresh(cue);
   }
+  // ruke i puška istog lika koriste se ponovno nakon svake zamjene tijela: kao da su tek uzete
+  fresh(cue) { this.ga = new GunAnim(this.w, cue); for (const s of [this.sz, this.sr, this.sy2, this.sl]) s.x = s.v = 0; this.fl = this.ads = this.sx = this.sy = this.bobT = this.thr = this.run = this.t = 0; this.eq = 1; this.sinceShot = 9; this.air = 0; this.fall = 0; this.flash.visible = false; this.g.visible = true; this.stuff(1); return this; }
   // k = koliko je puška već očišćena; pera ispadaju jedno po jedno
   stuff(k) {
     if (k >= 1) { if (this.stf) this.stf.visible = false; return; }

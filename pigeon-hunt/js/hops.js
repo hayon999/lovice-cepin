@@ -16,6 +16,7 @@ function make() {
   return [0, 1].map(() => { const g = new THREE.Group(), f = new THREE.Mesh(frame, M), p = new THREE.Mesh(mat, M), a = [0, 1].map(() => new THREE.Mesh(arrow, A)); f.castShadow = true; f.receiveShadow = p.receiveShadow = true; f.position.y = H; g.add(f, p, ...a); g.visible = false; sc.add(g); return { g, f, p, a }; });
 }
 // hunter: oči onoga tko lovi; samo njemu iznad trampolina skakuće strelica
+export const prepHops = () => sc ? (G ??= make()).map(o => o.g) : [];
 export function hopDraw(t, S, cam, hunter) {
   const T = !S.scene && !S.du && (S.ph === "race" || S.clip) && S.fin?.T; if (!G) { if (!T || !sc) return; G = make(); } if (T !== was) { if (T && !was) t0 = t; was = T || null; if (!T) hit = [-9, -9]; }
   G.forEach((o, i) => {

@@ -10,7 +10,7 @@ import { sign } from "./textures.js";
 import { zoom, makePigeon, letterMesh, Commons, flyGeo } from "./pigeon.js";
 import { Person } from "./hunter.js";
 import { DUEL, TONY, clamp, lerp, damp, wrap, ROM, SNOW, FIN, RACE, RND, KIP, EGG } from "./config.js";
-import { isKip } from "./statues.js"; import { isEgg, eggAt } from "./eggs.js"; import { isBall, fan, refAt } from "./ball.js"; import { initBall } from "./ballview.js"; import { initDisco, discoDraw } from "./discoview.js"; import { initHops, hopDraw } from "./hops.js";
+import { isKip } from "./statues.js"; import { isEgg, eggAt } from "./eggs.js"; import { isBall, fan, refAt } from "./ball.js"; import { initBall, prepBall } from "./ballview.js"; import { initDisco, discoDraw, prepDisco } from "./discoview.js"; import { initHops, hopDraw, prepHops } from "./hops.js";
 import { chubOf } from "./rounds.js"; import { ride, romDraw, initRose } from "./rose.js"; import { Nudes } from "./nude.js";
 let loaf, bun, cat, cz = { x: 0, z: 0 }, fake, ring, scene, hide = null, closed, ruza, beam, letters = [], beams = [], commons, fly, ruza2, slapT = -9, drop, gad = new Map(), fauna = [], flock, decoys = [], ruzaT = 0; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ"), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), o = {};
 const mt = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...x });
@@ -61,12 +61,15 @@ function hidden(o, cam, S, own) {
 }
 // „Statues”: plesni podij do tete Ruže svijetli zeleno dok ona pleše, a pocrveni čim se okrene; kraj nje je semafor
 let podij = null; const NX = 5, NZ = 14, KC = { g: new THREE.Color("#57c785"), r: new THREE.Color("#e8432f"), n: new THREE.Color("#f6efdc"), c: new THREE.Color(), d: new THREE.Color() };
-function statues(dt, t, S) {
-  const A = isKip(S) && !S.scene ? S.ln : null; if (!A) { if (podij) podij.visible = false; return; } const Q = S.hot, dx = -Math.sin(A.a), dz = -Math.cos(A.a);
-  if (!podij) {
+function makePod() {
     podij = new THREE.Group(); const f = podij.f = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.3, 1.82).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), NX * NZ); f.frustumCulled = false; f.renderOrder = 1; podij.add(f);
     const s = podij.s = new THREE.Group(), dk = mt("#0f2b23"), pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 2.5, 10).translate(0, 1.25, 0), dk), box = new THREE.Mesh(new THREE.BoxGeometry(.62, 1.24, .3).translate(0, 3.06, 0), dk); s.l = [["#ff2b17", 3.36], ["#38ff8e", 2.76]].map(([c, y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(.21, 18, 12), new THREE.MeshBasicMaterial({ color: c })); b.position.set(0, y, .13); b.scale.z = .45; b.c = new THREE.Color(c); return b; }); for (const y of [3.36, 2.76]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .26, 18, 1, true, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), mt("#0f2b23", { side: THREE.DoubleSide })); h.position.set(0, y, .26); s.add(h); } s.add(pole, box, ...s.l); s.traverse(o => o.castShadow = o.isMesh); podij.add(s); scene.add(podij);
-  }
+}
+// sprave mini-igara naprave se u izborniku, skrivene; prije su nastale tek kad zatrebaju i slika bi zastala
+export const PREP = [() => [...crumbM || makeCrumbs(), ...prepHops()], prepBall, prepDisco, () => { if (!kolo) { makeKolo(); kolo.visible = false; for (const f of kolo.r) f.setColorAt(0, KC.n); } return [kolo]; }, () => { if (!podij) { makePod(); podij.visible = false; podij.f.setColorAt(0, KC.n); } return [podij]; }];
+function statues(dt, t, S) {
+  const A = isKip(S) && !S.scene ? S.ln : null; if (!A) { if (podij) podij.visible = false; return; } const Q = S.hot, dx = -Math.sin(A.a), dz = -Math.cos(A.a);
+  if (!podij) makePod();
   podij.visible = true; const K = A.x + "," + A.z + "," + A.a;
   if (podij.k !== K) {
     podij.k = K; let n = 0; q.setFromAxisAngle(v.set(0, 1, 0), A.a); const y0 = A.y; for (let i = 0; i < NZ; i++) for (let j = 0; j < NX; j++) { const s0 = i * (KIP.L + .6) / NZ + .7, w = (j - (NX - 1) / 2) * 1.36, x = A.sx + dx * s0 - dz * w, z = A.sz + dz * s0 + dx * w, y = floorAt(x, z, y0 + 1.4); if (Math.abs(y - y0) > 1.5 || wetAt(x, z) || hitBox(x, y + .4, z)) continue; m.compose(new THREE.Vector3(x, y + .035, z), q, s1); podij.f.setMatrixAt(n, m); (podij.ij ??= [])[n] = [i, j]; n++; } podij.f.count = n; podij.f.instanceMatrix.needsUpdate = true;
@@ -137,11 +140,12 @@ const sc_ = new THREE.Vector3(); let coinM; function raceDraw(t, S, cam) {
   let n = 0; if (F) raceCoins(F).forEach(([x, y, z], i) => { if (F.g & 1 << i || n > 31) return; m.compose(v.set(x, y + Math.sin(t * 3 + i * .7) * .12, z), q.setFromEuler(e.set(0, t * 3.2 + i * .5, 0)), cam ? sc_.setScalar(Math.max(.001, Math.min(1, (Math.hypot(x - cam.x, y - cam.y, z - cam.z) - (S.clip ? 4 : 1.6)) / 2.4))) /* u isječku novčić nikad ne zakloni uski kadar */ : s1); coinM.setMatrixAt(n++, m); }); coinM.count = n; coinM.visible = n > 0; coinM.instanceMatrix.needsUpdate = true;
 }
 // zlatne mrvice: krupan komad pečenog kruha, prsten na tlu i kratak stup svjetla; pojedena nestane
-let crumbM; function crumbDraw(t, S, cam, late = 0) {
-  const L = S.v6 && S.cr && !S.scene && (S.clip || S.ph === "card" || S.ph === "hide") ? S.cr : []; if (!crumbM) { if (!L.length) return; crumbM = [0, 1, 2, 3, 4, 5].map(k => {
+let crumbM; const makeCrumbs = () => crumbM = [0, 1, 2, 3, 4, 5].map(k => {
       const g = new THREE.Group(), geo = mergeGeometries([[0, .17, 0, .2], [.13, .12, .07, .13], [-.1, .11, .1, .14], [.03, .1, -.14, .12]].map(([x, y, z, r], j) => { const q = new THREE.IcosahedronGeometry(r, 1), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const n = 1 + Math.sin(p.getX(i) * 31 + j * 2 + k) * .13 + Math.sin(p.getY(i) * 27 + p.getZ(i) * 23) * .1; p.setXYZ(i, p.getX(i) * n, p.getY(i) * n * .85, p.getZ(i) * n); } q.translate(x, y, z); q.deleteAttribute("uv"); return q; })); geo.computeVertexNormals();
       const b = new THREE.Mesh(geo, mt("#ffb81f", { emissive: "#d98200", emissiveIntensity: .75, roughness: .5, flatShading: true })); b.castShadow = true; g.add(b); const r = new THREE.Mesh(new THREE.RingGeometry(RND.eat[0] * .82, RND.eat[0], 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd24a", transparent: true, opacity: .9, depthWrite: false })); r.position.y = .05; g.add(r);
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(.16, .3, 2.7, 20, 1, true).translate(0, 1.35, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: beamU, uA: { value: 1 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; uniform float uT,uA; void main(){ gl_FragColor=vec4(1.,.74,.2,uA*pow(1.-u.y,1.7)*(.34+.08*sin(uT*4.))); }" })); g.add(c); g.b = b; g.r = r; g.c = c; scene.add(g); return g; }); }
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(.16, .3, 2.7, 20, 1, true).translate(0, 1.35, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: beamU, uA: { value: 1 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; uniform float uT,uA; void main(){ gl_FragColor=vec4(1.,.74,.2,uA*pow(1.-u.y,1.7)*(.34+.08*sin(uT*4.))); }" })); g.add(c); g.b = b; g.r = r; g.c = c; scene.add(g); g.visible = false; return g; });
+function crumbDraw(t, S, cam, late = 0) {
+  const L = S.v6 && S.cr && !S.scene && (S.clip || S.ph === "card" || S.ph === "hide") ? S.cr : []; if (!crumbM) { if (!L.length) return; makeCrumbs(); }
   crumbM.forEach((g, i) => { const c = L[i]; g.visible = !!c && (!c.e || S.t < c.e + late); if (!g.visible) return; g.position.set(c.x, c.y, c.z); g.b.rotation.y = t * .9 + i; g.b.position.y = .04 + Math.abs(Math.sin(t * 2.2 + i)) * .07; const k = 1 + Math.sin(t * 5 + i) * .05; g.r.scale.set(k, 1, k); if (cam) { const a = Math.max(0, Math.min(1, (Math.hypot(c.x - cam.x, c.z - cam.z) - 3) / 5)); g.c.material.uniforms.uA.value = a; g.c.visible = a > 0 && !S.clip; g.r.visible = !S.clip; } });
 }
 // upitnici: nad svakim golubom koji bi mogao biti igrač, dok ih BOO! još drži na oku (S.sus); koga novi BOO! isključi, njemu upitnik padne
