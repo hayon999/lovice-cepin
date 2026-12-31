@@ -43,7 +43,7 @@ export class Lesson extends Rounds {
   task(b) {
     const S = this.S, T = this.touch, F = S.fin;
     switch (S.les.n) {
-      case "try": return ["🎯", "One of these is Percy. Shoot!", ["Just guess. It costs nothing", "Not Percy! Try another one", "Still not Percy. One more!", "Poor thing. That wasn't Percy either"][Math.min(3, this.wn)], undefined, 1];
+      case "try": return ["🎯", "One of these is Percy. Shoot!", ["Just guess. It costs nothing", "It points at Percy! Shoot that way", "Follow the arrows to Percy", "So close! Follow the arrows"][Math.min(3, this.wn)], undefined, 1];
       case "boo": return ["📣", "There's a faster way: BOO!", "Real pigeons jump. Percy won't"];
       case "wait": return ["👀", "Who didn't jump?", "Real pigeons jump at once"];
       case "shoot": return ["🎯", "Percy didn't jump. Shoot!", "One hit and Percy has to fly"];
@@ -72,7 +72,7 @@ export class Lesson extends Rounds {
     if (this.part !== 1) for (let k = 0; k < 60; k++) { const L = [], a = this.R() * 6.283; let x = b.x, z = b.z; for (let i = 0; i < 3; i++) { const u = a + (i % 2 ? .8 : -.4); x -= Math.sin(u) * 2.4; z -= Math.cos(u) * 2.4; const y = birdFloor({ x, y: b.y + .6, z }); if (Math.abs(y - b.y) > .5 || c && Math.hypot(x - c.x, z - c.z) > c.r - 1.3 /* izvan kruga golub ne može */ || hitBox(x, y + .1, z) || wetAt(x, z) || !strollOk(L.at(-1) || b, { x, z }, b.y)) break; L.push({ x: r1(x), y: r1(y), z: r1(z), e: 0 }); } if (L.length === 3) { this.S.cr = L; return; } }
     super.crumbs(c, b, near); if (this.part === 1) this.S.cr = [];
   }
-  wrongBird(id, i) { const S = this.S, o = {}; if (S.ph !== "hide" || !(i >= 0 && i < COMMON_N) || commonAt(i, S.t, S.away, o) === 2) return; S.away[i] = { a: S.t, b: S.t + 90, k: 1 }; const h = this.P[id]; if (++this.wn === 3) this.wt = S.t; this.emit({ k: "krivi", id, i, x: r1(o.x), y: r1(o.y + .3), z: r1(o.z), w: r1(o.yaw), s: [r1(h.x), r1(h.z)] }); }
+  wrongBird(id, i) { const S = this.S, o = {}; if (S.ph !== "hide" || !(i >= 0 && i < COMMON_N) || commonAt(i, S.t, S.away, o) === 2) return; S.away[i] = { a: S.t, b: S.t + 90, k: 1 }; const h = this.P[id]; if (++this.wn === 3) this.wt = S.t; this.emit({ k: "krivi", id, i, x: r1(o.x), y: r1(o.y + .3), z: r1(o.z), w: r1(o.yaw), s: [r1(h.x), r1(h.z)], pt: this.tells(id, o, 1) }); }
   // pogađa samo igrač: prvi pogodak je pero, drugi tijelo; vremena ima koliko hoće
   steal(by, how) {
     const S = this.S, first = S.ph === "hide"; if (this.part === 2 || by !== this.who() || this.mine() || !super.steal(by, how)) return false; S.fin.u = S.pe = S.t + BIG;

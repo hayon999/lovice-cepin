@@ -24,6 +24,15 @@ const LINES = {
   kvit: { _: ["NOW we're even!", "That felt GOOD.", "Revenge is a pigeon!", "How do YOU like it?!"] },
   // golub kojem je metak upravo skinuo perje; %: ime onoga koga traže
   skinut: { _: ["My COAT!", "Do I look like %?!", "I'm NAKED!", "Don't look! DON'T LOOK!", "It's COLD!", "I have KIDS!", "Mummy!!", "I'm not %!", "That coat was RENTED!", "Worst Tuesday EVER!", "Eyes UP, please!", "I only came for the crumbs!", "Call my lawyer!", "Not in front of my wife!", "I just washed those!", "Where are my feathers?!", "My mum is watching!", "WHY ME?!"] },
+  // cinkaroš: pokazuje spužvastom rukom na pravoga; %: ime onoga koga cinka
+  cinka: { _: ["It was %!", "%! Over THERE!", "Shoot %, not me!", "% owes me bread!", "I'll tell you EVERYTHING!", "That one's NO pigeon!", "I'm just a witness!", "Take % instead!", "% has a BAG! Look!", "Can I have my coat back?", "I want a deal!", "Snitches get crumbs!", "I saw EVERYTHING!", "% made me do it!", "There! THERE! Are you blind?", "You didn't hear it from ME!", "%'s wings are FAKE!", "Tell my wife I snitched!"] },
+  cinkl: { _: ["LEFT! LEFT!", "To your left, genius!", "% is on your LEFT!", "Left! And I want my coat!", "A bit more LEFT!"] },
+  cinkr: { _: ["RIGHT! RIGHT!", "To your right, genius!", "% is on your RIGHT!", "Right! And I want my coat!", "A bit more RIGHT!"] },
+  cinkd: { _: ["Further back!", "% is BEHIND me!", "Keep going! That way!", "Straight on, genius!", "Back there! WAY back!"] },
+  cinkn: { _: ["BEHIND YOU!", "Turn AROUND!", "% is behind YOU!", "You walked PAST %!", "Wrong way, genius!"] },
+  cinkb: { _: ["Right NEXT to me!", "THIS one! This one HERE!", "% is right HERE!", "So close! It's my neighbour!"] },
+  // isto, ali onaj koga cinka sjedi lovcu na glavi
+  cinkg: { _: ["Nice HAT!", "Closer than you think!", "Look in a MIRROR!", "Are you BLIND?!", "Your hat just winked!", "Getting warmer. WARMER.", "I'd check that hat."] },
   // „Big Tony”: prvo gleda onoga tko ga je pogodio, a onda zove ekipu
   tony: { _: ["You talkin' to ME?", "Big mistake, pal.", "That was my good side.", "Do you know who I AM?", "I'm not even mad. YET.", "You shot my hat.", "Who hired this clown?"] },
   ekipa: { _: ["BOYS!", "Take out the trash!", "Show them the city!", "Say hi to the clouds!", "Teach them to fly!", "They wanted wings. Give them wings!"] },
@@ -137,7 +146,7 @@ export function react(e, S, pid) {
     case "pljusak": if (!e.jo) go(e.id, "trbuh", .6, my(e.id), 5, 1.2); break;
     case "boing": case "skoci": if (e.k === "boing" || e.tr) go(e.id, "boing", .12, my(e.id), 4, 1); break;
     case "pad": if (e.how === "ljestve") go(e.id, "ljestve", .35, my(e.id), 0, -9); break;
-    case "krivi": if (e.i !== undefined && !S.dk) go("#" + e.i, "skinut", .5, "", 0, 1.5); break;
+    case "krivi": if (e.i !== undefined && !S.dk) go("#" + e.i, e.pt ? S.hat?.id === e.id ? "cinkg" : h % 5 < 2 ? "cinka" : "cink" + (e.pt[2] || "a") : "skinut", e.pt ? .35 : .5, "", 0, e.pt ? S.players[e.id]?.bot ? .7 : -9 : 1.5); break;
     case "tony": go("t", "tony", .12, "tony", 0, -9); break;
     case "nosi": if (S.tn && t - S.tn.t < 3) go("t", "ekipa", .05, "tony", 0, -9); else go(e.id, "krivi", .5, my(e.id), 5, .8); break;
     case "pljas": if (e.id) go(e.id, "izmet", .4, my(e.id), 7, 2.2); break;

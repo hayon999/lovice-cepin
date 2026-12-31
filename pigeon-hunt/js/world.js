@@ -38,10 +38,13 @@ export function roomy(p, r = .4) {
   return p;
 }
 export function groundY(x, z) { return x > RIVER.x0 && x < RIVER.x1 && Math.abs(z) < HALF + 200 ? RIVER.bed : 0; }
+// dok se traži mjesto za kameru isječka gleda se samo okolica događaja, jer cijeli grad ima više od tisuću prepreka; bez brojeva opet vrijedi sve
+let B6 = boxes, C6 = crowns, K6 = [];
+export function nearby(x0, z0, x1, z1) { if (x0 === undefined) { B6 = boxes; C6 = crowns; K6 = cones; return; } B6 = boxes.filter(b => b.x1 > x0 && b.x0 < x1 && b.z1 > z0 && b.z0 < z1); C6 = crowns.filter(c => c.x + c.r > x0 && c.x - c.r < x1 && c.z + c.r > z0 && c.z - c.r < z1); K6 = cones.filter(c => c.x + c.R > x0 && c.x - c.R < x1 && c.z + c.R > z0 && c.z - c.R < z1); }
 // udaljenost do prve prepreke na zraci (ili max)
 export function ray(ox, oy, oz, dx, dy, dz, max) {
   let best = max; const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
-  for (const b of boxes) {
+  for (const b of B6) {
     let a = (b.x0 - ox) * ix, c = (b.x1 - ox) * ix, lo = Math.min(a, c), hi = Math.max(a, c);
     a = (b.y0 - oy) * iy; c = (b.y1 - oy) * iy; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c)); if (hi < lo || lo > best || hi < 0) continue;
     a = (b.z0 - oz) * iz; c = (b.z1 - oz) * iz; lo = Math.max(lo, Math.min(a, c)); hi = Math.min(hi, Math.max(a, c));
@@ -50,14 +53,14 @@ export function ray(ox, oy, oz, dx, dy, dz, max) {
   if (dy < 0) { const t = -oy / dy; if (t > 0 && t < best && groundY(ox + dx * t, oz + dz * t) === 0) best = t; const w = (RIVER.water - oy) / dy; if (w > 0 && w < best) best = w; }
   return best;
 }
-export function inCrown(x, y, z, pad = 0) { for (const c of crowns) { const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = c.r + pad; if (dx * dx + dy * dy + dz * dz < r * r) return c; } return null; }
+export function inCrown(x, y, z, pad = 0) { for (const c of C6) { const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = c.r + pad; if (dx * dx + dy * dy + dz * dz < r * r) return c; } return null; }
 // smreke su stošci, a kugle iz crowns ih samo otprilike prate; kamera isječka mora znati točno
-const cones = [], inCone = (x, y, z, pad = 0) => cones.some(c => y > c.y - pad && y < c.y + c.h && Math.hypot(x - c.x, z - c.z) < c.R * (1 - Math.max(0, y - c.y) / c.h) + pad);
+const cones = K6, inCone = (x, y, z, pad = 0) => K6.some(c => y > c.y - pad && y < c.y + c.h && Math.hypot(x - c.x, z - c.z) < c.R * (1 - Math.max(0, y - c.y) / c.h) + pad);
 export const leafy = (x, y, z, pad = 0) => !!inCrown(x, y, z, pad) || inCone(x, y, z, pad);
-export function veil(a, b) { let n = crownBetween(a, b); if (cones.length) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), k = Math.max(3, Math.ceil(L / .35)); for (let i = 0; i < k; i++) { const t = i / k; if (inCone(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) n += L / k; } } return n; }
+export function veil(a, b) { let n = crownBetween(a, b); if (K6.length) { const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), k = Math.max(3, Math.ceil(L / .35)); for (let i = 0; i < k; i++) { const t = i / k; if (inCone(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)) n += L / k; } } return n; }
 export function crownBetween(a, b) { // ukupna debljina krošnji na crti
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz) || 1; let sum = 0;
-  for (const c of crowns) { const t = clamp(((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / (L * L), 0, 1), px = a.x + dx * t - c.x, py = a.y + dy * t - c.y, pz = a.z + dz * t - c.z, d2 = px * px + py * py + pz * pz, r2 = c.r * c.r; if (d2 < r2) sum += 2 * Math.sqrt(r2 - d2); }
+  for (const c of C6) { const t = clamp(((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / (L * L), 0, 1), px = a.x + dx * t - c.x, py = a.y + dy * t - c.y, pz = a.z + dz * t - c.z, d2 = px * px + py * py + pz * pz, r2 = c.r * c.r; if (d2 < r2) sum += 2 * Math.sqrt(r2 - d2); }
   return sum;
 }
 export function sees(a, b) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = Math.hypot(dx, dy, dz); if (L < .5) return true; return ray(a.x, a.y, a.z, dx / L, dy / L, dz / L, L) >= L - .6 && crownBetween(a, b) < 2.2; }
